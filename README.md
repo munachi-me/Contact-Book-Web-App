@@ -47,7 +47,7 @@ Contact-Book/
 ## ⚙️ Installation
 1. **Clone this repository:**
    ```bash
-   git clone https://github.com/your-username/contact-book.git
+   git clone https://github.com/munachi-me/contact-book.git
    cd contact-book
 
 2. **Install dependencies:**
