@@ -1,0 +1,71 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { KeyRound, MoreHorizontal, Plus, Search, ShieldAlert, ShieldCheck, Trash2, UserRoundPlus, X, Copy } from "lucide-react";
+import { toast } from "sonner";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+
+type Member = { id: string; name: string; email: string; status: "active" | "suspended"; createdAt: Date; lastActiveAt: Date | null; timezone: string };
+
+export function MemberTable({ members, total, page, pageSize, search = "", status = "" }: { members: Member[]; total: number; page: number; pageSize: number; search?: string; status?: string }) {
+  const router = useRouter();
+  const [showCreate, setShowCreate] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [oneTimeCredential, setOneTimeCredential] = useState<{ password: string; email: string } | null>(null);
+
+  async function createMember(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setCreating(true);
+    try {
+      const response = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email }) });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not create member.");
+      setOneTimeCredential({ password: data.initialPassword, email: data.member.email });
+      setName(""); setEmail(""); setShowCreate(false); toast.success(data.linkedExistingProfile ? "Managed Auth identity linked to the existing profile." : "Managed Auth member account created."); router.refresh();
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create member."); }
+    finally { setCreating(false); }
+  }
+  async function updateStatus(member: Member) {
+    const nextStatus = member.status === "active" ? "suspended" : "active";
+    const message = nextStatus === "suspended" ? `Suspend ${member.name}? Their Contact Book access will be blocked; their Neon Managed Auth session will remain active and their data will remain intact.` : `Reactivate ${member.name}?`;
+    if (!window.confirm(message)) return;
+    setBusyId(member.id);
+    try { const response = await fetch(`/api/admin/members/${member.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: nextStatus }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not update account status."); toast.success(nextStatus === "active" ? "Member reactivated." : "Member suspended."); router.refresh(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not update account."); }
+    finally { setBusyId(""); }
+  }
+  async function deleteMember(member: Member) {
+    if (!window.confirm(`Delete ${member.name}'s Contact Book profile and all contacts, groups, companies, notes, and sharing data? The separate Neon Auth identity will remain and must be removed from Neon if desired.`)) return;
+    setBusyId(member.id);
+    try { const response = await fetch(`/api/admin/members/${member.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation: "DELETE" }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not delete member."); toast.success("Contact Book profile and owned data deleted. Neon identity retained."); router.refresh(); }
+    catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete member."); }
+    finally { setBusyId(""); }
+  }
+  async function copyCredential() {
+    if (!oneTimeCredential) return;
+    try { await navigator.clipboard.writeText(oneTimeCredential.password); toast.success("Initial password copied."); }
+    catch { toast.error("Clipboard access is unavailable. Select and copy the password manually."); }
+  }
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  return <div>
+    {oneTimeCredential ? <Card className="mb-5 border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/20"><div className="flex items-start justify-between gap-4"><div className="flex gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-200"><KeyRound size={17} /></span><div><h2 className="text-sm font-semibold text-amber-950 dark:text-amber-100">One-time initial password</h2><p className="mt-1 text-xs text-amber-900/80 dark:text-amber-200/80">For {oneTimeCredential.email} · This password is not emailed; share it through a secure channel.</p></div></div><Button type="button" variant="ghost" size="icon" onClick={() => setOneTimeCredential(null)} aria-label="Dismiss one-time credential"><X size={16} /></Button></div><div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-white p-2 dark:border-amber-900 dark:bg-[#181b24]"><code className="min-w-0 flex-1 select-all break-all px-2 py-1 text-sm font-semibold tracking-wide">{oneTimeCredential.password}</code><Button size="sm" variant="secondary" onClick={copyCredential}><Copy size={14} /> Copy</Button></div><p className="mt-2 text-[10px] leading-5 text-amber-900/80 dark:text-amber-200/80">This credential is shown only once. Contact Book cannot enforce a first-login password change; ask the member to update it in Security settings after sign-in.</p></Card> : null}
+
+    <Card className="mb-4 p-4"><div className="flex flex-wrap items-end justify-between gap-3"><form action="/admin/members" method="get" className="grid flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
+      <div className="relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" /><Input name="q" defaultValue={search} placeholder="Search name or email" className="pl-9" /></div>
+      <select name="status" defaultValue={status} className="h-10 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"><option value="">All statuses</option><option value="active">Active</option><option value="suspended">Suspended</option></select>
+      <Button type="submit" variant="secondary">Search</Button>
+    </form><Button type="button" onClick={() => setShowCreate((value) => !value)}><UserRoundPlus size={15} /> Add member</Button></div>
+      {showCreate ? <form onSubmit={createMember} className="mt-4 grid gap-3 border-t border-[var(--border)] pt-4 sm:grid-cols-[1fr_1fr_auto]"><div><Label htmlFor="new-member-name">Name</Label><Input id="new-member-name" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={120} /></div><div><Label htmlFor="new-member-email">Email</Label><Input id="new-member-email" value={email} onChange={(event) => setEmail(event.target.value)} type="email" required maxLength={320} /></div><div className="flex items-end"><Button type="submit" disabled={creating}>{creating ? "Creating…" : "Create or link account"}<Plus size={14} /></Button></div><p className="text-[10px] text-[var(--muted)] sm:col-span-3">A new email/password identity is created in Neon Managed Auth. If this email already has an unlinked local profile, that profile and its ownership data are preserved and linked. The generated password is shown once; this separate admin login cannot reset it later.</p></form> : null}
+    </Card>
+
+    <Card className="overflow-hidden"><div className="table-scroll"><table className="w-full border-collapse text-left"><thead><tr className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[10px] font-bold uppercase tracking-[.1em] text-[var(--muted)]"><th className="px-4 py-3">Member</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Registered</th><th className="px-4 py-3">Last activity</th><th className="px-4 py-3">Timezone</th><th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{members.map((member) => <tr key={member.id} className="group hover:bg-[var(--surface-subtle)]"><td className="px-4 py-3.5"><Link href={`/admin/members/${member.id}`} className="flex items-center gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent)]">{member.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span><span className="min-w-0"><strong className="block max-w-56 truncate text-xs font-semibold hover:text-[var(--accent)]">{member.name}</strong><small className="block max-w-56 truncate text-[10px] text-[var(--muted)]">{member.email}</small></span></Link></td><td className="px-4 py-3.5"><Badge variant={member.status === "active" ? "green" : "red"}>{member.status}</Badge></td><td className="px-4 py-3.5 text-xs text-[var(--muted)]">{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(member.createdAt)}</td><td className="px-4 py-3.5 text-xs text-[var(--muted)]">{member.lastActiveAt ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(member.lastActiveAt) : "—"}</td><td className="px-4 py-3.5 text-xs text-[var(--muted)]">{member.timezone}</td><td className="px-4 py-3.5"><div className="flex justify-end gap-1"><Button type="button" variant="ghost" size="icon" title={member.status === "active" ? "Suspend member" : "Reactivate member"} aria-label={member.status === "active" ? "Suspend member" : "Reactivate member"} onClick={() => updateStatus(member)} disabled={busyId === member.id}>{member.status === "active" ? <ShieldAlert size={15} /> : <ShieldCheck size={15} />}</Button><Button asChild variant="ghost" size="icon" title="Open member workspace" aria-label="Open member workspace"><Link href={`/admin/members/${member.id}`}><MoreHorizontal size={16} /></Link></Button><Button type="button" variant="ghost" size="icon" title="Delete member" aria-label="Delete member" onClick={() => deleteMember(member)} disabled={busyId === member.id}><Trash2 size={15} className="text-[var(--danger)]" /></Button></div></td></tr>)}{!members.length ? <tr><td colSpan={6} className="p-10 text-center text-sm text-[var(--muted)]">No members match this search.</td></tr> : null}</tbody></table></div><div className="flex items-center justify-between gap-3 border-t border-[var(--border)] px-4 py-3 text-xs text-[var(--muted)]"><span>{total} member{total === 1 ? "" : "s"} · Page {page} of {totalPages}</span><div className="flex gap-2"><Button asChild variant="secondary" size="sm" disabled={page <= 1}><Link href={`/admin/members?page=${Math.max(1, page - 1)}${search ? `&q=${encodeURIComponent(search)}` : ""}${status ? `&status=${status}` : ""}`}>Previous</Link></Button><Button asChild variant="secondary" size="sm" disabled={page >= totalPages}><Link href={`/admin/members?page=${Math.min(totalPages, page + 1)}${search ? `&q=${encodeURIComponent(search)}` : ""}${status ? `&status=${status}` : ""}`}>Next</Link></Button></div></div></Card>
+  </div>;
+}
