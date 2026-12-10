@@ -1,0 +1,253 @@
+import {
+  boolean,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
+
+export const memberStatusEnum = pgEnum("member_status", ["active", "suspended"]);
+export const noteVisibilityEnum = pgEnum("note_visibility", ["private", "shared"]);
+export const sharePermissionEnum = pgEnum("share_permission", ["viewer", "editor"]);
+export const shareResourceEnum = pgEnum("share_resource", ["contact", "group"]);
+export const invitationStatusEnum = pgEnum("invitation_status", ["pending", "accepted", "declined", "cancelled"]);
+export const notificationTypeEnum = pgEnum("notification_type", ["birthday", "share_invitation", "system"]);
+
+// This is the Contact Book profile mirror for Neon Managed Better Auth identities.
+// Credentials and member sessions live only in Neon Managed Better Auth's neon_auth schema.
+export const users = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: varchar("name", { length: 120 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull().unique(),
+  emailVerified: boolean("emailVerified").notNull().default(false),
+  avatarKey: varchar("avatar_key", { length: 512 }),
+  createdAt: timestamp("createdAt", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
+  status: memberStatusEnum("status").notNull().default("active"),
+  timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
+  lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
+}, (table) => [index("user_status_created_idx").on(table.status, table.createdAt)]);
+
+// Preserve existing Contact Book member IDs (and every row that uses them as
+// an owner/recipient FK) even when Neon issues a different auth-user ID.
+export const memberAuthIdentities = pgTable("member_auth_identities", {
+  authUserId: text("auth_user_id").primaryKey(),
+  userId: text("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Identities removed from Contact Book must not be re-created merely because a
+// stale Managed Better Auth session makes another request.
+export const deletedMemberAuthUsers = pgTable("deleted_member_auth_users", {
+  authUserId: text("auth_user_id").primaryKey(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const companies = pgTable("companies", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 160 }).notNull(),
+  industry: varchar("industry", { length: 120 }),
+  website: varchar("website", { length: 2048 }),
+  email: varchar("email", { length: 320 }),
+  phone: varchar("phone", { length: 60 }),
+  addressLine1: varchar("address_line1", { length: 240 }),
+  addressLine2: varchar("address_line2", { length: 240 }),
+  city: varchar("city", { length: 120 }),
+  region: varchar("region", { length: 120 }),
+  postalCode: varchar("postal_code", { length: 32 }),
+  country: varchar("country", { length: 120 }),
+  description: varchar("description", { length: 1000 }),
+  notes: text("notes"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("companies_owner_name_idx").on(table.ownerId, table.name), index("companies_owner_idx").on(table.ownerId)]);
+
+
+export const contacts = pgTable("contacts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  firstName: varchar("first_name", { length: 120 }).notNull(),
+  middleName: varchar("middle_name", { length: 120 }),
+  lastName: varchar("last_name", { length: 120 }),
+  displayName: varchar("display_name", { length: 240 }),
+  companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+  jobTitle: varchar("job_title", { length: 160 }),
+  website: varchar("website", { length: 2048 }),
+  imageKey: varchar("image_key", { length: 512 }),
+  birthday: date("birthday", { mode: "string" }),
+  isFavorite: boolean("is_favorite").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("contacts_owner_name_idx").on(table.ownerId, table.lastName, table.firstName),
+  index("contacts_owner_birthday_idx").on(table.ownerId, table.birthday),
+  index("contacts_owner_favorite_idx").on(table.ownerId, table.isFavorite),
+  index("contacts_company_idx").on(table.companyId),
+]);
+
+export const contactPhones = pgTable("contact_phones", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  value: varchar("value", { length: 60 }).notNull(),
+  normalized: varchar("normalized", { length: 60 }).notNull(),
+  label: varchar("label", { length: 40 }).notNull().default("mobile"),
+}, (table) => [index("contact_phones_contact_idx").on(table.contactId), index("contact_phones_normalized_idx").on(table.normalized)]);
+
+export const contactEmails = pgTable("contact_emails", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  value: varchar("value", { length: 320 }).notNull(),
+  normalized: varchar("normalized", { length: 320 }).notNull(),
+  label: varchar("label", { length: 40 }).notNull().default("work"),
+}, (table) => [index("contact_emails_contact_idx").on(table.contactId), index("contact_emails_normalized_idx").on(table.normalized)]);
+
+export const contactAddresses = pgTable("contact_addresses", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  label: varchar("label", { length: 40 }).notNull().default("home"),
+  line1: varchar("line1", { length: 240 }),
+  line2: varchar("line2", { length: 240 }),
+  city: varchar("city", { length: 120 }),
+  region: varchar("region", { length: 120 }),
+  postalCode: varchar("postal_code", { length: 32 }),
+  country: varchar("country", { length: 120 }),
+}, (table) => [index("contact_addresses_contact_idx").on(table.contactId)]);
+
+export const contactSocialLinks = pgTable("contact_social_links", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  platform: varchar("platform", { length: 60 }).notNull(),
+  url: varchar("url", { length: 2048 }).notNull(),
+}, (table) => [index("contact_social_links_contact_idx").on(table.contactId)]);
+
+export const contactLabels = pgTable("contact_labels", {
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  label: varchar("label", { length: 50 }).notNull(),
+}, (table) => [primaryKey({ columns: [table.contactId, table.label] })]);
+
+export const contactNotes = pgTable("contact_notes", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  content: text("content").notNull(),
+  visibility: noteVisibilityEnum("visibility").notNull().default("private"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("contact_notes_contact_idx").on(table.contactId), index("contact_notes_owner_idx").on(table.ownerId)]);
+
+export const groups = pgTable("groups", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: varchar("description", { length: 500 }),
+  color: varchar("color", { length: 24 }).notNull().default("blue"),
+  icon: varchar("icon", { length: 40 }).notNull().default("users"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("groups_owner_name_idx").on(table.ownerId, table.name), index("groups_owner_idx").on(table.ownerId)]);
+
+export const groupMembers = pgTable("group_members", {
+  groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+}, (table) => [primaryKey({ columns: [table.groupId, table.contactId] }), index("group_members_contact_idx").on(table.contactId)]);
+
+export const contactShares = pgTable("contact_shares", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recipientId: text("recipient_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  permission: sharePermissionEnum("permission").notNull().default("viewer"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("contact_share_unique_idx").on(table.contactId, table.recipientId), index("contact_share_recipient_idx").on(table.recipientId), index("contact_share_owner_idx").on(table.ownerId)]);
+
+export const groupShares = pgTable("group_shares", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recipientId: text("recipient_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  permission: sharePermissionEnum("permission").notNull().default("viewer"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("group_share_unique_idx").on(table.groupId, table.recipientId), index("group_share_recipient_idx").on(table.recipientId), index("group_share_owner_idx").on(table.ownerId)]);
+
+export const shareInvitations = pgTable("share_invitations", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  recipientEmail: varchar("recipient_email", { length: 320 }).notNull(),
+  recipientId: text("recipient_id").references(() => users.id, { onDelete: "cascade" }),
+  resourceType: shareResourceEnum("resource_type").notNull(),
+  resourceId: uuid("resource_id").notNull(),
+  permission: sharePermissionEnum("permission").notNull().default("viewer"),
+  status: invitationStatusEnum("status").notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("share_invitation_recipient_idx").on(table.recipientEmail, table.status), index("share_invitation_owner_idx").on(table.ownerId, table.status)]);
+
+export const activityLogs = pgTable("activity_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  action: varchar("action", { length: 80 }).notNull(),
+  resourceType: varchar("resource_type", { length: 50 }).notNull(),
+  resourceId: varchar("resource_id", { length: 80 }),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("activity_user_created_idx").on(table.userId, table.createdAt)]);
+
+export const notifications = pgTable("notifications", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  type: notificationTypeEnum("type").notNull(),
+  title: varchar("title", { length: 160 }).notNull(),
+  body: varchar("body", { length: 500 }).notNull(),
+  resourceId: varchar("resource_id", { length: 80 }),
+  reminderKey: varchar("reminder_key", { length: 240 }),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("notifications_user_created_idx").on(table.userId, table.createdAt), uniqueIndex("notification_reminder_key_idx").on(table.userId, table.reminderKey)]);
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  theme: varchar("theme", { length: 12 }).notNull().default("system"),
+  timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
+  birthdayReminderDays: integer("birthday_reminder_days").array().notNull().default([0, 1, 3, 7]),
+  inAppNotifications: boolean("in_app_notifications").notNull().default(true),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const adminSessions = pgTable("admin_sessions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("admin_sessions_expiry_idx").on(table.expiresAt)]);
+
+export const adminLoginAttempts = pgTable("admin_login_attempts", {
+  key: varchar("key", { length: 128 }).primaryKey(),
+  attempts: integer("attempts").notNull().default(0),
+  firstAttemptAt: timestamp("first_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  blockedUntil: timestamp("blocked_until", { withTimezone: true }),
+});
+
+export const adminAuditLogs = pgTable("admin_audit_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  adminUsername: varchar("admin_username", { length: 100 }).notNull(),
+  action: varchar("action", { length: 100 }).notNull(),
+  resourceType: varchar("resource_type", { length: 60 }).notNull(),
+  resourceId: varchar("resource_id", { length: 100 }),
+  affectedMemberId: text("affected_member_id").references(() => users.id, { onDelete: "set null" }),
+  metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
+  outcome: varchar("outcome", { length: 24 }).notNull().default("success"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("admin_audit_created_idx").on(table.createdAt),
+  index("admin_audit_member_idx").on(table.affectedMemberId, table.createdAt),
+  index("admin_audit_action_idx").on(table.action),
+]);

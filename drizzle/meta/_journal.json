@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796906472680,
+      "tag": "0000_contact_book_initial",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796913682740,
+      "tag": "0001_neon_managed_auth",
+      "breakpoints": true
+    }
+  ]
+}

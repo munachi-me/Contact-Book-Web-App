@@ -1,0 +1,26 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { and, asc, eq } from "drizzle-orm";
+import { ArrowUpRight, BriefcaseBusiness, ContactRound, Globe2, Mail, MapPin, Phone } from "lucide-react";
+import { db } from "@/db";
+import { companies, contacts } from "@/db/schema";
+import { requireMember } from "@/lib/member-session";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { CompanyForm } from "@/components/member/company-form";
+import { EmptyState } from "@/components/ui/empty-state";
+
+export default async function CompanyPage({ params }: { params: Promise<{ companyId: string }> }) {
+  const member = await requireMember();
+  const { companyId } = await params;
+  const [company] = await db.select().from(companies).where(and(eq(companies.id, companyId), eq(companies.ownerId, member.id))).limit(1);
+  if (!company) notFound();
+  const associatedContacts = await db.select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, displayName: contacts.displayName, jobTitle: contacts.jobTitle })
+    .from(contacts).where(and(eq(contacts.companyId, companyId), eq(contacts.ownerId, member.id))).orderBy(asc(contacts.lastName), asc(contacts.firstName));
+  const address = [company.addressLine1, company.addressLine2, company.city, company.region, company.postalCode, company.country].filter(Boolean).join(", ");
+  return <PageContainer><PageHeader eyebrow="Company record" title={company.name} icon={BriefcaseBusiness} description={company.industry || "Organization details and associated contacts."} /><div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]"><div className="space-y-5"><Card className="overflow-hidden"><div className="flex items-center gap-3 border-b border-[var(--border)] p-5"><span className="flex size-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><BriefcaseBusiness size={20} /></span><div><h2 className="text-sm font-semibold">Company information</h2><p className="mt-1 text-[10px] text-[var(--muted)]">Saved to your personal workspace</p></div></div><div className="grid gap-4 p-5 sm:grid-cols-2">{company.industry ? <div><p className="text-[10px] font-semibold uppercase text-[var(--muted)]">Industry</p><p className="mt-1 text-xs">{company.industry}</p></div> : null}{company.email ? <div><p className="text-[10px] font-semibold uppercase text-[var(--muted)]">Email</p><a className="mt-1 block break-all text-xs text-[var(--accent)]" href={`mailto:${company.email}`}><Mail size={13} className="mr-1 inline" />{company.email}</a></div> : null}{company.phone ? <div><p className="text-[10px] font-semibold uppercase text-[var(--muted)]">Phone</p><a className="mt-1 block text-xs" href={`tel:${company.phone}`}><Phone size={13} className="mr-1 inline" />{company.phone}</a></div> : null}{company.website ? <div><p className="text-[10px] font-semibold uppercase text-[var(--muted)]">Website</p><a className="mt-1 block break-all text-xs text-[var(--accent)]" href={company.website} target="_blank" rel="noreferrer"><Globe2 size={13} className="mr-1 inline" />{company.website}<ArrowUpRight size={12} className="ml-1 inline" /></a></div> : null}{address ? <div className="sm:col-span-2"><p className="text-[10px] font-semibold uppercase text-[var(--muted)]">Address</p><p className="mt-1 text-xs"><MapPin size={13} className="mr-1 inline text-[var(--muted)]" />{address}</p></div> : null}{company.description ? <p className="text-xs leading-6 text-[var(--muted)] sm:col-span-2">{company.description}</p> : null}{company.notes ? <div className="rounded-xl bg-[var(--surface-subtle)] p-3 text-xs leading-5 sm:col-span-2">{company.notes}</div> : null}</div></Card>
+      <Card className="overflow-hidden"><div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"><div><h2 className="text-sm font-semibold">People here</h2><p className="mt-1 text-[10px] text-[var(--muted)]">Contacts linked to this company</p></div><Badge variant="blue">{associatedContacts.length}</Badge></div>{associatedContacts.length ? <div className="divide-y divide-[var(--border)]">{associatedContacts.map((contact) => <Link key={contact.id} href={`/contacts/${contact.id}`} className="flex items-center gap-3 px-5 py-3.5 transition hover:bg-[var(--surface-subtle)]"><span className="flex size-9 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent)]">{contact.firstName[0]}{contact.lastName?.[0] ?? ""}</span><span className="min-w-0 flex-1"><strong className="block truncate text-xs font-semibold">{contact.displayName || [contact.firstName, contact.lastName].filter(Boolean).join(" ")}</strong><small className="text-[10px] text-[var(--muted)]">{contact.jobTitle || "Contact"}</small></span><ArrowUpRight size={15} className="text-[var(--muted)]" /></Link>)}</div> : <div className="p-4"><EmptyState icon={ContactRound} title="No contacts linked" description="Edit a contact and choose this company to connect them." /></div>}</Card>
+    </div><CompanyForm initial={company} /></div></PageContainer>;
+}

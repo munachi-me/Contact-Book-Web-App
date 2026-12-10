@@ -1,0 +1,102 @@
+import { z } from "zod";
+
+const optionalText = (max: number) => z.string().trim().max(max).nullable().optional().transform((value) => value || null);
+
+function isValidCalendarDate(value: string) {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = Number(match[1]); const month = Number(match[2]); const day = Number(match[3]);
+  if (year < 1 || month < 1 || month > 12 || day < 1) return false;
+  const monthDays = [31, year % 400 === 0 || (year % 4 === 0 && year % 100 !== 0) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= monthDays[month - 1]!;
+}
+
+export const isoCalendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidCalendarDate, "Enter a valid calendar date.");
+export const timezoneSchema = z.string().trim().min(1).max(80).refine((timezone) => {
+  try { new Intl.DateTimeFormat("en", { timeZone: timezone }); return true; }
+  catch { return false; }
+}, "Enter a valid IANA timezone.");
+
+export const contactInputSchema = z.object({
+  firstName: z.string().trim().min(1, "First name is required").max(120),
+  middleName: optionalText(120),
+  lastName: optionalText(120),
+  displayName: optionalText(240),
+  jobTitle: optionalText(160),
+  website: z.union([z.string().trim().url().max(2048), z.literal("")]).nullable().optional().transform((value) => value || null),
+  birthday: z.union([isoCalendarDateSchema, z.literal("")]).nullable().optional().transform((value) => value || null),
+  companyId: z.string().uuid().nullable().optional(),
+  isFavorite: z.boolean().optional().default(false),
+  phones: z.array(z.object({ value: z.string().trim().min(1).max(60), label: z.string().trim().min(1).max(40).default("mobile") })).max(8).default([]),
+  emails: z.array(z.object({ value: z.string().trim().email().max(320), label: z.string().trim().min(1).max(40).default("work") })).max(8).default([]),
+  addresses: z.array(z.object({
+    label: z.string().trim().min(1).max(40).default("home"),
+    line1: optionalText(240),
+    line2: optionalText(240),
+    city: optionalText(120),
+    region: optionalText(120),
+    postalCode: optionalText(32),
+    country: optionalText(120),
+  })).max(5).default([]),
+  socialLinks: z.array(z.object({ platform: z.string().trim().min(1).max(60), url: z.string().trim().url().max(2048) })).max(10).default([]),
+  labels: z.array(z.string().trim().min(1).max(50)).max(20).default([]),
+});
+
+export const companyInputSchema = z.object({
+  name: z.string().trim().min(1).max(160),
+  industry: optionalText(120),
+  website: z.union([z.string().trim().url().max(2048), z.literal("")]).nullable().optional().transform((value) => value || null),
+  email: z.union([z.string().trim().email().max(320), z.literal("")]).nullable().optional().transform((value) => value || null),
+  phone: optionalText(60),
+  addressLine1: optionalText(240),
+  addressLine2: optionalText(240),
+  city: optionalText(120),
+  region: optionalText(120),
+  postalCode: optionalText(32),
+  country: optionalText(120),
+  description: optionalText(1000),
+  notes: optionalText(5000),
+});
+
+export const groupInputSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  description: optionalText(500),
+  color: z.enum(["blue", "violet", "emerald", "amber", "rose", "slate"]).default("blue"),
+  icon: z.enum(["users", "briefcase", "heart", "star", "home", "sparkles"]).default("users"),
+  contactIds: z.array(z.string().uuid()).max(500).optional().default([]),
+});
+
+export const noteInputSchema = z.object({
+  content: z.string().trim().min(1).max(10000),
+  visibility: z.enum(["private", "shared"]).default("private"),
+});
+
+export const invitationInputSchema = z.object({
+  email: z.string().trim().email().max(320),
+  resourceType: z.enum(["contact", "group"]),
+  resourceId: z.string().uuid(),
+  permission: z.enum(["viewer", "editor"]).default("viewer"),
+});
+
+export const preferencesInputSchema = z.object({
+  theme: z.enum(["light", "dark", "system"]).optional(),
+  timezone: timezoneSchema.optional(),
+  birthdayReminderDays: z.array(z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(7)])).max(4).optional(),
+  inAppNotifications: z.boolean().optional(),
+});
+
+export const memberRegistrationSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(320),
+  password: z.string().min(12).max(128),
+});
+
+export const adminLoginSchema = z.object({
+  username: z.string().trim().min(1).max(100),
+  password: z.string().min(1).max(128),
+});
+
+export const paginationSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
