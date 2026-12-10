@@ -15,6 +15,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const memberStatusEnum = pgEnum("member_status", ["active", "suspended"]);
+export const subscriptionPlanEnum = pgEnum("subscription_plan", ["free", "plus", "pro"]);
+export const contactImportFormatEnum = pgEnum("contact_import_format", ["csv", "vcard"]);
 export const noteVisibilityEnum = pgEnum("note_visibility", ["private", "shared"]);
 export const sharePermissionEnum = pgEnum("share_permission", ["viewer", "editor"]);
 export const shareResourceEnum = pgEnum("share_resource", ["contact", "group"]);
@@ -32,6 +34,7 @@ export const users = pgTable("user", {
   createdAt: timestamp("createdAt", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
   status: memberStatusEnum("status").notNull().default("active"),
+  subscriptionPlan: subscriptionPlanEnum("subscription_plan").notNull().default("free"),
   timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
 }, (table) => [index("user_status_created_idx").on(table.status, table.createdAt)]);
@@ -190,6 +193,19 @@ export const shareInvitations = pgTable("share_invitations", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("share_invitation_recipient_idx").on(table.recipientEmail, table.status), index("share_invitation_owner_idx").on(table.ownerId, table.status)]);
+
+// One row is written for each contact import that successfully inserts at
+// least one contact. Preview requests and failed/empty imports are not usage.
+export const contactImportEvents = pgTable("contact_import_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  format: contactImportFormatEnum("format").notNull(),
+  importedCount: integer("imported_count").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("contact_import_events_user_created_idx").on(table.userId, table.createdAt),
+  index("contact_import_events_user_format_created_idx").on(table.userId, table.format, table.createdAt),
+]);
 
 export const activityLogs = pgTable("activity_logs", {
   id: uuid("id").defaultRandom().primaryKey(),

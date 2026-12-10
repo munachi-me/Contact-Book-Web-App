@@ -7,7 +7,7 @@ import { createAdminSession } from "@/lib/admin-session";
 import { adminLoginSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
 import { isAllowedRequestOrigin } from "@/lib/request-origin";
-import { getAdminCredentials, isAdminAuthenticationConfigured } from "@/lib/server-config";
+import { getAdminCredentials, getAppOrigin, isAdminAuthenticationConfigured } from "@/lib/server-config";
 
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -25,7 +25,7 @@ function rateKey(username: string, address: string, secret: string) {
 export async function POST(request: NextRequest) {
   try {
     const origin = request.headers.get("origin");
-    if (!isAllowedRequestOrigin(origin, request, [process.env.NEXT_PUBLIC_APP_URL])) {
+    if (!isAllowedRequestOrigin(origin, request, [getAppOrigin()])) {
       return apiError("Invalid request origin.", 403);
     }
 

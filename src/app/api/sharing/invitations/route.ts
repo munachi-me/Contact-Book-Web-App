@@ -5,6 +5,7 @@ import { activityLogs, contacts, groups, shareInvitations, users } from "@/db/sc
 import { requireMemberApi } from "@/lib/member-session";
 import { invitationInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
+import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
 
 export async function GET(request: NextRequest) {
   const access = await requireMemberApi();
@@ -50,25 +51,32 @@ export async function POST(request: NextRequest) {
     }
     if (!ownedResource) return apiError("You can only share resources you own.", 404);
 
-    const [existing] = await db.select({ id: shareInvitations.id }).from(shareInvitations).where(and(
-      eq(shareInvitations.ownerId, access.member.id),
-      eq(shareInvitations.resourceType, input.resourceType),
-      eq(shareInvitations.resourceId, input.resourceId),
-      eq(shareInvitations.recipientEmail, email),
-      eq(shareInvitations.status, "pending"),
-    )).limit(1);
-    if (existing) return NextResponse.json({ invitation: existing }, { status: 200 });
+    const outcome = await db.transaction(async (tx) => {
+      const plan = await lockMemberPlan(tx, access.member!.id);
+      const [existing] = await tx.select().from(shareInvitations).where(and(
+        eq(shareInvitations.ownerId, access.member!.id),
+        eq(shareInvitations.resourceType, input.resourceType),
+        eq(shareInvitations.resourceId, input.resourceId),
+        eq(shareInvitations.recipientEmail, email),
+        eq(shareInvitations.status, "pending"),
+      )).limit(1);
+      if (existing) return { invitation: existing, created: false };
 
-    const [invitation] = await db.insert(shareInvitations).values({
-      ownerId: access.member.id,
-      recipientEmail: email,
-      recipientId: recipient?.id ?? null,
-      resourceType: input.resourceType,
-      resourceId: input.resourceId,
-      permission: input.permission,
-    }).returning();
+      await assertQuotaForPlan(tx, access.member!.id, plan, "pendingInvitations", 1);
+      const [invitation] = await tx.insert(shareInvitations).values({
+        ownerId: access.member!.id,
+        recipientEmail: email,
+        recipientId: recipient?.id ?? null,
+        resourceType: input.resourceType,
+        resourceId: input.resourceId,
+        permission: input.permission,
+      }).returning();
+      if (!invitation) throw new Error("Invitation insert did not return a row.");
+      return { invitation, created: true };
+    });
+    if (!outcome.created) return NextResponse.json({ invitation: outcome.invitation }, { status: 200 });
     await db.insert(activityLogs).values({ userId: access.member.id, action: "sharing.invitation_created", resourceType: input.resourceType, resourceId: input.resourceId, metadata: { permission: input.permission } });
-    return NextResponse.json({ invitation }, { status: 201 });
+    return NextResponse.json({ invitation: outcome.invitation }, { status: 201 });
   } catch (error) {
     return toApiError(error);
   }

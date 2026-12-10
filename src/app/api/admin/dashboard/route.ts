@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { adminAuditLogs, companies, contactShares, contacts, groupShares, groups, shareInvitations, users } from "@/db/schema";
 import { requireAdminApi } from "@/lib/admin-guard";
 import { toApiError } from "@/lib/http";
+import { getAdminSubscriptionOverview } from "@/lib/subscriptions/usage";
 
 export async function GET() {
   const access = await requireAdminApi();
@@ -22,7 +23,9 @@ export async function GET() {
       db.select({ id: users.id, name: users.name, email: users.email, createdAt: users.createdAt, status: users.status }).from(users).orderBy(desc(users.createdAt)).limit(6),
       db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(8),
     ]);
+    const subscriptionOverview = await getAdminSubscriptionOverview();
     return NextResponse.json({
+      subscriptions: subscriptionOverview,
       stats: {
         members: Number(members[0]?.value ?? 0), activeMembers: Number(active[0]?.value ?? 0), suspendedMembers: Number(suspended[0]?.value ?? 0),
         contacts: Number(contactCount[0]?.value ?? 0), groups: Number(groupCount[0]?.value ?? 0), companies: Number(companyCount[0]?.value ?? 0),

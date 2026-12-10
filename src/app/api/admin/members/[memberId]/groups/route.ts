@@ -6,6 +6,7 @@ import { requireAdminApi } from "@/lib/admin-guard";
 import { recordAdminAction } from "@/lib/admin-audit";
 import { groupInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
+import { assertMemberQuota } from "@/lib/subscriptions/quota";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ memberId: string }> }) {
   const access = await requireAdminApi();
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       if (owned.length !== contactIds.length) return apiError("One or more contacts do not belong to this member.", 422);
     }
     const [group] = await db.transaction(async (tx) => {
+      await assertMemberQuota(tx, memberId, "groups", 1);
       const [created] = await tx.insert(groups).values({ ownerId: memberId, name: input.name, description: input.description, color: input.color, icon: input.icon }).returning();
       if (!created) throw new Error("Group insert did not return a row");
       if (contactIds.length) await tx.insert(groupMembers).values(contactIds.map((contactId) => ({ groupId: created.id, contactId })));

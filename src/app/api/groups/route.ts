@@ -5,6 +5,7 @@ import { activityLogs, contacts, groupMembers, groups } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { groupInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
+import { assertMemberQuota } from "@/lib/subscriptions/quota";
 
 export async function GET() {
   const access = await requireMemberApi();
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
       if (owned.length !== contactIds.length) return apiError("One or more contacts are not owned by you.", 422);
     }
     const [group] = await db.transaction(async (tx) => {
+      await assertMemberQuota(tx, access.member!.id, "groups", 1);
       const [created] = await tx.insert(groups).values({ ownerId: access.member!.id, name: input.name, description: input.description, color: input.color, icon: input.icon }).returning();
       if (!created) throw new Error("Group insert did not return a row");
       if (contactIds.length) await tx.insert(groupMembers).values(contactIds.map((contactId) => ({ groupId: created.id, contactId })));

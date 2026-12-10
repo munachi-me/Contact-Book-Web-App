@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
+import { QuotaExceededError } from "@/lib/subscriptions/plans";
 
 export class PayloadTooLargeError extends Error {}
 export class InvalidJsonBodyError extends Error {}
@@ -43,6 +44,21 @@ export function validationError(error: ZodError) {
 }
 
 export function toApiError(error: unknown) {
+  if (error instanceof QuotaExceededError) {
+    return NextResponse.json({
+      error: error.message,
+      code: error.code,
+      quota: {
+        resource: error.resource,
+        limit: error.limit,
+        current: error.current,
+        requested: error.requested,
+        plan: error.plan,
+        ...(error.resetAt ? { resetsAt: error.resetAt.toISOString() } : {}),
+        upgradeHref: "/plans",
+      },
+    }, { status: 403 });
+  }
   if (error instanceof ZodError) return validationError(error);
   if (error instanceof PayloadTooLargeError) return apiError("Request body is too large.", 413);
   if (error instanceof InvalidJsonBodyError) return apiError("Request body must be valid JSON.", 400);

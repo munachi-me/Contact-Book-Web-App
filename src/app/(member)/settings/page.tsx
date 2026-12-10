@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Bell, ContactRound, KeyRound, Palette, UserRound } from "lucide-react";
+import { ArrowRight, Bell, ContactRound, KeyRound, Palette, Sparkles, UserRound } from "lucide-react";
 import { requireMember } from "@/lib/member-session";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
@@ -9,6 +9,7 @@ const sections = [
   { href: "/settings/profile", title: "Profile", description: "Your name, profile photo, and account email address.", icon: UserRound },
   { href: "/settings/security", title: "Security", description: "Change your password and review active sessions.", icon: KeyRound },
   { href: "/settings/preferences", title: "Preferences", description: "Theme, timezone, and in-app reminders.", icon: Palette },
+  { href: "/plans", title: "Plan & usage", description: "Review your Free plan limits and what is coming next.", icon: Sparkles },
 ];
 
 export default async function SettingsPage() {

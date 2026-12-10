@@ -46,6 +46,43 @@ function validUrl(name: string, raw: string, protocols: readonly string[], allow
   return url;
 }
 
+function vercelAppOrigin() {
+  const productionHost = value("VERCEL_PROJECT_PRODUCTION_URL");
+  const deploymentHost = value("VERCEL_URL");
+  const useProductionHost = value("VERCEL_ENV") === "production";
+  const host = useProductionHost
+    ? productionHost ?? deploymentHost
+    : deploymentHost ?? productionHost;
+  if (!host) return undefined;
+
+  const variableName = host === productionHost ? "VERCEL_PROJECT_PRODUCTION_URL" : "VERCEL_URL";
+  const rawUrl = /^[a-z][a-z\d+.-]*:\/\//i.test(host) ? host : `https://${host}`;
+  return validUrl(variableName, rawUrl, ["https:"], false).origin;
+}
+
+/**
+ * Prefer the configured canonical origin. If Vercel has an insecure stale
+ * value (commonly localhost copied from local setup), use its HTTPS deployment
+ * origin instead; outside Vercel, production still fails closed.
+ */
+export function getAppOrigin() {
+  const configured = value("NEXT_PUBLIC_APP_URL");
+  if (!configured) return vercelAppOrigin();
+
+  if (process.env.NODE_ENV === "production") {
+    try {
+      if (new URL(configured).protocol === "http:") {
+        const deploymentOrigin = vercelAppOrigin();
+        if (deploymentOrigin) return deploymentOrigin;
+      }
+    } catch {
+      // Let validUrl report malformed values with the standard config error.
+    }
+  }
+
+  return validUrl("NEXT_PUBLIC_APP_URL", configured, ["https:", "http:"], false).origin;
+}
+
 function databaseUrl(name: "DATABASE_URL" | "DATABASE_URL_POOLED") {
   const raw = value(name);
   if (!raw) return undefined;
@@ -67,8 +104,7 @@ export function validateEnvironment() {
     throw new ServerConfigurationError("AUTH_SECRET must contain at least 32 characters.");
   }
 
-  const appUrl = value("NEXT_PUBLIC_APP_URL");
-  if (appUrl) validUrl("NEXT_PUBLIC_APP_URL", appUrl, ["https:", "http:"], false);
+  getAppOrigin();
 
   const port = value("PORT");
   if (port && (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)) {

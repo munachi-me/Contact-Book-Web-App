@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, count, desc, eq } from "drizzle-orm";
-import { ArrowLeft, BriefcaseBusiness, ContactRound, LockKeyhole, UsersRound } from "lucide-react";
+import { ArrowLeft, BriefcaseBusiness, ContactRound, LockKeyhole, Sparkles, UsersRound } from "lucide-react";
 import { db } from "@/db";
 import { companies, contactNotes, contacts, groupMembers, groups, userPreferences, users } from "@/db/schema";
 import { requireAdminPage } from "@/lib/admin-guard";
@@ -15,9 +15,13 @@ import { Button } from "@/components/ui/button";
 import { MemberControls } from "@/components/admin/member-controls";
 import { MemberSettingsPanel } from "@/components/admin/member-settings-panel";
 import { MemberNotesManager } from "@/components/admin/member-notes-manager";
+import { MemberSubscriptionPanel } from "@/components/admin/member-subscription-panel";
+import { getMemberUsage } from "@/lib/subscriptions/usage";
+import { PLAN_CATALOG } from "@/lib/subscriptions/plans";
 
 const sections = [
   { id: "overview", label: "Overview" },
+  { id: "subscription", label: "Plan & usage" },
   { id: "contacts", label: "Contacts" },
   { id: "groups", label: "Groups" },
   { id: "companies", label: "Companies" },
@@ -31,15 +35,19 @@ export default async function AdminMemberDetailPage({ params, searchParams }: { 
   const [{ memberId }, query] = await Promise.all([params, searchParams]);
   const section: Section = sections.some((item) => item.id === query.section) ? query.section as Section : "overview";
   const [member] = await db.select({
-    id: users.id, name: users.name, email: users.email, status: users.status,
+    id: users.id, name: users.name, email: users.email, status: users.status, subscriptionPlan: users.subscriptionPlan,
     createdAt: users.createdAt, updatedAt: users.updatedAt, lastActiveAt: users.lastActiveAt,
     timezone: users.timezone,
   }).from(users).where(eq(users.id, memberId)).limit(1);
   if (!member) notFound();
   await recordAdminAction({ adminUsername: admin.username, action: "member.workspace_viewed", resourceType: "member", resourceId: memberId, affectedMemberId: memberId, metadata: { section } });
+  const memberUsage = section === "subscription" ? await getMemberUsage(memberId) : null;
 
   let sectionContent: React.ReactNode;
-  if (section === "contacts") {
+  if (section === "subscription") {
+    await recordAdminAction({ adminUsername: admin.username, action: "member.subscription_viewed", resourceType: "member_subscription", resourceId: memberId, affectedMemberId: memberId, metadata: { plan: member.subscriptionPlan } });
+    sectionContent = <MemberSubscriptionPanel memberId={memberId} initialPlan={member.subscriptionPlan} usage={memberUsage!} />;
+  } else if (section === "contacts") {
     const [data, companiesForMember] = await Promise.all([
       listContacts({ ownerId: memberId, page: 1, pageSize: 100 }),
       db.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.ownerId, memberId)).orderBy(companies.name),
@@ -69,10 +77,10 @@ export default async function AdminMemberDetailPage({ params, searchParams }: { 
       db.select({ value: count() }).from(contactNotes).innerJoin(contacts, eq(contacts.id, contactNotes.contactId)).where(and(eq(contactNotes.ownerId, memberId), eq(contacts.ownerId, memberId))),
       db.select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, displayName: contacts.displayName, createdAt: contacts.createdAt }).from(contacts).where(eq(contacts.ownerId, memberId)).orderBy(desc(contacts.createdAt)).limit(5),
     ]);
-    const stats = [{ label: "Contacts", value: contactCount[0]?.value ?? 0, icon: ContactRound, section: "contacts" }, { label: "Groups", value: groupCount[0]?.value ?? 0, icon: UsersRound, section: "groups" }, { label: "Companies", value: companyCount[0]?.value ?? 0, icon: BriefcaseBusiness, section: "companies" }, { label: "Notes", value: notesCount[0]?.value ?? 0, icon: LockKeyhole, section: "notes" }];
+    const stats = [{ label: "Contacts", value: contactCount[0]?.value ?? 0, icon: ContactRound, section: "contacts" }, { label: "Groups", value: groupCount[0]?.value ?? 0, icon: UsersRound, section: "groups" }, { label: "Companies", value: companyCount[0]?.value ?? 0, icon: BriefcaseBusiness, section: "companies" }, { label: "Notes", value: notesCount[0]?.value ?? 0, icon: LockKeyhole, section: "notes" }, { label: "Plan", value: PLAN_CATALOG[member.subscriptionPlan].name, icon: Sparkles, section: "subscription" }];
     sectionContent = <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{stats.map((stat) => <Link href={`/admin/members/${memberId}?section=${stat.section}`} key={stat.label} className="rounded-2xl"><Card className="p-4 transition hover:border-[var(--accent)]"><div className="flex items-center justify-between text-xs text-[var(--muted)]"><span>{stat.label}</span><stat.icon size={15} /></div><p className="mt-3 text-2xl font-bold">{stat.value}</p></Card></Link>)}</div><div className="grid gap-4 lg:grid-cols-2"><Card className="p-5"><h2 className="text-sm font-semibold">Member account</h2><dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2"><div><dt className="text-[var(--muted)]">Registered</dt><dd className="mt-1 font-medium">{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(member.createdAt)}</dd></div><div><dt className="text-[var(--muted)]">Last active</dt><dd className="mt-1 font-medium">{member.lastActiveAt ? new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(member.lastActiveAt) : "Never"}</dd></div><div><dt className="text-[var(--muted)]">Timezone</dt><dd className="mt-1 font-medium">{member.timezone}</dd></div><div><dt className="text-[var(--muted)]">Password</dt><dd className="mt-1 font-medium">Managed by Neon Auth</dd></div></dl></Card><Card className="overflow-hidden"><div className="border-b border-[var(--border)] p-5"><h2 className="text-sm font-semibold">Recently added contacts</h2><p className="mt-1 text-[11px] text-[var(--muted)]">Member-owned personal records.</p></div>{latestContact.length ? <div className="divide-y divide-[var(--border)]">{latestContact.map((contact) => <Link key={contact.id} href={`/admin/contacts/${contact.id}?returnTo=${encodeURIComponent(`/admin/members/${memberId}?section=contacts`)}`} className="flex items-center justify-between gap-2 px-5 py-3 text-xs hover:bg-[var(--surface-subtle)]"><span>{contact.displayName || [contact.firstName, contact.lastName].filter(Boolean).join(" ")}</span><span className="text-[10px] text-[var(--muted)]">{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(contact.createdAt)}</span></Link>)}</div> : <div className="p-7 text-center text-xs text-[var(--muted)]">No contact records.</div>}</Card></div></div>;
   }
 
   const initials = member.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase();
-  return <PageContainer><div className="mb-4"><Button asChild variant="ghost" size="sm"><Link href="/admin/members"><ArrowLeft size={14} /> Back to members</Link></Button></div><PageHeader eyebrow="Member workspace · audited access" title={member.name} description={member.email} actions={<Badge variant={member.status === "active" ? "green" : "red"}>{member.status}</Badge>} /><div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><span className="flex size-11 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">{initials || "M"}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{member.name}</p><p className="truncate text-xs text-[var(--muted)]">{member.email}</p></div><span className="text-[10px] text-[var(--muted)]">ID {member.id}</span></div><div className="mb-5"><MemberControls member={member} /></div><nav className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border)]" aria-label="Member workspace sections">{sections.map((item) => <Link key={item.id} href={`/admin/members/${memberId}${item.id === "overview" ? "" : `?section=${item.id}`}`} aria-current={item.id === section ? "page" : undefined} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition ${item.id === section ? "border-[var(--accent)] text-[var(--accent)]" : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"}`}>{item.label}</Link>)}</nav>{sectionContent}</PageContainer>;
+  return <PageContainer><div className="mb-4"><Button asChild variant="ghost" size="sm"><Link href="/admin/members"><ArrowLeft size={14} /> Back to members</Link></Button></div><PageHeader eyebrow="Member workspace · audited access" title={member.name} description={member.email} actions={<Badge variant={member.status === "active" ? "green" : "red"}>{member.status}</Badge>} /><div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"><span className="flex size-11 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)]">{initials || "M"}</span><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{member.name}</p><p className="truncate text-xs text-[var(--muted)]">{member.email}</p></div><Badge variant={member.subscriptionPlan === "free" ? "green" : "amber"}>{PLAN_CATALOG[member.subscriptionPlan].name}</Badge><span className="text-[10px] text-[var(--muted)]">ID {member.id}</span></div><div className="mb-5"><MemberControls member={member} /></div><nav className="mb-5 flex gap-1 overflow-x-auto border-b border-[var(--border)]" aria-label="Member workspace sections">{sections.map((item) => <Link key={item.id} href={`/admin/members/${memberId}${item.id === "overview" ? "" : `?section=${item.id}`}`} aria-current={item.id === section ? "page" : undefined} className={`shrink-0 border-b-2 px-3 py-2.5 text-xs font-semibold transition ${item.id === section ? "border-[var(--accent)] text-[var(--accent)]" : "border-transparent text-[var(--muted)] hover:text-[var(--text)]"}`}>{item.label}</Link>)}</nav>{sectionContent}</PageContainer>;
 }

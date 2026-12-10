@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { MAX_IMAGE_UPLOAD_BYTES, ImageValidationError, normalizeUploadedImage } from "@/lib/storage/images";
+import { IMAGE_UPLOAD_LIMIT_LABEL } from "@/lib/subscriptions/plans";
 
 const MAX_MULTIPART_OVERHEAD_BYTES = 128 * 1024;
 const MAX_REQUEST_BODY_BYTES = MAX_IMAGE_UPLOAD_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
@@ -80,7 +81,7 @@ export function imageResponse(bytes: Uint8Array) {
 
 export function imageRouteError(error: unknown) {
   if (error instanceof ImageUploadTooLargeError) {
-    return NextResponse.json({ error: "Images must be 5 MB or smaller." }, { status: 413 });
+    return NextResponse.json({ error: `Images must be ${IMAGE_UPLOAD_LIMIT_LABEL} or smaller.` }, { status: 413 });
   }
   if (error instanceof ImageValidationError) {
     return NextResponse.json({ error: error.message }, { status: 422 });

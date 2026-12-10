@@ -8,10 +8,13 @@ import {
 } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { getS3StorageConfig } from "@/lib/server-config";
+import { IMAGE_UPLOAD_LIMIT_BYTES, IMAGE_UPLOAD_LIMIT_LABEL } from "@/lib/subscriptions/plans";
 
-export const MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_UPLOAD_BYTES = IMAGE_UPLOAD_LIMIT_BYTES;
 const MAX_IMAGE_PIXELS = 25_000_000;
-const MAX_STORED_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_STORED_IMAGE_BYTES = IMAGE_UPLOAD_LIMIT_BYTES;
+// Preserve access to objects created under the previous 3 MB stored-object cap.
+const MAX_LEGACY_STORED_IMAGE_BYTES = 3 * 1024 * 1024;
 
 export class ImageValidationError extends Error {
   constructor(message: string) {
@@ -50,7 +53,7 @@ export function contactImagePrefix(contactId: string) {
 
 export async function normalizeUploadedImage(bytes: Uint8Array) {
   if (bytes.byteLength === 0) throw new ImageValidationError("Choose a JPEG, PNG, or WebP image.");
-  if (bytes.byteLength > MAX_IMAGE_UPLOAD_BYTES) throw new ImageValidationError("Images must be 5 MB or smaller.");
+  if (bytes.byteLength > MAX_IMAGE_UPLOAD_BYTES) throw new ImageValidationError(`Images must be ${IMAGE_UPLOAD_LIMIT_LABEL} or smaller.`);
 
   let format: string | undefined;
   try {
@@ -109,9 +112,9 @@ export async function getImageObject(key: string, expectedPrefix: string) {
   const storage = storageClient();
   if (!storage) return null;
   const result = await storage.client.send(new GetObjectCommand({ Bucket: storage.bucket, Key: key }));
-  if (!result.Body || (typeof result.ContentLength === "number" && result.ContentLength > MAX_STORED_IMAGE_BYTES)) return null;
+  if (!result.Body || (typeof result.ContentLength === "number" && result.ContentLength > MAX_LEGACY_STORED_IMAGE_BYTES)) return null;
   const bytes = await result.Body.transformToByteArray();
-  if (bytes.byteLength > MAX_STORED_IMAGE_BYTES) return null;
+  if (bytes.byteLength > MAX_LEGACY_STORED_IMAGE_BYTES) return null;
   return { bytes, contentType: "image/webp" as const };
 }
 

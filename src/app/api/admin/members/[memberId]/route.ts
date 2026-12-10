@@ -23,7 +23,7 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
   try {
     const { memberId } = await params;
     const [member] = await db.select({
-      id: users.id, name: users.name, email: users.email, status: users.status,
+      id: users.id, name: users.name, email: users.email, status: users.status, subscriptionPlan: users.subscriptionPlan,
       createdAt: users.createdAt, updatedAt: users.updatedAt, lastActiveAt: users.lastActiveAt,
       timezone: users.timezone,
     }).from(users).where(eq(users.id, memberId)).limit(1);

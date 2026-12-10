@@ -5,6 +5,7 @@ import { activityLogs, companies, contacts } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { companyInputSchema, paginationSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
+import { assertMemberQuota } from "@/lib/subscriptions/quota";
 
 export async function GET(request: NextRequest) {
   const access = await requireMemberApi();
@@ -32,7 +33,10 @@ export async function POST(request: NextRequest) {
   if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const input = companyInputSchema.parse(await request.json());
-    const [company] = await db.insert(companies).values({ ownerId: access.member.id, ...input }).returning();
+    const [company] = await db.transaction(async (tx) => {
+      await assertMemberQuota(tx, access.member!.id, "companies", 1);
+      return tx.insert(companies).values({ ownerId: access.member!.id, ...input }).returning();
+    });
     if (company) await db.insert(activityLogs).values({ userId: access.member.id, action: "company.created", resourceType: "company", resourceId: company.id });
     return NextResponse.json({ company }, { status: 201 });
   } catch (error) {

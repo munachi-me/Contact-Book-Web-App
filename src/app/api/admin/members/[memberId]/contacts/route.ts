@@ -9,6 +9,7 @@ import { displayName } from "@/lib/contacts/normalize";
 import { findContactDuplicates, listContacts, replaceContactCollections } from "@/lib/contacts/repository";
 import { apiError, toApiError } from "@/lib/http";
 import { contactInputSchema, paginationSchema } from "@/lib/validation";
+import { assertMemberQuota } from "@/lib/subscriptions/quota";
 
 const schema = contactInputSchema.extend({ allowDuplicates: z.boolean().optional() });
 
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const duplicateMatches = await findContactDuplicates(memberId, input);
     if (duplicateMatches.length && !allowDuplicates) return NextResponse.json({ error: "Possible duplicate contact found.", duplicates: duplicateMatches }, { status: 409 });
     const [contact] = await db.transaction(async (tx) => {
+      await assertMemberQuota(tx, memberId, "contacts", 1);
       const [created] = await tx.insert(contacts).values({
         ownerId: memberId,
         firstName: input.firstName,

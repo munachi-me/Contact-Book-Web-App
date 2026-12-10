@@ -8,6 +8,7 @@ import { contactInputSchema, paginationSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
 import { displayName } from "@/lib/contacts/normalize";
 import { findContactDuplicates, listContacts, replaceContactCollections } from "@/lib/contacts/repository";
+import { assertMemberQuota } from "@/lib/subscriptions/quota";
 
 const createContactSchema = contactInputSchema.extend({ allowDuplicates: z.boolean().optional() });
 
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Possible duplicate contact found.", duplicates: duplicateMatches }, { status: 409 });
     }
     const [created] = await db.transaction(async (tx) => {
+      await assertMemberQuota(tx, access.member!.id, "contacts", 1);
       const [contact] = await tx.insert(contacts).values({
         ownerId: access.member!.id,
         firstName: input.firstName,

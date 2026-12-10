@@ -27,6 +27,6 @@ describe("uploaded images", () => {
   it("rejects uploads larger than the raw-byte limit before decoding", async () => {
     const tooLarge = new Uint8Array(MAX_IMAGE_UPLOAD_BYTES + 1);
     await expect(normalizeUploadedImage(tooLarge))
-      .rejects.toThrow("Images must be 5 MB or smaller.");
+      .rejects.toThrow("Images must be 2 MB or smaller.");
   });
 });

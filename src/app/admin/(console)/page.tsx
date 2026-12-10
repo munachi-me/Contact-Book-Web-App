@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowRight, BriefcaseBusiness, ContactRound, Share2, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { Activity, ArrowRight, BriefcaseBusiness, ContactRound, Share2, ShieldCheck, Sparkles, Users, UsersRound } from "lucide-react";
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { adminAuditLogs, companies, contactShares, contacts, groupShares, groups, shareInvitations, users } from "@/db/schema";
@@ -8,12 +8,13 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { getAdminSubscriptionOverview } from "@/lib/subscriptions/usage";
 
 const numberFormat = new Intl.NumberFormat("en-US");
 
 export default async function AdminDashboardPage() {
   await requireAdminPage();
-  const [members, active, suspended, totalContacts, totalGroups, totalCompanies, contactShareCount, groupShareCount, pendingInvites, registrations, actions] = await Promise.all([
+  const [members, active, suspended, totalContacts, totalGroups, totalCompanies, contactShareCount, groupShareCount, pendingInvites, registrations, actions, subscriptionOverview] = await Promise.all([
     db.select({ value: count() }).from(users),
     db.select({ value: count() }).from(users).where(eq(users.status, "active")),
     db.select({ value: count() }).from(users).where(eq(users.status, "suspended")),
@@ -25,6 +26,7 @@ export default async function AdminDashboardPage() {
     db.select({ value: count() }).from(shareInvitations).where(eq(shareInvitations.status, "pending")),
     db.select({ id: users.id, name: users.name, email: users.email, status: users.status, createdAt: users.createdAt }).from(users).orderBy(desc(users.createdAt)).limit(6),
     db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(7),
+    getAdminSubscriptionOverview(),
   ]);
   const stats = [
     { label: "Total members", value: members[0]?.value ?? 0, icon: Users, hint: `${numberFormat.format(active[0]?.value ?? 0)} active · ${numberFormat.format(suspended[0]?.value ?? 0)} suspended`, tone: "blue" },
@@ -41,6 +43,7 @@ export default async function AdminDashboardPage() {
         <p className="mt-4 text-3xl font-bold tracking-tight">{numberFormat.format(value)}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{hint}</p>
       </Card>)}
     </div>
+    <Card className="mt-5 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles size={17} /></span><div><h2 className="text-xs font-semibold">Plans & usage</h2><p className="mt-1 text-[10px] text-[var(--muted)]">{numberFormat.format(subscriptionOverview.planCounts.free)} Free · {numberFormat.format(subscriptionOverview.planCounts.plus)} Plus · {numberFormat.format(subscriptionOverview.planCounts.pro)} Pro</p></div></div><Link href="/admin/subscriptions" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline">View platform usage <ArrowRight size={13} /></Link></div></Card>
     <div className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"><div><h2 className="text-sm font-semibold">Recent registrations</h2><p className="mt-1 text-[11px] text-[var(--muted)]">Latest member accounts</p></div><Link href="/admin/members" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline">All members <ArrowRight size={13} /></Link></div>

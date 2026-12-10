@@ -10,7 +10,9 @@ import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import { createManagedAuthIdentity, ManagedAuthIdentityError } from "@/lib/member-identities";
 import { normalizeMemberEmail, resolveMemberEmailMatch } from "@/lib/member-identity-policy";
 import { paginationSchema } from "@/lib/validation";
+import { getAppOrigin } from "@/lib/server-config";
 import { z } from "zod";
+import { getMemberUsageByIds } from "@/lib/subscriptions/usage";
 
 const createSchema = z.object({ name: z.string().trim().min(2).max(120), email: z.string().trim().email().max(320) });
 
@@ -22,17 +24,20 @@ export async function GET(request: NextRequest) {
     const { page, pageSize } = paginationSchema.parse({ page: query.get("page") ?? 1, pageSize: query.get("pageSize") ?? 25 });
     const search = query.get("q")?.trim();
     const status = query.get("status");
+    const plan = query.get("plan");
     const where = and(
       search ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`)) : undefined,
       status === "active" || status === "suspended" ? eq(users.status, status) : undefined,
+      plan === "free" || plan === "plus" || plan === "pro" ? eq(users.subscriptionPlan, plan) : undefined,
     );
     const [total] = await db.select({ value: count() }).from(users).where(where);
     const rows = await db.select({
-      id: users.id, name: users.name, email: users.email, status: users.status,
+      id: users.id, name: users.name, email: users.email, status: users.status, subscriptionPlan: users.subscriptionPlan,
       createdAt: users.createdAt, lastActiveAt: users.lastActiveAt, timezone: users.timezone,
     }).from(users).where(where).orderBy(desc(users.createdAt), asc(users.email)).limit(pageSize).offset((page - 1) * pageSize);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "members.admin_list_viewed", resourceType: "member_list", metadata: { returned: rows.length, page, searchApplied: Boolean(search) } });
-    return NextResponse.json({ members: rows, total: Number(total?.value ?? 0), page, pageSize });
+    const usageByMember = await getMemberUsageByIds(rows.map((row) => row.id));
+    await recordAdminAction({ adminUsername: access.admin.username, action: "members.admin_list_viewed", resourceType: "member_list", metadata: { returned: rows.length, page, searchApplied: Boolean(search), planFilter: plan } });
+    return NextResponse.json({ members: rows.map((row) => ({ ...row, usage: usageByMember[row.id] })), total: Number(total?.value ?? 0), page, pageSize });
   } catch (error) {
     return toApiError(error);
   }
@@ -42,8 +47,8 @@ export async function POST(request: NextRequest) {
   const access = await requireAdminApi();
   if (!access.admin) return access.response;
   const origin = request.headers.get("origin");
-  if (!isAllowedRequestOrigin(origin, request, [process.env.NEXT_PUBLIC_APP_URL])) return apiError("Invalid request origin.", 403);
-  const managedAuthOrigin = origin ?? process.env.NEXT_PUBLIC_APP_URL ?? request.nextUrl.origin;
+  if (!isAllowedRequestOrigin(origin, request, [getAppOrigin()])) return apiError("Invalid request origin.", 403);
+  const managedAuthOrigin = origin ?? getAppOrigin() ?? request.nextUrl.origin;
   let createdIdentityId: string | null = null;
   try {
     const input = createSchema.parse(await request.json());
