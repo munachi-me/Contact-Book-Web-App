@@ -1,8 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Download, FileInput, RefreshCw, ShieldCheck, Upload } from "lucide-react";
+import { ArrowUpRight, Download, FileInput, RefreshCw, ShieldCheck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { contactInputSchema } from "@/lib/validation";
 import { parseVCard } from "@/lib/import-export/vcard";
@@ -11,12 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
+import type { MemberUsage } from "@/lib/subscriptions/usage";
 
 type CompanyOption = { id: string; name: string };
 type ContactInput = ReturnType<typeof contactInputSchema.parse>;
 type PreviewResult = { validCount: number; invalidRows: { row: number; errors: string[] }[]; duplicates: { row: number; fields: string[] }[] };
 
-export function ImportExportPanel({ companyOptions, groups }: { companyOptions: CompanyOption[]; groups: { id: string; name: string }[] }) {
+export function ImportExportPanel({ companyOptions, groups, usage }: { companyOptions: CompanyOption[]; groups: { id: string; name: string }[]; usage: MemberUsage }) {
   const router = useRouter();
   const [fileName, setFileName] = useState("");
   const [format, setFormat] = useState<"csv" | "vcard" | null>(null);
@@ -40,6 +43,12 @@ export function ImportExportPanel({ companyOptions, groups }: { companyOptions: 
     return mapCsvContacts(sourceRows, mapping, companyOptions);
   }, [companyOptions, format, mapping, sourceRows, vcardRows]);
 
+  const importCount = format === "csv" ? usage.csvImportsPerMonth : format === "vcard" ? usage.vcardImportsPerMonth : 0;
+  const importLimit = format === "csv" ? FREE_PLAN_LIMITS.csvImportsPerMonth : FREE_PLAN_LIMITS.vcardImportsPerMonth;
+  const plannedImportCount = preview ? Math.max(0, preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)) : 0;
+  const remainingContacts = Math.max(0, FREE_PLAN_LIMITS.contacts - usage.contacts);
+  const importLimitReached = Boolean(format && importCount >= importLimit);
+  const contactLimitReached = Boolean(format && plannedImportCount > remainingContacts);
 
   async function upload(file?: File) {
     if (!file) return;
@@ -75,10 +84,10 @@ export function ImportExportPanel({ companyOptions, groups }: { companyOptions: 
   }
 
   async function confirmImport() {
-    if (!preview || !contactRows.length) return;
+    if (!preview || !contactRows.length || !format) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/import/contacts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: contactRows, allowDuplicates }) });
+      const response = await fetch("/api/import/contacts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: contactRows, format, allowDuplicates }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not import contacts.");
       setSummary({ imported: data.imported, skippedDuplicates: data.skippedDuplicates, invalidRows: data.invalidRows?.length ?? 0 });
       toast.success(`${data.imported} contact${data.imported === 1 ? "" : "s"} imported.`); router.refresh();
@@ -90,13 +99,18 @@ export function ImportExportPanel({ companyOptions, groups }: { companyOptions: 
   return <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
     <div className="space-y-5">
       <Card><CardHeader><CardTitle>Import contacts</CardTitle><p className="text-xs text-[var(--muted)]">Upload CSV or vCard files. Preview and check before anything is saved.</p></CardHeader><CardContent>
+        <div className="mb-4 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2.5 text-[11px]"><strong className="font-semibold">CSV imports</strong><span className="ml-2 text-[var(--muted)]">{usage.csvImportsPerMonth}/{FREE_PLAN_LIMITS.csvImportsPerMonth} this month</span></div>
+          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] px-3 py-2.5 text-[11px]"><strong className="font-semibold">vCard imports</strong><span className="ml-2 text-[var(--muted)]">{usage.vcardImportsPerMonth}/{FREE_PLAN_LIMITS.vcardImportsPerMonth} this month</span></div>
+        </div>
         <label htmlFor="import-file" className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-9 text-center transition hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]"><span className="mb-3 flex size-11 items-center justify-center rounded-xl bg-[var(--surface)] text-[var(--accent)] shadow-sm"><Upload size={19} /></span><strong className="text-sm">Choose a CSV or vCard file</strong><span className="mt-1 text-[11px] text-[var(--muted)]">Maximum 5 MB · .csv, .vcf, .vcard</span><input id="import-file" type="file" className="sr-only" accept=".csv,.vcf,.vcard,text/csv,text/vcard" onChange={(event) => upload(event.target.files?.[0])} /></label>
         {fileName ? <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border)] px-3.5 py-3"><span className="flex min-w-0 items-center gap-2 text-xs font-medium"><FileInput size={15} className="shrink-0 text-[var(--accent)]" /><span className="truncate">{fileName}</span><Badge variant="outline">{contactRows.length} rows</Badge></span><Button variant="ghost" size="sm" onClick={() => { setFileName(""); setFormat(null); setVcardRows([]); setSourceRows([]); setPreview(null); setSummary(null); }}>Remove</Button></div> : null}
         {parseWarnings.length ? <div role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[10px] leading-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200"><strong>CSV parsing warnings</strong><p className="mt-1">{parseWarnings.join(" · ")}</p></div> : null}
         {format === "csv" && headers.length ? <div className="mt-5"><div className="mb-3"><h3 className="text-xs font-semibold">Map columns</h3><p className="mt-1 text-[10px] text-[var(--muted)]">We made a best guess. Choose the source column for each contact detail.</p></div><div className="grid gap-3 sm:grid-cols-2">{csvFields.map(({ key, label }) => <div key={key}><Label htmlFor={`map-${key}`}>{label}</Label><select id={`map-${key}`} value={mapping[key]} onChange={(event) => { setMapping((previous) => ({ ...previous, [key]: event.target.value })); setPreview(null); }} className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 text-xs"><option value="">Not mapped</option>{headers.map((header) => <option key={header} value={header}>{header}</option>)}</select></div>)}</div></div> : null}
         {contactRows.length ? <><div className="mt-5 overflow-x-auto rounded-xl border border-[var(--border)]"><table className="min-w-[600px] w-full text-left text-xs"><thead className="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-[10px] uppercase text-[var(--muted)]"><tr><th className="px-3 py-2.5">Row</th><th className="px-3 py-2.5">Name</th><th className="px-3 py-2.5">Phone</th><th className="px-3 py-2.5">Email</th><th className="px-3 py-2.5">Status</th></tr></thead><tbody className="divide-y divide-[var(--border)]">{contactRows.slice(0, 8).map((row, index) => { const validation = contactInputSchema.safeParse(row); const duplicate = preview?.duplicates.find((item) => item.row === index + 1); return <tr key={index}><td className="px-3 py-2.5 text-[var(--muted)]">{index + 1}</td><td className="px-3 py-2.5 font-medium">{row.displayName || [row.firstName, row.lastName].filter(Boolean).join(" ")}</td><td className="px-3 py-2.5 text-[var(--muted)]">{row.phones[0]?.value || "—"}</td><td className="px-3 py-2.5 text-[var(--muted)]">{row.emails[0]?.value || "—"}</td><td className="px-3 py-2.5">{!validation.success ? <Badge variant="red">Invalid</Badge> : duplicate ? <Badge variant="amber">Possible duplicate</Badge> : <Badge variant="green">Ready</Badge>}</td></tr>; })}</tbody></table></div><p className="mt-2 text-[10px] text-[var(--muted)]">Previewing the first 8 of {contactRows.length} rows.</p><div className="mt-4 flex flex-wrap items-center justify-between gap-3">{preview ? <div className="flex flex-wrap gap-2 text-[10px]"><Badge variant="green">{preview.validCount} valid</Badge><Badge variant={preview.duplicates.length ? "amber" : "neutral"}>{preview.duplicates.length} possible duplicates</Badge><Badge variant={preview.invalidRows.length ? "red" : "neutral"}>{preview.invalidRows.length} invalid</Badge></div> : <span className="text-[10px] text-[var(--muted)]">Confirm preview to detect duplicates.</span>}<Button type="button" variant="secondary" onClick={checkImport} disabled={busy}>{busy ? "Checking…" : <><RefreshCw size={14} /> Check preview</>}</Button></div>
         {preview?.invalidRows.length ? <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[10px] leading-5 text-rose-800 dark:border-rose-900 dark:bg-rose-950/20 dark:text-rose-200"><strong>Invalid rows</strong><p className="mt-1">{preview.invalidRows.slice(0, 5).map((row) => `Row ${row.row}: ${row.errors.join(", ")}`).join(" · ")}{preview.invalidRows.length > 5 ? ` · and ${preview.invalidRows.length - 5} more` : ""}</p></div> : null}
-        {preview ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4"><label className="flex items-center gap-2 text-[11px] text-[var(--muted)]"><input type="checkbox" checked={allowDuplicates} onChange={(event) => setAllowDuplicates(event.target.checked)} className="size-4 accent-[var(--accent)]" />Allow possible duplicates</label><Button type="button" onClick={confirmImport} disabled={busy || preview.validCount === 0}>{busy ? "Importing…" : `Import ${preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)} contacts`}</Button></div> : null}</> : null}
+        {preview && (importLimitReached || contactLimitReached) ? <div role="status" className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-900 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-200"><strong>Import limit reached</strong><p className="mt-1">{importLimitReached ? `You have used all ${importLimit} ${format === "csv" ? "CSV" : "vCard"} imports available this month.` : `This batch would exceed your ${FREE_PLAN_LIMITS.contacts}-contact Free plan limit. You have room for ${remainingContacts} more contact${remainingContacts === 1 ? "" : "s"}.`}</p><Link href="/plans" className="mt-1 inline-flex items-center gap-1 font-semibold underline underline-offset-2">Review plans and usage <ArrowUpRight size={12} /></Link></div> : null}
+        {preview ? <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-4"><label className="flex items-center gap-2 text-[11px] text-[var(--muted)]"><input type="checkbox" checked={allowDuplicates} onChange={(event) => setAllowDuplicates(event.target.checked)} className="size-4 accent-[var(--accent)]" />Allow possible duplicates</label><Button type="button" onClick={confirmImport} disabled={busy || preview.validCount === 0 || importLimitReached || contactLimitReached}>{busy ? "Importing…" : `Import ${preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)} contacts`}</Button></div> : null}</> : null}
         {summary ? <div role="status" className="mt-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900 dark:border-emerald-900 dark:bg-emerald-950/20 dark:text-emerald-200"><ShieldCheck size={17} className="mt-0.5 shrink-0" /><div className="text-xs"><strong>Import complete</strong><p className="mt-1">{summary.imported} imported · {summary.skippedDuplicates} possible duplicates skipped · {summary.invalidRows} invalid rows.</p></div></div> : null}
         </CardContent></Card>
     </div>

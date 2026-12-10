@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Activity, ArrowLeftRight, BriefcaseBusiness, Cake, ContactRound, FileInput, LayoutDashboard, Settings2, Share2, ShieldCheck, Users, UsersRound, Workflow } from "lucide-react";
+import { Activity, ArrowLeftRight, BriefcaseBusiness, Cake, ContactRound, FileInput, LayoutDashboard, Settings2, Share2, ShieldCheck, Sparkles, Users, UsersRound, Workflow } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 type Item = { href: string; label: string; icon: typeof Users; mobileHide?: boolean };
@@ -18,12 +18,14 @@ const memberItems: Item[] = [
   { href: "/invitations", label: "Invitations", icon: ArrowLeftRight, mobileHide: true },
   { href: "/import-export", label: "Import & export", icon: FileInput, mobileHide: true },
   { href: "/activity", label: "Activity", icon: Activity, mobileHide: true },
+  { href: "/plans", label: "Plan & usage", icon: Sparkles },
   { href: "/settings", label: "Settings", icon: Settings2 },
 ];
 
 const adminItems: Item[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/members", label: "Members", icon: Users },
+  { href: "/admin/subscriptions", label: "Plans & usage", icon: Sparkles },
   { href: "/admin/contacts", label: "Contacts", icon: ContactRound, mobileHide: true },
   { href: "/admin/groups", label: "Groups", icon: UsersRound, mobileHide: true },
   { href: "/admin/companies", label: "Companies", icon: BriefcaseBusiness, mobileHide: true },

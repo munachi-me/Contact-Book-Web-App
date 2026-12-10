@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
-import { activityLogs, contactAddresses, contactEmails, contactLabels, contactPhones, contactSocialLinks, contacts } from "@/db/schema";
+import { activityLogs, contactAddresses, contactEmails, contactImportEvents, contactLabels, contactPhones, contactSocialLinks, contacts } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { contactInputSchema } from "@/lib/validation";
 import { apiError, readJsonLimited, toApiError } from "@/lib/http";
 import { displayName, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
 import { analyzeImportDuplicates, validateImportCompanies } from "@/lib/import-export/analysis";
+import { assertMemberQuota } from "@/lib/subscriptions/quota";
 
 const MAX_IMPORT_BODY_BYTES = 12_000_000;
-const requestSchema = z.object({ rows: z.array(z.unknown()).min(1).max(500), allowDuplicates: z.boolean().optional().default(false) });
+const requestSchema = z.object({
+  rows: z.array(z.unknown()).min(1).max(500),
+  format: z.enum(["csv", "vcard"]),
+  allowDuplicates: z.boolean().optional().default(false),
+});
 
 export async function POST(request: NextRequest) {
   const access = await requireMemberApi();
@@ -32,6 +37,8 @@ export async function POST(request: NextRequest) {
 
     if (toSave.length) {
       await db.transaction(async (tx) => {
+        await assertMemberQuota(tx, access.member!.id, "contacts", toSave.length);
+        await assertMemberQuota(tx, access.member!.id, payload.format === "csv" ? "csvImportsPerMonth" : "vcardImportsPerMonth", 1);
         const rows = toSave.map(({ data }) => data);
         const inserted = await tx.insert(contacts).values(rows.map((data) => ({
           ownerId: access.member!.id,
@@ -55,8 +62,15 @@ export async function POST(request: NextRequest) {
         if (addressRows.length) await tx.insert(contactAddresses).values(addressRows);
         if (socialRows.length) await tx.insert(contactSocialLinks).values(socialRows);
         if (labelRows.length) await tx.insert(contactLabels).values(labelRows);
+        if (inserted.length) {
+          await tx.insert(contactImportEvents).values({
+            userId: access.member!.id,
+            format: payload.format,
+            importedCount: inserted.length,
+          });
+          await tx.insert(activityLogs).values({ userId: access.member!.id, action: "contacts.imported", resourceType: "contact_import", metadata: { importedCount: inserted.length, duplicateCount: analysis.duplicates.length, invalidCount: invalidRows.length, format: payload.format } });
+        }
       });
-      await db.insert(activityLogs).values({ userId: access.member.id, action: "contacts.imported", resourceType: "contact_import", metadata: { importedCount: toSave.length, duplicateCount: analysis.duplicates.length, invalidCount: invalidRows.length } });
     }
     return NextResponse.json({ imported: toSave.length, skippedDuplicates: payload.allowDuplicates ? 0 : analysis.duplicates.length, duplicates: analysis.duplicates, invalidRows });
   } catch (error) {

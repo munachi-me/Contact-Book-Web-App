@@ -5,8 +5,16 @@ import { db } from "@/db";
 import { activityLogs, contactShares, contacts, groupShares, groups, shareInvitations } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError, toApiError } from "@/lib/http";
+import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
 
 const responseSchema = z.object({ action: z.enum(["accept", "decline"]) });
+
+class InvitationStateError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "InvitationStateError";
+  }
+}
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ invitationId: string }> }) {
   const access = await requireMemberApi();
@@ -29,24 +37,43 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }
 
     await db.transaction(async (tx) => {
+      const plan = await lockMemberPlan(tx, invitation.ownerId);
+      const [pendingInvitation] = await tx.select().from(shareInvitations).where(and(
+        eq(shareInvitations.id, invitationId),
+        eq(shareInvitations.status, "pending"),
+        sql`lower(${shareInvitations.recipientEmail}) = ${access.member!.email.toLowerCase()}`,
+      )).limit(1);
+      if (!pendingInvitation) throw new InvitationStateError("Invitation has already been handled.", 409);
+
       if (invitation.resourceType === "contact") {
         const [resource] = await tx.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.id, invitation.resourceId), eq(contacts.ownerId, invitation.ownerId))).limit(1);
-        if (!resource) throw new Error("Shared contact is no longer available");
+        if (!resource) throw new InvitationStateError("Shared contact is no longer available.", 409);
+        const [existingShare] = await tx.select({ id: contactShares.id }).from(contactShares).where(and(
+          eq(contactShares.contactId, invitation.resourceId),
+          eq(contactShares.recipientId, access.member!.id),
+        )).limit(1);
+        if (!existingShare) await assertQuotaForPlan(tx, invitation.ownerId, plan, "activeSharingRelationships", 1);
         await tx.insert(contactShares).values({ contactId: invitation.resourceId, ownerId: invitation.ownerId, recipientId: access.member!.id, permission: invitation.permission })
           .onConflictDoUpdate({ target: [contactShares.contactId, contactShares.recipientId], set: { permission: invitation.permission } });
       } else {
         const [resource] = await tx.select({ id: groups.id }).from(groups).where(and(eq(groups.id, invitation.resourceId), eq(groups.ownerId, invitation.ownerId))).limit(1);
-        if (!resource) throw new Error("Shared group is no longer available");
+        if (!resource) throw new InvitationStateError("Shared group is no longer available.", 409);
+        const [existingShare] = await tx.select({ id: groupShares.id }).from(groupShares).where(and(
+          eq(groupShares.groupId, invitation.resourceId),
+          eq(groupShares.recipientId, access.member!.id),
+        )).limit(1);
+        if (!existingShare) await assertQuotaForPlan(tx, invitation.ownerId, plan, "activeSharingRelationships", 1);
         await tx.insert(groupShares).values({ groupId: invitation.resourceId, ownerId: invitation.ownerId, recipientId: access.member!.id, permission: invitation.permission })
           .onConflictDoUpdate({ target: [groupShares.groupId, groupShares.recipientId], set: { permission: invitation.permission } });
       }
       const [updated] = await tx.update(shareInvitations).set({ status: "accepted", recipientId: access.member!.id, updatedAt: new Date() })
         .where(and(eq(shareInvitations.id, invitationId), eq(shareInvitations.status, "pending"))).returning({ id: shareInvitations.id });
-      if (!updated) throw new Error("Invitation has already been handled");
+      if (!updated) throw new InvitationStateError("Invitation has already been handled.", 409);
       await tx.insert(activityLogs).values({ userId: access.member!.id, action: "sharing.invitation_accepted", resourceType: invitation.resourceType, resourceId: invitation.resourceId });
     });
     return NextResponse.json({ success: true });
   } catch (error) {
+    if (error instanceof InvitationStateError) return apiError(error.message, error.status);
     return toApiError(error);
   }
 }

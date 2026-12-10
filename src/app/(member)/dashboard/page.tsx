@@ -12,10 +12,12 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MemberUsageCard } from "@/components/subscriptions/usage-components";
+import { getMemberUsage } from "@/lib/subscriptions/usage";
 
 export default async function DashboardPage() {
   const member = await requireMember();
-  const [contactCount, groupCount, companyCount, sharesWithMe, sharesByMe, pendingInvitations, recent, favorites, birthdays] = await Promise.all([
+  const [contactCount, groupCount, companyCount, sharesWithMe, sharesByMe, pendingInvitations, recent, favorites, birthdays, usage] = await Promise.all([
     db.select({ value: count() }).from(contacts).where(eq(contacts.ownerId, member.id)),
     db.select({ value: count() }).from(groups).where(eq(groups.ownerId, member.id)),
     db.select({ value: count() }).from(companies).where(eq(companies.ownerId, member.id)),
@@ -25,6 +27,7 @@ export default async function DashboardPage() {
     listContacts({ ownerId: member.id, page: 1, pageSize: 5 }),
     listContacts({ ownerId: member.id, favorite: true, page: 1, pageSize: 4 }),
     loadBirthdayDashboard(member.id),
+    getMemberUsage(member.id),
   ]);
   const stats = [
     { label: "Contacts", value: contactCount[0]?.value ?? 0, icon: ContactRound, href: "/contacts", sub: "People in your book" },
@@ -38,6 +41,7 @@ export default async function DashboardPage() {
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {stats.map(({ label, value, icon: Icon, href, sub }) => <Link key={label} href={href} className="group"><Card className="h-full p-5 transition duration-150 group-hover:-translate-y-0.5 group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--border))]"><div className="flex items-center justify-between"><span className="text-xs font-semibold text-[var(--muted)]">{label}</span><span className="flex size-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Icon size={17} /></span></div><p className="mt-4 text-[32px] font-bold tracking-tight">{value}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{sub}</p></Card></Link>)}
     </div>
+    <div className="mt-5"><MemberUsageCard usage={usage} plan={member.subscriptionPlan} compact /></div>
     <div className="mt-6 grid gap-5 xl:grid-cols-[1.22fr_0.78fr]">
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"><div><h2 className="text-sm font-semibold">Recently updated</h2><p className="mt-1 text-[11px] text-[var(--muted)]">A quick way back to your latest details</p></div><Button asChild variant="ghost" size="sm"><Link href="/contacts">All contacts <ArrowRight size={14} /></Link></Button></div>

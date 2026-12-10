@@ -14,8 +14,10 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 - Viewer/editor sharing for contacts and groups, invitations for registered members, and audit activity.
 - Birthday dashboards and configurable in-app reminder days using each member's timezone.
 - CSV and vCard import with field mapping, validation, duplicate review, and company checks; filtered CSV/vCard export.
-- Optional private S3-compatible profile/contact images. Uploads are validated and re-encoded as WebP, and image reads are authorized through the app.
-- Server-side ownership checks, request validation, bounded import/image requests, and paginated member/admin views.
+- Optional private S3-compatible profile/contact images. New uploads are limited to 2 MB, validated and re-encoded as WebP, stored under random object keys, and served only through authorized app routes.
+- Centralized Free plan quotas and per-member usage views, with server-side enforcement on member and admin resource creation, sharing invitations, and successful imports.
+- Plus and Pro pricing presentation marked Coming Soon; no final prices, checkout, payment provider, or paid-plan activation are enabled.
+- Server-side ownership checks, atomic quota checks, structured quota errors, bounded import/image requests, and paginated member/admin views.
 
 ## Requirements
 
@@ -92,6 +94,32 @@ npx playwright install chromium
 
 Public landing and authentication-page smoke tests do not create accounts. Authenticated flows require configured Neon Auth and a database, and should be exercised against non-production services.
 
+## Plans and usage
+
+Every existing Contact Book PostgreSQL member and every new member starts on **Free**. The additive subscription migration gives existing platform accounts Free without importing users or contacts from the original JSON-backed app.
+
+The Free plan includes:
+
+| Resource | Limit |
+| --- | ---: |
+| Member-owned contacts | 100 |
+| Groups | 5 |
+| Companies | 10 |
+| Active sharing relationships | 20 |
+| Outgoing pending invitations | 10 |
+| Successful CSV imports | 3 per UTC calendar month |
+| Successful vCard imports | 3 per UTC calendar month |
+| Image upload | 2 MB per image |
+| Member profile photo | One photo slot; replacing it is allowed |
+
+Contact pictures, notes, search and filtering, exports, and birthday reminders remain available on Free. A contact can have its own photo; there is no separate contact-photo count quota. New image uploads are decoded and validated as JPEG, PNG, or WebP on the server, normalized to WebP, and stored in the existing private S3-compatible storage. PostgreSQL stores object keys/metadata, not image bytes.
+
+Usage is calculated from current owned contact, group, and company rows; active shares are outgoing contact and group share rows owned by the member; pending invitations are outgoing invitations with `pending` status. CSV and vCard counters count one event for a batch only when at least one contact is committed successfully. Preview requests, invalid/failed requests, and duplicate-only/empty batches do not count. Monthly counters use UTC calendar months and reset at 00:00 UTC on the first day of the next month. A successful import, its contacts, and its usage event commit together.
+
+Quota checks run on the server. Creation and import checks lock the member profile row inside the same database transaction before counting and writing, so concurrent requests cannot spend the same remaining capacity. Admin-created contacts, groups, and companies use the target member’s limits too. Reaching a limit blocks only new creation/acceptance that would exceed that limit; existing records can still be viewed, edited, exported, or deleted, and existing sharing relationships/invitations can still be edited, cancelled, or revoked. Quota failures return `code: "QUOTA_EXCEEDED"` and usage details.
+
+Plus and Pro are displayed as **Coming Soon**. Their final prices and quotas have not been set; any future quota ideas are indicative only. Neither members nor admins can activate paid plans, and there is no checkout or payment processing. Admins can review platform/member usage and can reset an account to Free with an audit record.
+
 ## Import and export notes
 
 CSV imports support mapping detected columns to contact fields, including labels; labels can be separated by commas, semicolons, pipes, or newlines. The import preview reports parse and validation issues before confirmation. vCard imports support common vCard 3.0/4.0 fields. Import files are limited in the UI to 5 MB and API request bodies are bounded. CSV and vCard exports can be filtered to the current view; private notes are never exported.
@@ -101,7 +129,7 @@ CSV imports support mapping detected columns to contact fields, including labels
 - Use a production PostgreSQL/Neon database, apply migrations, and confirm backups and restore procedures.
 - Set `NEON_AUTH_BASE_URL` and a unique 32+ character `AUTH_SECRET`; configure email/password only, without email verification or social providers.
 - Set a distinct `ADMIN_SESSION_SECRET` and strong administrator password. Admin sessions are not Neon member sessions.
-- Configure canonical HTTPS `NEXT_PUBLIC_APP_URL`; do not expose server secrets to the client.
+- Configure canonical HTTPS `NEXT_PUBLIC_APP_URL`; do not expose server secrets to the client. On Vercel, an unset or insecure value falls back to Vercel’s HTTPS production/preview origin; set the canonical value explicitly when using a custom domain.
 - Use HTTPS in production. Production cookies are marked secure; configure the hosting proxy to preserve the correct host/protocol headers.
 - Keep S3 buckets private and restrict credentials to the single configured bucket. Uploaded content is decoded and normalized server-side.
 - Review member/admin permissions and sharing behavior before inviting users. Admin access is intentionally separate from member roles.
