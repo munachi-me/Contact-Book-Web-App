@@ -18,8 +18,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Project overview
 
-Contact Book 2.0 is a Next.js App Router application with a single PostgreSQL (Drizzle) schema and the existing S3-compatible private image storage. Member authentication is Neon Managed Auth via `/api/auth/*`; the admin console has its own session cookie and never impersonates a member.
+Contact Book 2.0 is a Next.js App Router application with a single PostgreSQL (Drizzle) schema and the existing S3-compatible private image storage. Member authentication is native email/password auth via `/api/auth/*`; the admin console has its own session cookie and never impersonates a member.
 
+- Password hashing, setup tokens, and session JWT helpers: `src/lib/auth.ts`
+- Database-backed member sessions: `src/lib/member-session.ts`
+- Same-origin auth mutation checks: `src/lib/auth-request.ts`
 - Brand assets and reusable logo: `src/components/brand/logo.tsx`, `public/logo-*.svg`
 - Design tokens and shared primitives: `src/app/globals.css`, `src/components/ui/*`
 - Plan catalog and limits: `src/lib/subscriptions/plans.ts`
@@ -40,6 +43,8 @@ npm run build      # production build
 
 ## Guardrails
 
+- Passwords are bcrypt hashes only. Never log, return, or store plaintext passwords. Admin provisioning and resets return a one-time setup link; only the token hash is persisted.
+- Member JWTs name a `member_sessions` row and `session_version`. Password changes, credential resets, and status changes must increment the version and delete active session rows.
 - Enforce quotas on the server in the same transaction as resource creation. Never trust a plan or owner supplied by the client.
 - Keep Free limits centralized in `FREE_PLAN_LIMITS`; paid tiers are presentation-only Coming Soon metadata and must not be purchasable or enforceable.
 - Preserve member ownership on admin-created resources and audit sensitive admin actions.

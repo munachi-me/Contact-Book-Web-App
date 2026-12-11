@@ -91,6 +91,21 @@ export const memberRegistrationSchema = z.object({
   password: z.string().min(12).max(128),
 });
 
+export const memberLoginSchema = z.object({
+  email: z.string().trim().email().max(320),
+  password: z.string().min(1).max(128),
+});
+
+export const memberPasswordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(12).max(128),
+});
+
+export const memberCredentialSetupSchema = z.object({
+  token: z.string().trim().min(20).max(200),
+  password: z.string().min(12).max(128),
+});
+
 export const adminLoginSchema = z.object({
   username: z.string().trim().min(1).max(100),
   password: z.string().min(1).max(128),

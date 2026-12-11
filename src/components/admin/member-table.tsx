@@ -23,7 +23,7 @@ export function MemberTable({ members, total, page, pageSize, search = "", statu
   const [email, setEmail] = useState("");
   const [busyId, setBusyId] = useState("");
   const [creating, setCreating] = useState(false);
-  const [oneTimeCredential, setOneTimeCredential] = useState<{ password: string; email: string } | null>(null);
+  const [oneTimeCredential, setOneTimeCredential] = useState<{ setupUrl: string; email: string; expiresAt: string } | null>(null);
   const [confirmAction, setConfirmAction] = useState<{ type: "status" | "delete"; member: Member } | null>(null);
 
   async function createMember(event: React.FormEvent<HTMLFormElement>) {
@@ -31,8 +31,8 @@ export function MemberTable({ members, total, page, pageSize, search = "", statu
     try {
       const response = await fetch("/api/admin/members", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, email }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not create member.");
-      setOneTimeCredential({ password: data.initialPassword, email: data.member.email });
-      setName(""); setEmail(""); setShowCreate(false); toast.success(data.linkedExistingProfile ? "Managed Auth identity linked to the existing profile." : "Managed Auth member account created."); router.refresh();
+      setOneTimeCredential({ setupUrl: data.setupUrl, email: data.member.email, expiresAt: data.setupExpiresAt });
+      setName(""); setEmail(""); setShowCreate(false); toast.success(data.linkedExistingProfile ? "One-time setup link issued for the existing profile." : "Native member account created."); router.refresh();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create member."); }
     finally { setCreating(false); }
   }
@@ -45,19 +45,19 @@ export function MemberTable({ members, total, page, pageSize, search = "", statu
   }
   async function deleteMember(member: Member) {
     setBusyId(member.id);
-    try { const response = await fetch(`/api/admin/members/${member.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation: "DELETE" }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not delete member."); toast.success("Contact Book profile and owned data deleted. Neon identity retained."); router.refresh(); }
+    try { const response = await fetch(`/api/admin/members/${member.id}`, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation: "DELETE" }) }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not delete member."); toast.success("Member profile, credentials, sessions, and owned data deleted."); router.refresh(); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Could not delete member."); }
     finally { setBusyId(""); setConfirmAction(null); }
   }
   async function copyCredential() {
     if (!oneTimeCredential) return;
-    try { await navigator.clipboard.writeText(oneTimeCredential.password); toast.success("Initial password copied."); }
-    catch { toast.error("Clipboard access is unavailable. Select and copy the password manually."); }
+    try { await navigator.clipboard.writeText(oneTimeCredential.setupUrl); toast.success("Setup link copied."); }
+    catch { toast.error("Clipboard access is unavailable. Select and copy the link manually."); }
   }
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return <div>
-    {oneTimeCredential ? <Card className="mb-5 border-warning/25 bg-warning-soft p-4"><div className="flex items-start justify-between gap-4"><div className="flex gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning"><KeyRound size={17} /></span><div><h2 className="text-[13px] font-semibold text-ink">One-time initial password</h2><p className="mt-1 text-[11.5px] text-ink-muted">For {oneTimeCredential.email} · This password is not emailed; share it through a secure channel.</p></div></div><Button type="button" variant="ghost" size="icon" onClick={() => setOneTimeCredential(null)} aria-label="Dismiss one-time credential"><X size={16} /></Button></div><div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-warning/20 bg-surface p-2"><code className="min-w-0 flex-1 select-all break-all px-2 py-1 text-[13px] font-semibold tracking-wide">{oneTimeCredential.password}</code><Button size="sm" variant="secondary" onClick={copyCredential}><Copy size={14} /> Copy</Button></div><p className="mt-2 text-[10px] leading-5 text-ink-muted">This credential is shown only once. Contact Book cannot enforce a first-login password change; ask the member to update it in Security settings after sign-in.</p></Card> : null}
+    {oneTimeCredential ? <Card className="mb-5 border-warning/25 bg-warning-soft p-4"><div className="flex items-start justify-between gap-4"><div className="flex gap-3"><span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-warning/10 text-warning"><KeyRound size={17} /></span><div><h2 className="text-[13px] font-semibold text-ink">One-time credential setup link</h2><p className="mt-1 text-[11.5px] text-ink-muted">For {oneTimeCredential.email} · Expires {new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(oneTimeCredential.expiresAt))}. Share it through a secure channel.</p></div></div><Button type="button" variant="ghost" size="icon" onClick={() => setOneTimeCredential(null)} aria-label="Dismiss setup link"><X size={16} /></Button></div><div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-warning/20 bg-surface p-2"><code className="min-w-0 flex-1 select-all break-all px-2 py-1 text-[11px]">{oneTimeCredential.setupUrl}</code><Button size="sm" variant="secondary" onClick={copyCredential}><Copy size={14} /> Copy</Button></div><p className="mt-2 text-[10px] leading-5 text-ink-muted">The member chooses their own password when they open this link. It works once, replaces any previous password, and expires after 24 hours.</p></Card> : null}
 
     <Card className="mb-4 p-4"><div className="flex flex-wrap items-end justify-between gap-3"><form action="/admin/members" method="get" className="grid flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_130px_130px_130px_auto]">
       <div className="relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" /><Input name="q" defaultValue={search} placeholder="Search name or email" className="pl-9" /></div>
@@ -66,7 +66,7 @@ export function MemberTable({ members, total, page, pageSize, search = "", statu
       <select name="usage" aria-label="Filter by usage level" defaultValue={usage} className="h-10 rounded-lg border border-line bg-surface px-3 text-[11.5px]"><option value="">All usage</option><option value="near">Near limit</option><option value="at">At limit</option></select>
       <Button type="submit" variant="secondary">Search</Button>
     </form><Button type="button" onClick={() => setShowCreate((value) => !value)}><UserRoundPlus size={15} /> Add member</Button></div>
-      {showCreate ? <form onSubmit={createMember} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_1fr_auto]"><div><Label htmlFor="new-member-name">Name</Label><Input id="new-member-name" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={120} /></div><div><Label htmlFor="new-member-email">Email</Label><Input id="new-member-email" value={email} onChange={(event) => setEmail(event.target.value)} type="email" required maxLength={320} /></div><div className="flex items-end"><Button type="submit" disabled={creating}>{creating ? "Creating…" : "Create or link account"}<Plus size={14} /></Button></div><p className="text-[10px] text-ink-muted sm:col-span-3">A new email/password identity is created in Neon Managed Auth. If this email already has an unlinked local profile, that profile and its ownership data are preserved and linked. The generated password is shown once; this separate admin login cannot reset it later.</p></form> : null}
+      {showCreate ? <form onSubmit={createMember} className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-[1fr_1fr_auto]"><div><Label htmlFor="new-member-name">Name</Label><Input id="new-member-name" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={120} /></div><div><Label htmlFor="new-member-email">Email</Label><Input id="new-member-email" value={email} onChange={(event) => setEmail(event.target.value)} type="email" required maxLength={320} /></div><div className="flex items-end"><Button type="submit" disabled={creating}>{creating ? "Creating…" : "Create or link account"}<Plus size={14} /></Button></div><p className="text-[10px] text-ink-muted sm:col-span-3">A native Contact Book account is created with the Free plan. If this email already has an unlinked legacy profile, its ID and ownership data are preserved. The administrator receives a one-time setup link; the member chooses their own password.</p></form> : null}
     </Card>
 
     <Card className="overflow-hidden">
@@ -113,7 +113,7 @@ export function MemberTable({ members, total, page, pageSize, search = "", statu
           else void deleteMember(confirmAction.member);
         }}
         title={confirmAction?.type === "delete" ? `Delete ${confirmAction?.member.name}?` : confirmAction?.member.status === "active" ? `Suspend ${confirmAction?.member.name}?` : `Reactivate ${confirmAction?.member.name}?`}
-        description={confirmAction?.type === "delete" ? "The Contact Book profile and all owned contacts, groups, companies, notes and sharing data will be deleted. The separate Neon Auth identity remains and must be removed in Neon if desired." : confirmAction?.member.status === "active" ? "Contact Book access will be blocked. The Neon Managed Auth session remains active and the member's data stays intact." : "The member will be able to access their Contact Book workspace again."}
+        description={confirmAction?.type === "delete" ? "The member profile, credentials, sessions, and all owned contacts, groups, companies, notes and sharing data will be deleted. This cannot be undone." : confirmAction?.member.status === "active" ? "Sign-in will be blocked and active member sessions will be revoked immediately. The member's data stays intact." : "The member will be able to sign in and access their Contact Book workspace again."}
         confirmLabel={confirmAction?.type === "delete" ? "Delete profile" : confirmAction?.member.status === "active" ? "Suspend member" : "Reactivate member"}
         destructive={confirmAction?.type === "delete" || confirmAction?.member.status === "active"}
         loading={busyId === confirmAction?.member.id}

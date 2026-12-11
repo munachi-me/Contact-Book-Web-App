@@ -3,15 +3,14 @@
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import { logoutMember } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 
 export function MemberLogoutButton() {
   const router = useRouter();
   async function signOut() {
     try {
-      const result = await authClient.signOut();
-      if (result.error) throw new Error(result.error.message);
+      await logoutMember();
       router.replace("/login");
       router.refresh();
     } catch {

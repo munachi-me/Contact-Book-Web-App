@@ -1,14 +1,15 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { adminAuditLogs, memberAuthIdentities, userPreferences, users } from "@/db/schema";
+import { adminAuditLogs, memberSessions, userPreferences, users } from "@/db/schema";
 import { requireAdminApi } from "@/lib/admin-guard";
 import { recordAdminAction } from "@/lib/admin-audit";
+import { generateCredentialSetupToken } from "@/lib/auth";
+import { isTrustedAuthRequest } from "@/lib/auth-request";
 import { apiError, toApiError } from "@/lib/http";
-import { isAllowedRequestOrigin } from "@/lib/request-origin";
-import { createManagedAuthIdentity, ManagedAuthIdentityError } from "@/lib/member-identities";
 import { normalizeMemberEmail, resolveMemberEmailMatch } from "@/lib/member-identity-policy";
+import { toSafeMember } from "@/lib/member-session";
 import { paginationSchema } from "@/lib/validation";
 import { getAppOrigin } from "@/lib/server-config";
 import { z } from "zod";
@@ -34,6 +35,7 @@ export async function GET(request: NextRequest) {
     const rows = await db.select({
       id: users.id, name: users.name, email: users.email, status: users.status, subscriptionPlan: users.subscriptionPlan,
       createdAt: users.createdAt, lastActiveAt: users.lastActiveAt, timezone: users.timezone,
+      requiresCredentialSetup: users.requiresCredentialSetup,
     }).from(users).where(where).orderBy(desc(users.createdAt), asc(users.email)).limit(pageSize).offset((page - 1) * pageSize);
     const usageByMember = await getMemberUsageByIds(rows.map((row) => row.id));
     await recordAdminAction({ adminUsername: access.admin.username, action: "members.admin_list_viewed", resourceType: "member_list", metadata: { returned: rows.length, page, searchApplied: Boolean(search), planFilter: plan } });
@@ -43,13 +45,25 @@ export async function GET(request: NextRequest) {
   }
 }
 
+class ProvisioningConflictError extends Error {}
+
+function setupUrlFor(token: string, request: NextRequest) {
+  let origin = request.nextUrl.origin;
+  try {
+    origin = getAppOrigin() ?? origin;
+  } catch {
+    // The request origin is already checked above; keep the one-time link on it.
+  }
+  const url = new URL("/setup-password", origin);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+
 export async function POST(request: NextRequest) {
   const access = await requireAdminApi();
   if (!access.admin) return access.response;
-  const origin = request.headers.get("origin");
-  if (!isAllowedRequestOrigin(origin, request, [getAppOrigin()])) return apiError("Invalid request origin.", 403);
-  const managedAuthOrigin = origin ?? getAppOrigin() ?? request.nextUrl.origin;
-  let createdIdentityId: string | null = null;
+  if (!isTrustedAuthRequest(request)) return apiError("Invalid request origin.", 403);
+
   try {
     const input = createSchema.parse(await request.json());
     const email = normalizeMemberEmail(input.email);
@@ -57,68 +71,79 @@ export async function POST(request: NextRequest) {
       .from(users).where(sql`lower(trim(${users.email})) = ${email}`).limit(2);
     const profileMatch = resolveMemberEmailMatch(matchingProfiles);
     if (profileMatch.status === "ambiguous") {
-      return apiError("Multiple Contact Book profiles use this email after normalization. Resolve the duplicate profiles before provisioning or linking a Managed Auth identity.", 409);
+      return apiError("Multiple Contact Book profiles use this email after normalization. Resolve the duplicate profiles before provisioning an account.", 409);
     }
     const existingProfile = profileMatch.status === "unique" ? profileMatch.profile : undefined;
-    if (existingProfile) {
-      const [existingIdentity] = await db.select({ authUserId: memberAuthIdentities.authUserId })
-        .from(memberAuthIdentities).where(eq(memberAuthIdentities.userId, existingProfile.id)).limit(1);
-      if (existingIdentity) return apiError("That email address already has a linked Contact Book and Neon Auth account.", 409);
-    }
-
-    // If a pre-Neon Contact Book profile already exists, explicitly link the
-    // new Neon identity to its stable local ID. Never infer that link from an
-    // unverified self-registered email address.
-    const identityName = existingProfile?.name.trim() || input.name;
-    const initialPassword = randomBytes(24).toString("base64url");
-    const identity = await createManagedAuthIdentity({ name: identityName, email, password: initialPassword, origin: managedAuthOrigin });
-    createdIdentityId = identity.id;
-    if (identity.email !== email) return apiError(`Managed Auth created identity ${identity.id}, but returned a different email address. No local profile was linked; reconcile the identity before retrying.`, 502);
-    const localUserId = existingProfile?.id ?? randomUUID();
+    const setup = generateCredentialSetupToken();
+    const setupUrl = setupUrlFor(setup.token, request);
+    const now = new Date();
 
     const member = await db.transaction(async (tx) => {
-      const recordProvisioningAudit = (memberId: string) => tx.insert(adminAuditLogs).values({
-        adminUsername: access.admin!.username,
-        action: existingProfile ? "member.managed_auth_linked" : "member.created",
-        resourceType: "member",
-        resourceId: memberId,
-        affectedMemberId: memberId,
-        metadata: { email, linkedExistingProfile: Boolean(existingProfile) },
-      });
-
+      let row: typeof users.$inferSelect | undefined;
       if (existingProfile) {
-        await tx.insert(memberAuthIdentities).values({ authUserId: identity.id, userId: existingProfile.id });
-        await tx.insert(userPreferences).values({ userId: existingProfile.id }).onConflictDoNothing();
-        const [linked] = await tx.select({ id: users.id, name: users.name, email: users.email, status: users.status, createdAt: users.createdAt })
-          .from(users).where(eq(users.id, existingProfile.id)).limit(1);
-        if (!linked) throw new Error("Existing Contact Book profile disappeared during Managed Auth linking.");
-        await recordProvisioningAudit(linked.id);
-        return linked;
+        const [existing] = await tx.select({
+          id: users.id,
+          passwordHash: users.passwordHash,
+          requiresCredentialSetup: users.requiresCredentialSetup,
+        }).from(users).where(eq(users.id, existingProfile.id)).for("update").limit(1);
+        if (!existing) throw new ProvisioningConflictError("The existing profile no longer exists.");
+        if (existing.passwordHash && !existing.requiresCredentialSetup) {
+          throw new ProvisioningConflictError("That email address already has an active native Contact Book account.");
+        }
+        [row] = await tx.update(users).set({
+          passwordHash: null,
+          requiresCredentialSetup: true,
+          credentialSetupTokenHash: setup.tokenHash,
+          credentialSetupExpiresAt: setup.expiresAt,
+          sessionVersion: sql`${users.sessionVersion} + 1`,
+          updatedAt: now,
+        }).where(eq(users.id, existing.id)).returning();
+        await tx.delete(memberSessions).where(eq(memberSessions.userId, existing.id));
+      } else {
+        [row] = await tx.insert(users).values({
+          id: randomUUID(),
+          name: input.name,
+          email,
+          passwordHash: null,
+          requiresCredentialSetup: true,
+          credentialSetupTokenHash: setup.tokenHash,
+          credentialSetupExpiresAt: setup.expiresAt,
+          sessionVersion: 0,
+          status: "active",
+          subscriptionPlan: "free",
+        }).returning();
       }
-
-      const [created] = await tx.insert(users).values({
-        id: localUserId,
-        name: identity.name.trim().slice(0, 120) || input.name,
-        email: identity.email,
-        emailVerified: Boolean(identity.emailVerified),
-        status: "active",
-      }).returning({ id: users.id, name: users.name, email: users.email, status: users.status, createdAt: users.createdAt });
-      if (!created) throw new Error("Member profile insert did not return a row.");
-      await tx.insert(memberAuthIdentities).values({ authUserId: identity.id, userId: localUserId });
-      await tx.insert(userPreferences).values({ userId: localUserId });
-      await recordProvisioningAudit(created.id);
-      return created;
+      if (!row) throw new Error("Member provisioning did not return a row.");
+      await tx.insert(userPreferences).values({ userId: row.id }).onConflictDoNothing();
+      await tx.insert(adminAuditLogs).values({
+        adminUsername: access.admin!.username,
+        action: existingProfile ? "member.credential_setup_issued" : "member.created",
+        resourceType: "member",
+        resourceId: row.id,
+        affectedMemberId: row.id,
+        metadata: {
+          email,
+          linkedExistingProfile: Boolean(existingProfile),
+          setupExpiresAt: setup.expiresAt.toISOString(),
+        },
+      });
+      return row;
     });
-    return NextResponse.json({ member, initialPassword, linkedExistingProfile: Boolean(existingProfile) }, {
+
+    return NextResponse.json({
+      member: toSafeMember(member),
+      setupUrl,
+      setupExpiresAt: setup.expiresAt.toISOString(),
+      linkedExistingProfile: Boolean(existingProfile),
+    }, {
       status: 201,
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
-    if (error instanceof ManagedAuthIdentityError) return apiError(error.message, error.status);
-    if (createdIdentityId) {
-      return apiError(`Managed Auth created identity ${createdIdentityId}, but Contact Book could not complete the local profile link. Do not retry until the identity and local profile have been reconciled.`, 503);
-    }
-    const message = error instanceof Error && /unique|duplicate/i.test(error.message) ? "That email address is already linked to a Contact Book profile." : undefined;
+    if (error instanceof ProvisioningConflictError) return apiError(error.message, 409);
+    const message = error instanceof Error && /unique|duplicate/i.test(error.message)
+      ? "That email address is already linked to a Contact Book profile."
+      : undefined;
     return message ? apiError(message, 409) : toApiError(error);
   }
 }

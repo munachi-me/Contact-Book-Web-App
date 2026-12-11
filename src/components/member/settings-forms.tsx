@@ -37,7 +37,7 @@ export function ProfileSettingsForm({ initialName, initialEmail }: { initialName
       <CardContent>
         <form onSubmit={submit} className="space-y-3.5">
           <Field label="Full name" htmlFor="profile-name"><Input id="profile-name" value={name} onChange={(event) => setName(event.target.value)} required minLength={2} maxLength={120} /></Field>
-          <Field label="Sign-in email" htmlFor="profile-email" hint="Neon Managed Better Auth owns this sign-in identity. Email changes are not supported by the current SDK. Sharing invitations are matched to this address.">
+          <Field label="Sign-in email" htmlFor="profile-email" hint="This address signs you in and receives sharing invitations. Email changes are not available in this release.">
             <Input id="profile-email" type="email" value={initialEmail} readOnly aria-readonly="true" />
           </Field>
           <div className="rounded-md border border-line bg-surface-2/50 px-3 py-2.5 text-[10.5px] leading-4 text-ink-muted">

@@ -14,7 +14,6 @@ function resetEnvironment() {
     "PORT",
     "DATABASE_URL",
     "DATABASE_URL_POOLED",
-    "NEON_AUTH_BASE_URL",
   ]) vi.stubEnv(name, undefined);
 }
 

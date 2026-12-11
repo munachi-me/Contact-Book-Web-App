@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 vi.mock("server-only", () => ({}));
 
@@ -7,24 +7,31 @@ const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   transaction: vi.fn(),
   requireAdminApi: vi.fn(),
-  recordAdminAction: vi.fn(),
-  createManagedAuthIdentity: vi.fn(),
+  generateCredentialSetupToken: vi.fn(),
+  isTrustedAuthRequest: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({ db: { select: mocks.select, transaction: mocks.transaction } }));
 vi.mock("@/lib/admin-guard", () => ({ requireAdminApi: mocks.requireAdminApi }));
-vi.mock("@/lib/admin-audit", () => ({ recordAdminAction: mocks.recordAdminAction }));
-vi.mock("@/lib/member-identities", () => ({
-  createManagedAuthIdentity: mocks.createManagedAuthIdentity,
-  ManagedAuthIdentityError: class ManagedAuthIdentityError extends Error {
-    readonly status: number;
-    constructor(message: string, status: number) { super(message); this.status = status; }
-  },
+vi.mock("@/lib/admin-audit", () => ({ recordAdminAction: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ generateCredentialSetupToken: mocks.generateCredentialSetupToken }));
+vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
+vi.mock("@/lib/server-config", () => ({ getAppOrigin: () => "https://app.example.test" }));
+vi.mock("@/lib/member-session", () => ({
+  toSafeMember: (member: Record<string, unknown>) => ({
+    id: member.id,
+    name: member.name,
+    email: member.email,
+    subscriptionPlan: member.subscriptionPlan,
+    status: member.status,
+    createdAt: member.createdAt,
+  }),
 }));
 
 import { POST } from "@/app/api/admin/members/route";
-import { adminAuditLogs, memberAuthIdentities, userPreferences, users } from "@/db/schema";
-import { ManagedAuthIdentityError } from "@/lib/member-identities";
+import { adminAuditLogs, memberSessions, users } from "@/db/schema";
+
+const setupExpiresAt = new Date("2026-01-02T00:00:00.000Z");
 
 function queueSelectResults(...results: unknown[][]) {
   const pending = [...results];
@@ -39,9 +46,23 @@ function queueSelectResults(...results: unknown[][]) {
   });
 }
 
-function makeTransaction(existingProfile?: { id: string; name: string; email: string }) {
+function request(body: unknown, origin = "https://app.example.test") {
+  return new NextRequest("https://app.example.test/api/admin/members", {
+    method: "POST",
+    headers: { origin, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function makeTransaction(input: {
+  existingProfile?: { id: string; passwordHash: string | null; requiresCredentialSetup: boolean };
+  existingMember?: Record<string, unknown>;
+}) {
   const inserts: Array<{ table: unknown; values: unknown }> = [];
+  const updates: Array<{ table: unknown; values: Record<string, unknown> }> = [];
   let latestUserValues: Record<string, unknown> | undefined;
+  let updateValues: Record<string, unknown> | undefined;
+
   const tx = {
     insert(table: unknown) {
       let insertedValues: unknown;
@@ -54,16 +75,36 @@ function makeTransaction(existingProfile?: { id: string; name: string; email: st
         }),
         onConflictDoNothing: vi.fn(() => builder),
         returning: vi.fn(async () => {
-          const value = latestUserValues ?? {};
-          return [{
-            id: value.id,
-            name: value.name,
-            email: value.email,
-            status: value.status,
+          const values = table === users ? latestUserValues ?? {} : {};
+          return table === users ? [{
+            ...values,
+            status: "active",
+            subscriptionPlan: "free",
             createdAt: new Date("2026-01-01T00:00:00.000Z"),
-          }];
+          }] : [];
         }),
         then: (resolve: (value: unknown) => unknown, reject?: (reason: unknown) => unknown) => Promise.resolve(insertedValues).then(resolve, reject),
+      };
+      return builder;
+    },
+    update(table: unknown) {
+      const builder: Record<string, unknown> = {
+        set: vi.fn((value: unknown) => {
+          updateValues = value as Record<string, unknown>;
+          updates.push({ table, values: updateValues });
+          return builder;
+        }),
+        where: vi.fn(() => builder),
+        returning: vi.fn(async () => [{
+          ...(input.existingMember ?? {}),
+          ...(updateValues ?? {}),
+          id: input.existingProfile?.id,
+          name: "Legacy Member",
+          email: "legacy@example.test",
+          status: "active",
+          subscriptionPlan: "free",
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        }]),
       };
       return builder;
     },
@@ -71,141 +112,136 @@ function makeTransaction(existingProfile?: { id: string; name: string; email: st
       const query = {
         from: vi.fn(() => query),
         where: vi.fn(() => query),
-        limit: vi.fn(async () => existingProfile ? [existingProfile] : []),
+        for: vi.fn(() => query),
+        limit: vi.fn(async () => input.existingProfile ? [input.existingProfile] : []),
       };
       return query;
     },
+    delete() {
+      const query = { where: vi.fn(async () => []) };
+      return query;
+    },
   };
-  return { tx, inserts };
+  return { tx, inserts, updates };
 }
 
-function request(body: unknown) {
-  return new NextRequest("https://app.example.test/api/admin/members", {
-    method: "POST",
-    headers: { origin: "https://app.example.test", "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
-}
-
-function useTransaction(existingProfile?: { id: string; name: string; email: string }) {
-  const transaction = makeTransaction(existingProfile);
+function useTransaction(input: Parameters<typeof makeTransaction>[0]) {
+  const transaction = makeTransaction(input);
   mocks.transaction.mockImplementation(async (callback: (tx: typeof transaction.tx) => unknown) => callback(transaction.tx));
   return transaction;
 }
 
-describe("administrator Managed Auth provisioning", () => {
+describe("administrator native member provisioning", () => {
   beforeEach(() => {
     queueSelectResults();
     mocks.transaction.mockReset();
     mocks.requireAdminApi.mockReset().mockResolvedValue({ admin: { username: "book-admin" } });
-    mocks.recordAdminAction.mockReset().mockResolvedValue(undefined);
-    mocks.createManagedAuthIdentity.mockReset().mockImplementation(async (input: { name: string; email: string }) => ({
-      id: "neon-identity-id",
-      name: input.name,
-      email: input.email,
-      emailVerified: false,
-    }));
+    mocks.isTrustedAuthRequest.mockReset().mockReturnValue(true);
+    mocks.generateCredentialSetupToken.mockReset().mockReturnValue({
+      token: "one-time-setup-token",
+      tokenHash: "hashed-setup-token",
+      expiresAt: setupExpiresAt,
+    });
   });
 
-  it("links an existing profile using its stable local ID and audits inside the same transaction", async () => {
-    const profile = { id: "stable-local-id", name: "Preserved Member Name", email: "Legacy@Example.test" };
-    queueSelectResults([profile], []);
-    const transaction = useTransaction(profile);
+  it("creates a native Free account with a one-time setup link and no password material", async () => {
+    queueSelectResults([]);
+    const transaction = useTransaction({});
 
-    const response = await POST(request({ name: "Different Submitted Name", email: " LEGACY@example.test " }));
+    const response = await POST(request({ name: "New Member", email: " New@Example.test " }));
     const body = await response.json();
+    const userInsert = transaction.inserts.find(({ table }) => table === users)?.values as Record<string, unknown>;
+    const audit = transaction.inserts.find(({ table }) => table === adminAuditLogs)?.values as Record<string, unknown>;
 
     expect(response.status).toBe(201);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(body.member.id).toBe("stable-local-id");
-    expect(body.linkedExistingProfile).toBe(true);
-    expect(body.initialPassword).toEqual(expect.any(String));
-    expect(mocks.createManagedAuthIdentity).toHaveBeenCalledWith(expect.objectContaining({
-      name: "Preserved Member Name",
-      email: "legacy@example.test",
-      origin: "https://app.example.test",
-      password: expect.any(String),
-    }));
-    expect(transaction.inserts).toContainEqual({
-      table: memberAuthIdentities,
-      values: { authUserId: "neon-identity-id", userId: "stable-local-id" },
+    expect(body.member).toMatchObject({ name: "New Member", email: "new@example.test", subscriptionPlan: "free" });
+    expect(body.setupUrl).toBe("https://app.example.test/setup-password?token=one-time-setup-token");
+    expect(body.setupExpiresAt).toBe(setupExpiresAt.toISOString());
+    expect(body).not.toHaveProperty("initialPassword");
+    expect(body.member).not.toHaveProperty("passwordHash");
+    expect(userInsert).toMatchObject({
+      email: "new@example.test",
+      passwordHash: null,
+      requiresCredentialSetup: true,
+      credentialSetupTokenHash: "hashed-setup-token",
+      subscriptionPlan: "free",
     });
-    expect(transaction.inserts.some(({ table }) => table === users)).toBe(false);
-    expect(transaction.inserts.some(({ table }) => table === userPreferences)).toBe(true);
-    const audit = transaction.inserts.find(({ table }) => table === adminAuditLogs)?.values as Record<string, unknown>;
-    expect(audit).toMatchObject({
-      adminUsername: "book-admin",
-      action: "member.managed_auth_linked",
-      resourceId: "stable-local-id",
-      affectedMemberId: "stable-local-id",
-    });
-    expect(JSON.stringify(audit)).not.toMatch(/password|credential|token/i);
-    expect(mocks.recordAdminAction).not.toHaveBeenCalled();
+    expect(audit).toMatchObject({ action: "member.created", adminUsername: "book-admin" });
+    expect(JSON.stringify(audit)).not.toMatch(/one-time-setup-token|hashed-setup-token/);
   });
 
-  it("creates a new local UUID distinct from the Neon identity ID", async () => {
-    queueSelectResults([]);
-    const transaction = useTransaction();
-    const response = await POST(request({ name: "New Member", email: "new@example.test" }));
+  it("preserves a legacy profile ID and issues a setup link without creating a second profile", async () => {
+    const profile = { id: "stable-legacy-id", name: "Legacy Member", email: "legacy@example.test" };
+    queueSelectResults([profile]);
+    const transaction = useTransaction({
+      existingProfile: { id: profile.id, passwordHash: null, requiresCredentialSetup: true },
+      existingMember: profile,
+    });
+
+    const response = await POST(request({ name: "Different Name", email: "LEGACY@example.test" }));
     const body = await response.json();
-    const localProfile = transaction.inserts.find(({ table }) => table === users)?.values as Record<string, unknown>;
-    const identityMap = transaction.inserts.find(({ table }) => table === memberAuthIdentities)?.values;
+    const audit = transaction.inserts.find(({ table }) => table === adminAuditLogs)?.values as Record<string, unknown>;
 
     expect(response.status).toBe(201);
-    expect(localProfile.id).not.toBe("neon-identity-id");
-    expect(localProfile.id).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/i));
-    expect(body.member.id).toBe(localProfile.id);
-    expect(identityMap).toEqual({ authUserId: "neon-identity-id", userId: localProfile.id });
-    expect(body.linkedExistingProfile).toBe(false);
+    expect(body.member.id).toBe("stable-legacy-id");
+    expect(body.linkedExistingProfile).toBe(true);
+    expect(transaction.inserts.some(({ table }) => table === users)).toBe(false);
+    expect(transaction.updates.find(({ table }) => table === users)?.values).toMatchObject({
+      passwordHash: null,
+      requiresCredentialSetup: true,
+      credentialSetupTokenHash: "hashed-setup-token",
+    });
+    expect(audit).toMatchObject({ action: "member.credential_setup_issued" });
+    expect(JSON.stringify(audit)).not.toMatch(/one-time-setup-token|hashed-setup-token/);
   });
 
-  it("reports a provider identity for reconciliation if the local transaction fails", async () => {
-    queueSelectResults([]);
-    mocks.transaction.mockRejectedValue(new Error("database transaction failed"));
-    const response = await POST(request({ name: "New Member", email: "new@example.test" }));
-    const body = await response.json();
+  it("refuses to replace credentials for an already active native account", async () => {
+    queueSelectResults([{ id: "active-id", name: "Active", email: "active@example.test" }]);
+    useTransaction({
+      existingProfile: { id: "active-id", passwordHash: "bcrypt-hash", requiresCredentialSetup: false },
+    });
 
-    expect(response.status).toBe(503);
-    expect(body.error).toContain("neon-identity-id");
-    expect(body.error).toMatch(/do not retry/i);
-    expect(body).not.toHaveProperty("initialPassword");
+    const response = await POST(request({ name: "Active", email: "active@example.test" }));
+    expect(response.status).toBe(409);
   });
 
-  it("does not provision when the normalized email matches multiple local profiles", async () => {
+  it("rejects ambiguous normalized profile matches", async () => {
     queueSelectResults([
-      { id: "local-one", name: "One", email: "user@example.test" },
-      { id: "local-two", name: "Two", email: "User@Example.test" },
+      { id: "one", name: "One", email: "user@example.test" },
+      { id: "two", name: "Two", email: "User@Example.test" },
     ]);
 
     const response = await POST(request({ name: "User", email: "user@example.test" }));
     expect(response.status).toBe(409);
-    expect(mocks.createManagedAuthIdentity).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("does not create a second Neon identity for an already linked profile", async () => {
-    queueSelectResults([{ id: "stable-local-id", name: "Member", email: "member@example.test" }], [{ authUserId: "existing-neon-id" }]);
-    const response = await POST(request({ name: "Member", email: "member@example.test" }));
-    expect(response.status).toBe(409);
-    expect(mocks.createManagedAuthIdentity).not.toHaveBeenCalled();
+  it("rejects a cross-origin provisioning request", async () => {
+    mocks.isTrustedAuthRequest.mockReturnValue(false);
+    const response = await POST(request({ name: "Member", email: "member@example.test" }, "https://evil.example.test"));
+    expect(response.status).toBe(403);
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("rejects a provider response for a different email without writing a local identity mapping", async () => {
-    mocks.createManagedAuthIdentity.mockResolvedValue({ id: "unexpected-neon-id", name: "Member", email: "other@example.test", emailVerified: false });
-    queueSelectResults([]);
+  it("requires administrator authentication", async () => {
+    mocks.requireAdminApi.mockResolvedValue({
+      admin: null,
+      response: NextResponse.json({ error: "Administrator authentication required." }, { status: 401 }),
+    });
     const response = await POST(request({ name: "Member", email: "member@example.test" }));
-    expect(response.status).toBe(502);
-    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(response.status).toBe(401);
   });
 
-  it("returns provider conflicts safely without attempting a local write", async () => {
-    mocks.createManagedAuthIdentity.mockRejectedValue(new ManagedAuthIdentityError("That email address is already registered in Managed Auth.", 409));
-    queueSelectResults([]);
-    const response = await POST(request({ name: "Member", email: "member@example.test" }));
-    const body = await response.json();
-    expect(response.status).toBe(409);
-    expect(body.error).toBe("That email address is already registered in Managed Auth.");
-    expect(mocks.transaction).not.toHaveBeenCalled();
+  it("revokes previous sessions when a setup link replaces credentials", async () => {
+    queueSelectResults([{ id: "legacy-id", name: "Legacy", email: "legacy@example.test" }]);
+    const transaction = useTransaction({
+      existingProfile: { id: "legacy-id", passwordHash: null, requiresCredentialSetup: true },
+    });
+    const deleteSpy = vi.spyOn(transaction.tx, "delete");
+
+    const response = await POST(request({ name: "Legacy", email: "legacy@example.test" }));
+    expect(response.status).toBe(201);
+    expect(deleteSpy).toHaveBeenCalledWith(memberSessions);
   });
 });
