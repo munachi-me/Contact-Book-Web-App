@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { contactAddresses, contactEmails, contactLabels, contactNotes, contactPhones, contactShares, contactSocialLinks, contacts, groupMembers, groupShares } from "@/db/schema";
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
@@ -35,6 +35,11 @@ export async function listContacts(input: {
   groupId?: string;
   companyId?: string;
   sort?: "name" | "recent" | "added" | "favorites";
+  label?: string;
+  birthdayMonth?: number;
+  missing?: "email" | "phone" | "company" | "any";
+  hasReminder?: boolean;
+  updatedWithin?: 7 | 30 | 90;
   page?: number;
   pageSize?: number;
 }) {
@@ -53,6 +58,20 @@ export async function listContacts(input: {
   } else if (input.companyId) {
     conditions.push(eq(contacts.id, "00000000-0000-4000-8000-000000000000"));
   }
+  if (input.label) conditions.push(sql`${contacts.id} in (select contact_id from contact_labels where label = ${input.label})`);
+  if (input.birthdayMonth && input.birthdayMonth >= 1 && input.birthdayMonth <= 12) {
+    conditions.push(sql`extract(month from ${contacts.birthday}) = ${input.birthdayMonth}`);
+  }
+  if (input.missing === "email") conditions.push(sql`not exists (select 1 from contact_emails where contact_emails.contact_id = ${contacts.id})`);
+  if (input.missing === "phone") conditions.push(sql`not exists (select 1 from contact_phones where contact_phones.contact_id = ${contacts.id})`);
+  if (input.missing === "company") conditions.push(sql`${contacts.companyId} is null`);
+  if (input.missing === "any") conditions.push(sql`(${contacts.companyId} is null or not exists (select 1 from contact_emails where contact_emails.contact_id = ${contacts.id}) or not exists (select 1 from contact_phones where contact_phones.contact_id = ${contacts.id}))`);
+  if (typeof input.hasReminder === "boolean") {
+    conditions.push(input.hasReminder
+      ? sql`exists (select 1 from contact_reminders where contact_reminders.contact_id = ${contacts.id} and contact_reminders.owner_id = ${input.ownerId} and contact_reminders.status = 'pending')`
+      : sql`not exists (select 1 from contact_reminders where contact_reminders.contact_id = ${contacts.id} and contact_reminders.owner_id = ${input.ownerId} and contact_reminders.status = 'pending')`);
+  }
+  if (input.updatedWithin) conditions.push(sql`${contacts.updatedAt} >= now() - (${input.updatedWithin} || ' days')::interval`);
   if (search) {
     const pattern = `%${search.replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
     conditions.push(or(
@@ -62,6 +81,11 @@ export async function listContacts(input: {
       ilike(contacts.displayName, pattern),
       sql`${contacts.id} in (select contact_id from contact_phones where normalized ilike ${pattern})`,
       sql`${contacts.id} in (select contact_id from contact_emails where normalized ilike ${pattern})`,
+      sql`${contacts.id} in (select id from companies where owner_id = ${input.ownerId} and name ilike ${pattern})`,
+      sql`${contacts.id} in (select contact_id from contact_labels where label ilike ${pattern})`,
+      sql`${contacts.id} in (select gm.contact_id from group_members gm inner join groups g on g.id = gm.group_id where g.owner_id = ${input.ownerId} and g.name ilike ${pattern})`,
+      sql`${contacts.id} in (select contact_id from contact_notes where owner_id = ${input.ownerId} and content ilike ${pattern})`,
+      sql`${contacts.id} in (select v.contact_id from contact_custom_field_values v inner join custom_field_definitions f on f.id = v.field_id where f.owner_id = ${input.ownerId} and v.value ilike ${pattern})`,
     )!);
   }
   const where = and(...conditions);
@@ -112,13 +136,13 @@ export async function getContactAccess(contactId: string, memberId: string) {
 
   const [directShare] = await db.select({ contact: contacts, permission: contactShares.permission })
     .from(contactShares).innerJoin(contacts, eq(contacts.id, contactShares.contactId))
-    .where(and(eq(contactShares.contactId, contactId), eq(contactShares.recipientId, memberId), eq(contacts.ownerId, contactShares.ownerId))).limit(1);
+    .where(and(eq(contactShares.contactId, contactId), eq(contactShares.recipientId, memberId), eq(contacts.ownerId, contactShares.ownerId), or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, new Date())))).limit(1);
   if (directShare) return { contact: directShare.contact, permission: directShare.permission };
 
   const [sharedGroup] = await db.select({ contact: contacts, permission: groupShares.permission })
     .from(groupMembers).innerJoin(groupShares, eq(groupShares.groupId, groupMembers.groupId))
     .innerJoin(contacts, eq(contacts.id, groupMembers.contactId))
-    .where(and(eq(groupMembers.contactId, contactId), eq(groupShares.recipientId, memberId), eq(contacts.ownerId, groupShares.ownerId)))
+    .where(and(eq(groupMembers.contactId, contactId), eq(groupShares.recipientId, memberId), eq(contacts.ownerId, groupShares.ownerId), or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, new Date()))))
     .orderBy(sql`case when ${groupShares.permission} = 'editor' then 0 else 1 end`).limit(1);
   if (sharedGroup) return { contact: sharedGroup.contact, permission: sharedGroup.permission };
   return null;

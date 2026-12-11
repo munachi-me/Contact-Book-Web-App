@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 
-type NotificationRow = { id: string; type: "birthday" | "share_invitation" | "system"; title: string; body: string; resourceId: string | null; readAt: Date | null; createdAt: Date };
+type NotificationRow = { id: string; type: "birthday" | "share_invitation" | "reminder" | "system"; title: string; body: string; resourceId: string | null; readAt: Date | null; createdAt: Date };
 
 export function NotificationList({ notifications }: { notifications: NotificationRow[] }) {
   const router = useRouter();
@@ -26,7 +26,7 @@ export function NotificationList({ notifications }: { notifications: Notificatio
       setBusyId("");
     }
   }
-  if (!notifications.length) return <EmptyState icon={Bell} title="You're all caught up" description="Birthday reminders and account updates will appear here." />;
+  if (!notifications.length) return <EmptyState icon={Bell} title="You're all caught up" description="Birthday, follow-up, and account updates will appear here." />;
   return (
     <div className="space-y-2">
       {notifications.map((notification) => (

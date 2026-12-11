@@ -20,6 +20,23 @@ const ACTION_LABELS: Record<string, string> = {
   "settings.session_revoked": "Session revoked",
   "member.registered": "Account registered",
   "member.credential_setup": "Account credentials configured",
+  "contact.timeline_added": "Timeline entry added",
+  "contact.timeline_deleted": "Timeline entry deleted",
+  "contact.merged": "Contacts merged",
+  "contact.merge_undone": "Contact merge undone",
+  "reminder.created": "Reminder created",
+  "reminder.updated": "Reminder updated",
+  "reminder.completed": "Reminder completed",
+  "reminder.pending": "Reminder reopened",
+  "reminder.cancelled": "Reminder cancelled",
+  "reminder.deleted": "Reminder deleted",
+  "custom_field.created": "Custom field created",
+  "custom_field.updated": "Custom field updated",
+  "custom_field.deleted": "Custom field deleted",
+  "duplicates.reviewed": "Duplicate suggestions reviewed",
+  "duplicates.ignored": "Duplicate suggestion dismissed",
+  "backup.exported": "Full backup downloaded",
+  "backup.restored": "Full backup restored",
 };
 
 const ADMIN_ACTION_LABELS: Record<string, string> = {
@@ -45,6 +62,12 @@ const RESOURCE_LABELS: Record<string, string> = {
   contact_note: "Note",
   share: "Share",
   user: "Account",
+  custom_field: "Custom field",
+  backup: "Backup",
+  duplicate_review: "Duplicate review",
+  reminder: "Reminder",
+  contact_import: "Import",
+  contact_export: "Export",
 };
 
 export function activityActionLabel(action: string) {

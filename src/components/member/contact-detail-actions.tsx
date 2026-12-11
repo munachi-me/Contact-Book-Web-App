@@ -21,6 +21,7 @@ export function ContactDetailActions({ contactId, contactName, permission, isFav
   const [noteOpen, setNoteOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [level, setLevel] = useState<"viewer" | "editor">("viewer");
+  const [expiresAt, setExpiresAt] = useState("");
   const [note, setNote] = useState("");
   const [visibility, setVisibility] = useState<"private" | "shared">("private");
   const [busy, setBusy] = useState(false);
@@ -51,7 +52,7 @@ export function ContactDetailActions({ contactId, contactName, permission, isFav
   async function share() {
     setBusy(true);
     try {
-      const response = await fetch("/api/sharing/invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, resourceType: "contact", resourceId: contactId, permission: level }) });
+      const response = await fetch("/api/sharing/invitations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, resourceType: "contact", resourceId: contactId, permission: level, expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not create invitation.");
       toast.success("Invitation is ready in the recipient's Contact Book inbox.");
@@ -107,6 +108,9 @@ export function ContactDetailActions({ contactId, contactName, permission, isFav
                 <option value="viewer">Can view</option>
                 <option value="editor">Can edit</option>
               </Select>
+            </Field>
+            <Field label="Access expires" htmlFor="share-expiry" hint="Optional. Leave blank for ongoing access.">
+              <Input id="share-expiry" type="date" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} />
             </Field>
             <div className="flex items-start gap-2 rounded-md border border-line bg-surface-2/50 px-2.5 py-2 text-[10.5px] leading-4 text-ink-muted">
               <Badge variant="brand" className="shrink-0">Invitation only</Badge>

@@ -15,6 +15,8 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 - Birthday dashboards and configurable in-app reminder days using each member's timezone.
 - CSV and vCard import with field mapping, validation, duplicate review, and company checks; filtered CSV/vCard export.
 - Optional private S3-compatible profile/contact images. New uploads are limited to 2 MB, validated and re-encoded as WebP, stored under random object keys, and served only through authorized app routes.
+- Relationship timeline per contact, personal follow-up reminders, duplicate review with safe merge and seven-day undo, saved contact views, custom fields, advanced search, and full JSON backup/restore.
+- Optional sharing expiry for contact/group shares and invitations; expired access is excluded from access checks and usage.
 - Centralized Free plan quotas and per-member usage views, with server-side enforcement on member and admin resource creation, sharing invitations, and successful imports.
 - Plus and Pro pricing presentation marked Coming Soon; no final prices, checkout, payment provider, or paid-plan activation are enabled.
 - Server-side ownership checks, atomic quota checks, structured quota errors, bounded import/image requests, and paginated member/admin views.
@@ -122,9 +124,27 @@ Plus and Pro are displayed as **Coming Soon**. Their final prices have not been 
 
 When payment integration is added later, keep plan definitions and entitlement checks server-side, verify entitlements from the payment provider, and write subscription history before changing `user.subscription_plan`. Do not trust a plan value supplied by a browser.
 
+## Relationship workspace and data tools
+
+Contact profiles now include a relationship timeline and personal follow-up reminders. Timeline entries can be private to their creator or shared with people who have access. Reminders are in-app only: due reminders generate notifications when the member opens the app; there is no email, push, or background delivery service.
+
+Duplicate review compares normalized emails, phones, names, companies, and birthdays. A similar name alone is never suggested. Members can dismiss a pair, merge two contacts with field-level choices, and undo a merge for seven days. Merging combines contact details, notes, timeline entries, reminders, groups, labels, shares, and custom-field values; the original records are snapshotted before deletion.
+
+Custom fields are member-defined structured values (text, number, date, dropdown, checkbox, URL) validated against the owner's definitions. They appear on contact forms and detail pages, are included in CSV export, are auto-mapped during CSV import when a header matches the field label or key, and are included in full backups.
+
+Saved views store a named filter set for the contact directory. Search covers names, phones, emails, companies, labels, groups, notes, and custom-field values. Additional filters cover birthday month, missing details, pending follow-ups, and recent updates.
+
+Sharing expiry is optional on contact/group invitations. Expired shares no longer grant access and are excluded from active-sharing and pending-invitation usage.
+
+Birthdays can be stored without a birth year. Month-day values are normalized internally while the UI hides the year, CSV export writes `MM-DD`, and vCard export writes `BDAY:--MMDD`.
+
+Full JSON backup includes contacts, groups, companies, labels, custom-field definitions/values, and notes (including the owner's private notes). Restore previews duplicate skips and quota impact before writing. See `docs/phase-2-features.md` for the complete feature and migration notes.
+
 ## Import and export notes
 
-CSV imports support mapping detected columns to contact fields, including labels; labels can be separated by commas, semicolons, pipes, or newlines. The import preview reports parse and validation issues before confirmation. vCard imports support common vCard 3.0/4.0 fields. Import files are limited in the UI to 5 MB and API request bodies are bounded. CSV and vCard exports can be filtered to the current view; private notes are never exported.
+CSV imports support mapping detected columns to contact fields, including labels and custom fields; labels can be separated by commas, semicolons, pipes, or newlines. The import preview reports parse and validation issues before confirmation. vCard imports support common vCard 3.0/4.0 fields. Import files are limited in the UI to 5 MB and API request bodies are bounded. Import history records the filename, imported count, invalid count, and skipped duplicate count.
+
+CSV and vCard exports can be filtered to the current view; private notes are never exported. CSV export includes one column per custom field and writes month-day birthdays without a year. Full JSON backup is separate from CSV/vCard export and does include the owner's private notes because it is a personal restore file.
 
 ## Security and deployment checklist
 

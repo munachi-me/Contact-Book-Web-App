@@ -13,6 +13,10 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import { ContactDetailActions } from "@/components/member/contact-detail-actions";
+import { ContactReminders, ContactTimeline } from "@/components/member/contact-timeline";
+import { listContactTimeline } from "@/lib/contacts/timeline";
+import { listContactReminders } from "@/lib/reminders";
+import { getContactCustomValues, listCustomFields } from "@/lib/contacts/custom-fields";
 
 const dateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium" });
 const monthDayFormat = new Intl.DateTimeFormat("en", { month: "long", day: "numeric" });
@@ -22,11 +26,15 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
   const { contactId } = await params;
   const contact = await getContactDetails(contactId, member.id);
   if (!contact) notFound();
-  const [company, groupRows] = await Promise.all([
+  const [company, groupRows, timeline, reminders, customFields, customValues] = await Promise.all([
     contact.companyId ? db.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.id, contact.companyId)).limit(1) : Promise.resolve([]),
     contact.permission === "owner"
       ? db.select({ id: groups.id, name: groups.name, color: groups.color }).from(groupMembers).innerJoin(groups, eq(groups.id, groupMembers.groupId)).where(and(eq(groupMembers.contactId, contactId), eq(groups.ownerId, member.id))).orderBy(asc(groups.name))
       : Promise.resolve([]),
+    listContactTimeline(contactId, member.id),
+    listContactReminders(contactId, member.id),
+    listCustomFields(contact.ownerId),
+    getContactCustomValues(contactId),
   ]);
   const name = displayName(contact);
   const addresses = contact.addresses.filter((address) => [address.line1, address.line2, address.city, address.region, address.country].some(Boolean));
@@ -130,6 +138,19 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             </Panel>
           ) : null}
 
+          {customFields.length ? (
+            <Panel title="Custom fields" description="Additional details configured for your contact book." bodyClassName="divide-y divide-line">
+              {customFields.map((field) => (
+                <div key={field.id} className="flex items-start justify-between gap-3 px-4 py-2.5">
+                  <dt className="text-[11.5px] text-ink-muted">{field.label}</dt>
+                  <dd className="max-w-[60%] break-words text-right text-[11.5px] font-medium text-ink">{customValues[field.id] || "—"}</dd>
+                </div>
+              ))}
+            </Panel>
+          ) : null}
+
+          <ContactTimeline contactId={contactId} entries={timeline?.entries ?? []} permission={contact.permission} currentMemberId={member.id} />
+
           <Panel title="Notes" description="Private and shared notes are separated at the data layer." bodyClassName="divide-y divide-line">
             {contact.notes.length ? contact.notes.map((note) => (
               <article key={note.id} className="px-4 py-3.5 sm:px-5">
@@ -154,7 +175,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               {contact.birthday ? (
                 <div className="flex items-center justify-between gap-3 px-4 py-2.5">
                   <dt className="flex items-center gap-2 text-[11.5px] text-ink-muted"><Cake size={13} /> Birthday</dt>
-                  <dd className="text-[11.5px] font-medium text-ink">{monthDayFormat.format(new Date(`${contact.birthday}T12:00:00Z`))}</dd>
+                  <dd className="text-[11.5px] font-medium text-ink">{contact.birthdayHasYear ? dateFormat.format(new Date(`${contact.birthday}T12:00:00Z`)) : monthDayFormat.format(new Date(`${contact.birthday}T12:00:00Z`))}</dd>
                 </div>
               ) : null}
               <div className="flex items-center justify-between gap-3 px-4 py-2.5">
@@ -179,6 +200,8 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               </div>
             </dl>
           </Panel>
+
+          <ContactReminders contactId={contactId} reminders={reminders?.reminders ?? []} permission={contact.permission} />
 
           <Panel title="Sharing">
             <div className="p-4">

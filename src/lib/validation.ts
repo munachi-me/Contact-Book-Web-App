@@ -17,6 +17,13 @@ export const timezoneSchema = z.string().trim().min(1).max(80).refine((timezone)
   catch { return false; }
 }, "Enter a valid IANA timezone.");
 
+const dateTimeString = z.string().trim().refine((value) => !Number.isNaN(Date.parse(value)), "Enter a valid date and time.").transform((value) => new Date(value));
+
+const monthDaySchema = z.string().regex(/^\d{2}-\d{2}$/, "Enter a full date or a month and day.").refine((value) => {
+  const [month, day] = value.split("-").map(Number);
+  return month >= 1 && month <= 12 && day >= 1 && day <= 31;
+}, "Enter a valid month and day.");
+
 export const contactInputSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(120),
   middleName: optionalText(120),
@@ -24,7 +31,8 @@ export const contactInputSchema = z.object({
   displayName: optionalText(240),
   jobTitle: optionalText(160),
   website: z.union([z.string().trim().url().max(2048), z.literal("")]).nullable().optional().transform((value) => value || null),
-  birthday: z.union([isoCalendarDateSchema, z.literal("")]).nullable().optional().transform((value) => value || null),
+  birthday: z.union([isoCalendarDateSchema, monthDaySchema, z.literal("")]).nullable().optional().transform((value) => value || null),
+  birthdayHasYear: z.boolean().optional().default(true),
   companyId: z.string().uuid().nullable().optional(),
   isFavorite: z.boolean().optional().default(false),
   phones: z.array(z.object({ value: z.string().trim().min(1).max(60), label: z.string().trim().min(1).max(40).default("mobile") })).max(8).default([]),
@@ -40,6 +48,7 @@ export const contactInputSchema = z.object({
   })).max(5).default([]),
   socialLinks: z.array(z.object({ platform: z.string().trim().min(1).max(60), url: z.string().trim().url().max(2048) })).max(10).default([]),
   labels: z.array(z.string().trim().min(1).max(50)).max(20).default([]),
+  customFields: z.record(z.string().uuid(), z.string().max(5000).nullable()).optional().default({}),
 });
 
 export const companyInputSchema = z.object({
@@ -76,6 +85,7 @@ export const invitationInputSchema = z.object({
   resourceType: z.enum(["contact", "group"]),
   resourceId: z.string().uuid(),
   permission: z.enum(["viewer", "editor"]).default("viewer"),
+  expiresAt: dateTimeString.nullable().optional(),
 });
 
 export const preferencesInputSchema = z.object({
@@ -115,3 +125,58 @@ export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
+
+export const timelineEntryInputSchema = z.object({
+  kind: z.enum(["note", "interaction", "met", "call", "email", "meeting", "follow_up", "other"]).default("interaction"),
+  title: z.string().trim().min(1).max(160),
+  content: z.string().trim().max(10000).nullable().optional().transform((value) => value || null),
+  occurredAt: dateTimeString,
+  visibility: z.enum(["private", "shared"]).default("shared"),
+});
+
+export const reminderInputSchema = z.object({
+  contactId: z.string().uuid(),
+  title: z.string().trim().min(1).max(160),
+  description: z.string().trim().max(5000).nullable().optional().transform((value) => value || null),
+  dueAt: dateTimeString,
+  timezone: timezoneSchema.optional(),
+});
+
+export const reminderUpdateSchema = z.object({
+  title: z.string().trim().min(1).max(160).optional(),
+  description: z.string().trim().max(5000).nullable().optional().transform((value) => value === undefined ? undefined : value || null),
+  dueAt: dateTimeString.optional(),
+  timezone: timezoneSchema.optional(),
+  status: z.enum(["pending", "completed", "cancelled"]).optional(),
+});
+
+export const savedViewInputSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  filters: z.record(z.string(), z.union([z.string(), z.boolean(), z.number(), z.null()])).default({}),
+  isPinned: z.boolean().optional().default(false),
+});
+
+export const savedViewUpdateSchema = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  filters: z.record(z.string(), z.union([z.string(), z.boolean(), z.number(), z.null()])).optional(),
+  isPinned: z.boolean().optional(),
+});
+
+export const customFieldInputSchema = z.object({
+  key: z.string().trim().min(1).max(40).regex(/^[a-z][a-z0-9_]*$/, "Use lowercase letters, numbers, and underscores."),
+  label: z.string().trim().min(1).max(80),
+  fieldType: z.enum(["text", "number", "date", "dropdown", "checkbox", "url"]),
+  options: z.array(z.string().trim().min(1).max(80)).max(50).default([]),
+  required: z.boolean().optional().default(false),
+  displayOrder: z.coerce.number().int().min(0).max(1000).optional().default(0),
+});
+
+export const customFieldUpdateSchema = z.object({
+  label: z.string().trim().min(1).max(80).optional(),
+  fieldType: z.enum(["text", "number", "date", "dropdown", "checkbox", "url"]).optional(),
+  options: z.array(z.string().trim().min(1).max(80)).max(50).optional(),
+  required: z.boolean().optional(),
+  displayOrder: z.coerce.number().int().min(0).max(1000).optional(),
+});
+
+export const customFieldValueSchema = z.record(z.string().uuid(), z.string().max(5000).nullable());

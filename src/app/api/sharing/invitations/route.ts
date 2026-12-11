@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { activityLogs, contacts, groups, shareInvitations, users } from "@/db/schema";
@@ -16,11 +16,11 @@ export async function GET(request: NextRequest) {
     const invitations = direction === "incoming"
       ? await db.select({ invitation: shareInvitations, ownerName: users.name })
         .from(shareInvitations).leftJoin(users, eq(users.id, shareInvitations.ownerId))
-        .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${access.member.email.toLowerCase()}`))
+        .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${access.member.email.toLowerCase()}`, or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date()))))
         .orderBy(shareInvitations.createdAt)
       : await db.select({ invitation: shareInvitations })
         .from(shareInvitations)
-        .where(and(eq(shareInvitations.ownerId, access.member.id), eq(shareInvitations.status, "pending")))
+        .where(and(eq(shareInvitations.ownerId, access.member.id), eq(shareInvitations.status, "pending"), or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date()))))
         .orderBy(shareInvitations.createdAt);
     const enriched = await Promise.all(invitations.map(async (row) => {
       const invitation = row.invitation;
@@ -40,6 +40,7 @@ export async function POST(request: NextRequest) {
   if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const input = invitationInputSchema.parse(await request.json());
+    if (input.expiresAt && new Date(input.expiresAt) <= new Date()) return apiError("Access expiry must be in the future.", 422);
     const email = input.email.toLowerCase();
     const [recipient] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
     if (recipient?.id === access.member.id) return apiError("You cannot share a resource with yourself.", 422);
@@ -61,6 +62,7 @@ export async function POST(request: NextRequest) {
         eq(shareInvitations.resourceId, input.resourceId),
         eq(shareInvitations.recipientEmail, email),
         eq(shareInvitations.status, "pending"),
+        or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date())),
       )).limit(1);
       if (existing) return { invitation: existing, created: false };
 
@@ -72,6 +74,7 @@ export async function POST(request: NextRequest) {
         resourceType: input.resourceType,
         resourceId: input.resourceId,
         permission: input.permission,
+        expiresAt: input.expiresAt ?? null,
       }).returning();
       if (!invitation) throw new Error("Invitation insert did not return a row.");
       return { invitation, created: true };

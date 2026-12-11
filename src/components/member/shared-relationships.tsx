@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 
-type Relationship = { id: string; resourceId: string; resourceName: string; memberName: string; memberEmail: string; permission: "viewer" | "editor"; type: "contact" | "group" };
+type Relationship = { id: string; resourceId: string; resourceName: string; memberName: string; memberEmail: string; permission: "viewer" | "editor"; type: "contact" | "group"; expiresAt?: Date | null };
 
 export function SharedRelationshipList({ relationships, direction }: { relationships: Relationship[]; direction: "incoming" | "outgoing" }) {
   const router = useRouter();
@@ -53,7 +53,7 @@ export function SharedRelationshipList({ relationships, direction }: { relations
             </span>
             <div className="min-w-0 flex-1">
               <Link href={item.type === "contact" ? `/contacts/${item.resourceId}` : `/groups/${item.resourceId}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand-ink">{item.resourceName}</Link>
-              <p className="mt-0.5 truncate text-[10.5px] text-ink-muted">{direction === "incoming" ? `Shared by ${item.memberName} · ${item.memberEmail}` : `Shared with ${item.memberName} · ${item.memberEmail}`}</p>
+              <p className="mt-0.5 truncate text-[10.5px] text-ink-muted">{direction === "incoming" ? `Shared by ${item.memberName} · ${item.memberEmail}` : `Shared with ${item.memberName} · ${item.memberEmail}`}{item.expiresAt ? ` · expires ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(item.expiresAt))}` : ""}</p>
             </div>
             <Badge variant="outline">{item.type}</Badge>
             {direction === "outgoing" ? (

@@ -31,6 +31,8 @@ import { MemberUsageCard } from "@/components/subscriptions/usage-components";
 import { getMemberUsage } from "@/lib/subscriptions/usage";
 import { getPlanDefinition } from "@/lib/subscriptions/plan-service";
 import { activityActionLabel, activityResourceLabel } from "@/lib/activity";
+import { listReminderDashboard, syncReminderNotifications } from "@/lib/reminders";
+import { CalendarClock } from "lucide-react";
 
 const dateFormatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
 const activityFormatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -44,7 +46,8 @@ function greeting(hour: number) {
 
 export default async function DashboardPage() {
   const member = await requireMember();
-  const [contactCount, groupCount, companyCount, contactSharesWithMe, groupSharesWithMe, pendingInvitations, recent, favorites, birthdays, usage, recentActivity] = await Promise.all([
+  await syncReminderNotifications(member.id);
+  const [contactCount, groupCount, companyCount, contactSharesWithMe, groupSharesWithMe, pendingInvitations, recent, favorites, birthdays, usage, recentActivity, reminderDashboard] = await Promise.all([
     db.select({ value: count() }).from(contacts).where(eq(contacts.ownerId, member.id)),
     db.select({ value: count() }).from(groups).where(eq(groups.ownerId, member.id)),
     db.select({ value: count() }).from(companies).where(eq(companies.ownerId, member.id)),
@@ -56,6 +59,7 @@ export default async function DashboardPage() {
     loadBirthdayDashboard(member.id),
     getMemberUsage(member.id),
     db.select().from(activityLogs).where(eq(activityLogs.userId, member.id)).orderBy(desc(activityLogs.createdAt)).limit(6),
+    listReminderDashboard(member.id),
   ]);
 
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: member.timezone || "UTC" }).format(new Date()));
@@ -183,6 +187,30 @@ export default async function DashboardPage() {
 
         <div className="min-w-0 space-y-4">
           <MemberUsageCard usage={usage} plan={plan} compact />
+
+          <Panel
+            title="Follow-ups"
+            description="Reminders in your local timezone."
+            action={<Button asChild variant="ghost" size="xs"><Link href="/contacts?hasReminder=true">All reminders <ArrowRight size={12} /></Link></Button>}
+            bodyClassName="divide-y divide-line"
+          >
+            {[...reminderDashboard.overdue, ...reminderDashboard.today, ...reminderDashboard.upcoming].length ? [...reminderDashboard.overdue, ...reminderDashboard.today, ...reminderDashboard.upcoming].slice(0, 5).map((reminder) => (
+              <Link key={reminder.id} href={`/contacts/${reminder.contactId}`} className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-surface-2/60">
+                <span className={`flex size-7 shrink-0 items-center justify-center rounded-md border ${reminder.dueAt < new Date() ? "border-danger/20 bg-danger-soft text-danger" : "border-line bg-surface-2 text-ink-muted"}`}><CalendarClock size={13} /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[11.5px] font-medium text-ink">{reminder.title}</p>
+                  <p className="truncate text-[10px] text-ink-muted">{reminder.contactName} · {new Intl.DateTimeFormat("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: reminderDashboard.timezone }).format(reminder.dueAt)}</p>
+                </div>
+                <Badge variant={reminder.dueAt < new Date() ? "danger" : "neutral"}>{reminder.dueAt < new Date() ? "Overdue" : "Upcoming"}</Badge>
+              </Link>
+            )) : (
+              <div className="px-4 py-7 text-center">
+                <CalendarClock size={18} className="mx-auto text-ink-muted" />
+                <p className="mt-2 text-[11.5px] font-medium text-ink">No follow-ups scheduled</p>
+                <p className="mt-0.5 text-[10.5px] text-ink-muted">Add a reminder from any contact to see it here.</p>
+              </div>
+            )}
+          </Panel>
 
           <Panel
             title="Upcoming birthdays"

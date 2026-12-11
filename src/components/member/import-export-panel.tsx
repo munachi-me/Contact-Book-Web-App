@@ -22,7 +22,7 @@ type CompanyOption = { id: string; name: string };
 type ContactInput = ReturnType<typeof contactInputSchema.parse>;
 type PreviewResult = { validCount: number; invalidRows: { row: number; errors: string[] }[]; duplicates: { row: number; fields: string[] }[] };
 
-export function ImportExportPanel({ companyOptions, groups, usage, plan }: { companyOptions: CompanyOption[]; groups: { id: string; name: string }[]; usage: MemberUsage; plan: PlanDefinition }) {
+export function ImportExportPanel({ companyOptions, groups, usage, plan, customFields }: { companyOptions: CompanyOption[]; groups: { id: string; name: string }[]; usage: MemberUsage; plan: PlanDefinition; customFields: { id: string; label: string; key: string }[] }) {
   const router = useRouter();
   const [fileName, setFileName] = useState("");
   const [format, setFormat] = useState<"csv" | "vcard" | null>(null);
@@ -36,15 +36,18 @@ export function ImportExportPanel({ companyOptions, groups, usage, plan }: { com
   const [summary, setSummary] = useState<{ imported: number; skippedDuplicates: number; invalidRows: number } | null>(null);
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
   const [exportGroup, setExportGroup] = useState("");
+  const [backupFile, setBackupFile] = useState<File | null>(null);
+  const [backupPreview, setBackupPreview] = useState<{ contacts: number; skipped: number; groups: number; companies: number; customFields: number; errors: string[] } | null>(null);
+  const [backupBusy, setBackupBusy] = useState(false);
 
   const contactRows = useMemo<ContactInput[]>(() => {
     if (format === "vcard") return vcardRows.map((row) => {
       const companyId = companyOptions.find((company) => company.name.toLowerCase() === row.organization?.toLowerCase())?.id ?? null;
-      return { firstName: row.firstName, middleName: row.middleName, lastName: row.lastName, displayName: row.displayName, jobTitle: row.jobTitle, website: row.website ? normalizeContactUrl(row.website) : null, birthday: row.birthday, companyId, isFavorite: false, phones: row.phones, emails: row.emails, addresses: row.addresses, socialLinks: row.socialLinks, labels: row.labels } as ContactInput;
+      return { firstName: row.firstName, middleName: row.middleName, lastName: row.lastName, displayName: row.displayName, jobTitle: row.jobTitle, website: row.website ? normalizeContactUrl(row.website) : null, birthday: row.birthday, birthdayHasYear: row.birthdayHasYear, companyId, isFavorite: false, phones: row.phones, emails: row.emails, addresses: row.addresses, socialLinks: row.socialLinks, labels: row.labels } as ContactInput;
     });
     if (format !== "csv") return [];
-    return mapCsvContacts(sourceRows, mapping, companyOptions);
-  }, [companyOptions, format, mapping, sourceRows, vcardRows]);
+    return mapCsvContacts(sourceRows, mapping, companyOptions, customFields);
+  }, [companyOptions, customFields, format, mapping, sourceRows, vcardRows]);
 
   const importCount = format === "csv" ? usage.csvImportsPerMonth : format === "vcard" ? usage.vcardImportsPerMonth : 0;
   const importLimit = format === "csv" ? plan.limits.csvImportsPerMonth : format === "vcard" ? plan.limits.vcardImportsPerMonth : 0;
@@ -107,7 +110,7 @@ export function ImportExportPanel({ companyOptions, groups, usage, plan }: { com
     if (!preview || !contactRows.length || !format) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/import/contacts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: contactRows, format, allowDuplicates }) });
+      const response = await fetch("/api/import/contacts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: contactRows, format, allowDuplicates, fileName }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Could not import contacts.");
       setSummary({ imported: data.imported, skippedDuplicates: data.skippedDuplicates, invalidRows: data.invalidRows?.length ?? 0 });
@@ -121,6 +124,46 @@ export function ImportExportPanel({ companyOptions, groups, usage, plan }: { com
   }
 
   const exportSuffix = exportGroup ? `&groupId=${encodeURIComponent(exportGroup)}` : "";
+
+  async function chooseBackup(file?: File) {
+    if (!file) return;
+    if (file.size > 20 * 1024 * 1024) return toast.error("Backup files are limited to 20 MB.");
+    setBackupFile(file);
+    setBackupPreview(null);
+    try {
+      const backup = JSON.parse(await file.text());
+      setBackupBusy(true);
+      const response = await fetch("/api/backup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ backup, dryRun: true }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not preview this backup.");
+      setBackupPreview(data.preview);
+      toast.success("Backup preview is ready.");
+    } catch (error) {
+      setBackupFile(null);
+      toast.error(error instanceof Error ? error.message : "Could not read this backup.");
+    } finally {
+      setBackupBusy(false);
+    }
+  }
+
+  async function restoreBackup() {
+    if (!backupFile) return;
+    setBackupBusy(true);
+    try {
+      const backup = JSON.parse(await backupFile.text());
+      const response = await fetch("/api/backup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ backup, dryRun: false }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not restore this backup.");
+      toast.success(`Restored ${data.restored.contacts} contacts and ${data.restored.groups} groups. ${data.skipped} duplicates skipped.`);
+      setBackupFile(null);
+      setBackupPreview(null);
+      router.refresh();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not restore this backup.");
+    } finally {
+      setBackupBusy(false);
+    }
+  }
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -235,6 +278,22 @@ export function ImportExportPanel({ companyOptions, groups, usage, plan }: { com
           {plan.features.exports ? <a href={`/api/export?format=csv${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export CSV</a> : <p className="rounded-md border border-warning/20 bg-warning-soft px-3 py-2 text-[10.5px] text-warning">Exports are disabled on your current plan.</p>}
           {plan.features.exports ? <a href={`/api/export?format=vcard&version=3.0${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export vCard 3.0</a> : null}
           {plan.features.exports ? <a href={`/api/export?format=vcard&version=4.0${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export vCard 4.0</a> : null}
+        </Panel>
+        <Panel title="Full backup" description="A complete JSON backup of contacts, groups, companies, labels, custom fields, and notes. Private notes are included because this is your own backup." bodyClassName="space-y-3 p-4">
+          {plan.features.exports ? <a href="/api/backup" className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Download backup</a> : <p className="rounded-md border border-warning/20 bg-warning-soft px-3 py-2 text-[10.5px] text-warning">Backups require export access.</p>}
+          <div className="border-t border-line pt-3">
+            <label htmlFor="backup-file" className="mb-1.5 block text-[11px] font-medium text-ink">Restore a backup</label>
+            <input id="backup-file" type="file" accept="application/json,.json" onChange={(event) => chooseBackup(event.target.files?.[0])} className="block w-full text-[10.5px] text-ink-muted file:mr-2 file:rounded-md file:border file:border-line file:bg-surface file:px-2.5 file:py-1.5 file:text-[10.5px] file:font-medium file:text-ink" />
+            {backupBusy ? <p className="mt-2 text-[10.5px] text-ink-muted">Checking backup…</p> : null}
+            {backupPreview ? (
+              <div className="mt-2 space-y-2 rounded-md border border-line bg-surface-2/50 p-2.5 text-[10.5px] text-ink-muted">
+                <p><strong className="text-ink">{backupPreview.contacts}</strong> contacts, <strong className="text-ink">{backupPreview.groups}</strong> groups, <strong className="text-ink">{backupPreview.companies}</strong> companies, <strong className="text-ink">{backupPreview.customFields}</strong> custom fields.</p>
+                <p>{backupPreview.skipped} duplicate contact{backupPreview.skipped === 1 ? "" : "s"} will be skipped. Quotas are checked before anything is written.</p>
+                {backupPreview.errors.length ? <p className="text-danger">{backupPreview.errors.join(" · ")}</p> : null}
+                <Button type="button" size="sm" onClick={restoreBackup} disabled={backupBusy || (backupPreview.contacts === 0 && backupPreview.groups === 0 && backupPreview.companies === 0 && backupPreview.customFields === 0)}>Restore {backupPreview.contacts} contacts</Button>
+              </div>
+            ) : null}
+          </div>
         </Panel>
         <Alert tone="info" icon={ShieldCheck} title="Your data stays yours">
           Imports are size-limited and validated. CSV formulas are neutralized in exports. Shared contacts are not included in personal exports.

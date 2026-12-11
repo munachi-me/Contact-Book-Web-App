@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ArrowRight, ArrowUpRight, BriefcaseBusiness, ContactRound, ImageIcon, ShieldCheck, Sparkles, UserCheck, UserX, Users, UsersRound } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, BriefcaseBusiness, ContactRound, Download, FileInput, ImageIcon, ShieldCheck, Sparkles, UserCheck, UserX, Users, UsersRound } from "lucide-react";
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { adminAuditLogs, companies, contacts, groups, users } from "@/db/schema";
@@ -46,6 +46,8 @@ export default async function AdminDashboardPage() {
     { label: "Groups", value: Number(totalGroups[0]?.value ?? 0), icon: UsersRound, hint: "Member-owned collections", href: "/admin/groups" },
     { label: "Companies", value: Number(totalCompanies[0]?.value ?? 0), icon: BriefcaseBusiness, hint: "Organization records", href: "/admin/companies" },
     { label: "Stored images", value: overview.totals.storedImages, icon: ImageIcon, hint: "Private S3-compatible objects", href: "/admin/subscriptions" },
+    { label: "Imported this month", value: overview.totals.importedContactsThisMonth, icon: FileInput, hint: `${overview.totals.csvImportsThisMonth} CSV · ${overview.totals.vcardImportsThisMonth} vCard batches`, href: "/admin/activity" },
+    { label: "Exports this month", value: overview.totals.exportsThisMonth, icon: Download, hint: `${overview.totals.backupsThisMonth} backup downloads or restores`, href: "/admin/activity" },
   ];
 
   return (

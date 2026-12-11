@@ -6,9 +6,10 @@ import { activityLogs, companies, contacts } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { contactInputSchema, paginationSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
-import { displayName } from "@/lib/contacts/normalize";
+import { displayName, normalizeBirthday } from "@/lib/contacts/normalize";
 import { findContactDuplicates, listContacts, replaceContactCollections } from "@/lib/contacts/repository";
 import { assertMemberQuota } from "@/lib/subscriptions/quota";
+import { setContactCustomValues } from "@/lib/contacts/custom-fields";
 
 const createContactSchema = contactInputSchema.extend({ allowDuplicates: z.boolean().optional() });
 
@@ -49,6 +50,7 @@ export async function POST(request: NextRequest) {
         .where(and(eq(companies.id, input.companyId), eq(companies.ownerId, access.member.id))).limit(1);
       if (!ownedCompany) return apiError("Choose one of your own companies.", 422);
     }
+    const birthday = normalizeBirthday(input.birthday, input.birthdayHasYear);
     const duplicateMatches = await findContactDuplicates(access.member.id, input);
     if (duplicateMatches.length && !allowDuplicates) {
       return NextResponse.json({ error: "Possible duplicate contact found.", duplicates: duplicateMatches }, { status: 409 });
@@ -63,12 +65,14 @@ export async function POST(request: NextRequest) {
         displayName: displayName(input),
         jobTitle: input.jobTitle,
         website: input.website,
-        birthday: input.birthday,
+        birthday: birthday.birthday,
+        birthdayHasYear: birthday.birthdayHasYear,
         companyId: input.companyId ?? null,
         isFavorite: input.isFavorite,
       }).returning();
       if (!contact) throw new Error("Contact insert did not return a row");
       await replaceContactCollections(contact.id, input, tx);
+      await setContactCustomValues(contact.id, access.member!.id, input.customFields, tx);
       return [contact];
     });
     await db.insert(activityLogs).values({ userId: access.member.id, action: "contact.created", resourceType: "contact", resourceId: created.id });

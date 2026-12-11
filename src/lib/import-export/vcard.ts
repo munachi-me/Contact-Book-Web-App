@@ -6,6 +6,7 @@ export type ParsedVCard = {
   jobTitle: string | null;
   website: string | null;
   birthday: string | null;
+  birthdayHasYear: boolean;
   phones: { value: string; label: string }[];
   emails: { value: string; label: string }[];
   addresses: { label: string; line1: string | null; line2: string | null; city: string | null; region: string | null; postalCode: string | null; country: string | null }[];
@@ -20,11 +21,14 @@ function unescapeText(value: string) {
   return value.replace(/\\[nN]/g, "\n").replace(/\\([\\;,])/g, "$1");
 }
 
-function normalizeBirthday(value: string) {
-  const raw = value.trim().replaceAll("-", "");
-  if (/^\d{8}$/.test(raw)) return `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`;
-  if (/^\d{4}$/.test(raw)) return `${raw.slice(0, 4)}-01-01`;
-  return "";
+function normalizeBirthday(value: string): { birthday: string; hasYear: boolean } {
+  const text = value.trim();
+  const monthDay = text.match(/^--(\d{2})(\d{2})$/);
+  if (monthDay) return { birthday: `${monthDay[1]}-${monthDay[2]}`, hasYear: false };
+  const raw = text.replaceAll("-", "");
+  if (/^\d{8}$/.test(raw)) return { birthday: `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`, hasYear: true };
+  if (/^\d{4}$/.test(raw)) return { birthday: `${raw.slice(0, 4)}-01-01`, hasYear: true };
+  return { birthday: "", hasYear: true };
 }
 
 export function parseVCard(text: string): ParsedVCard[] {
@@ -69,12 +73,13 @@ export function parseVCard(text: string): ParsedVCard[] {
       displayName: name || null,
       jobTitle: unescapeText(first("TITLE")) || null,
       website: unescapeText(first("URL")) || null,
-      birthday: birthday || null,
+      birthday: birthday.birthday || null,
       phones: tel,
       emails,
       addresses,
       socialLinks: props.has("X-SOCIALPROFILE") ? (props.get("X-SOCIALPROFILE") ?? []).map((entry) => ({ platform: "Social", url: unescapeText(entry.value) })).filter((entry) => entry.url.startsWith("https://") || entry.url.startsWith("http://")) : [],
       labels: [],
+      birthdayHasYear: birthday.hasYear,
       isFavorite: false,
       companyId: null,
       organization: org || null,

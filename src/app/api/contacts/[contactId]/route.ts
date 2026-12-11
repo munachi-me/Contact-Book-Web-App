@@ -4,11 +4,12 @@ import { z } from "zod";
 import { db } from "@/db";
 import { activityLogs, companies, contacts } from "@/db/schema";
 import { getContactAccess, getContactDetails, findContactDuplicates, replaceContactCollections } from "@/lib/contacts/repository";
-import { displayName } from "@/lib/contacts/normalize";
+import { displayName, normalizeBirthday } from "@/lib/contacts/normalize";
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError, toApiError } from "@/lib/http";
 import { contactInputSchema } from "@/lib/validation";
 import { contactImagePrefix, deleteImageObject } from "@/lib/storage/images";
+import { setContactCustomValues } from "@/lib/contacts/custom-fields";
 
 const updateContactSchema = contactInputSchema.extend({ allowDuplicates: z.boolean().optional() });
 
@@ -39,6 +40,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         .where(and(eq(companies.id, input.companyId), eq(companies.ownerId, resource.contact.ownerId))).limit(1);
       if (!company) return apiError("Choose a company owned by the contact owner.", 422);
     }
+    const birthday = normalizeBirthday(input.birthday, input.birthdayHasYear);
     const duplicateMatches = await findContactDuplicates(resource.contact.ownerId, input, contactId);
     if (duplicateMatches.length && !allowDuplicates) {
       return NextResponse.json({ error: "Possible duplicate contact found.", duplicates: duplicateMatches }, { status: 409 });
@@ -51,13 +53,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         displayName: displayName(input),
         jobTitle: input.jobTitle,
         website: input.website,
-        birthday: input.birthday,
+        birthday: birthday.birthday,
+        birthdayHasYear: birthday.birthdayHasYear,
         companyId: input.companyId ?? null,
         isFavorite: resource.permission === "owner" ? input.isFavorite : resource.contact.isFavorite,
         updatedAt: new Date(),
       }).where(and(eq(contacts.id, contactId), eq(contacts.ownerId, resource.contact.ownerId))).returning();
       if (!contact) throw new Error("Contact no longer exists");
       await replaceContactCollections(contact.id, input, tx);
+      await setContactCustomValues(contact.id, resource.contact.ownerId, input.customFields, tx);
       return [contact];
     });
     await db.insert(activityLogs).values({
