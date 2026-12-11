@@ -44,3 +44,5 @@ npm run build      # production build
 - Keep Free limits centralized in `FREE_PLAN_LIMITS`; paid tiers are presentation-only Coming Soon metadata and must not be purchasable or enforceable.
 - Preserve member ownership on admin-created resources and audit sensitive admin actions.
 - Validate image bytes and MIME type, cap uploads at 2 MB, use random object keys, and store only keys/metadata in PostgreSQL.
+- Use npm with `package-lock.json`; update `package.json` and the lockfile in the same change whenever dependencies change.
+- The database runtime is `pg` with `drizzle-orm/node-postgres`; keep `pg` in `dependencies` and `@types/pg` in `devDependencies`.
