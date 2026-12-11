@@ -47,7 +47,7 @@ export function ThemeToggle({ persist = false }: { persist?: boolean }) {
               <Icon size={14} className="text-ink-muted" />
               {label}
             </span>
-            <Check size={13} className={cn(theme === value ? "text-brand" : "opacity-0")} />
+            <Check size={13} className={cn(theme === value ? "text-brand-ink" : "opacity-0")} />
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

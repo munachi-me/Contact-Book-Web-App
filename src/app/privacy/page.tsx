@@ -28,7 +28,7 @@ export default function PrivacyPage() {
     <MarketingPage>
       <PageHero
         eyebrow="Privacy"
-        title={<>Your data, described <span className="font-serif font-normal italic text-brand">plainly</span>.</>}
+        title={<>Your data, described <span className="font-serif font-normal italic text-brand-ink">plainly</span>.</>}
         description="What Contact Book stores, why it stores it, who can see it, and how to remove it. This policy describes the current application; it is not a claim of legal certification."
       />
       <Section>
@@ -40,9 +40,9 @@ export default function PrivacyPage() {
               Owner input required: legal entity name, formal contact address and governing jurisdiction. These details are intentionally not invented.
             </div>
             <div className="mt-5 space-y-2 text-[11.5px]">
-              <Link href="/security" className="block font-medium text-brand hover:underline">Security overview</Link>
-              <Link href="/terms" className="block font-medium text-brand hover:underline">Terms of service</Link>
-              <a href="https://github.com/munachi-me/Contact-Book-Web-App/issues" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand hover:underline">Privacy questions <ExternalLink size={10} /></a>
+              <Link href="/security" className="block font-medium text-brand-ink hover:underline">Security overview</Link>
+              <Link href="/terms" className="block font-medium text-brand-ink hover:underline">Terms of service</Link>
+              <a href="https://github.com/munachi-me/Contact-Book-Web-App/issues" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-medium text-brand-ink hover:underline">Privacy questions <ExternalLink size={10} /></a>
             </div>
           </aside>
           <div className="space-y-7">

@@ -113,7 +113,7 @@ export default async function DashboardPage() {
             <Card className="h-full p-4 transition-colors group-hover:border-line-strong">
               <div className="flex items-center justify-between">
                 <span className="text-[11.5px] font-medium text-ink-muted">{label}</span>
-                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand"><Icon size={14} /></span>
+                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand-ink"><Icon size={14} /></span>
               </div>
               <p className="mt-2.5 tabular text-[26px] font-semibold leading-none tracking-[-0.04em] text-ink">{value}</p>
               <p className="mt-1.5 text-[10.5px] text-ink-muted">{hint}</p>
@@ -154,9 +154,9 @@ export default async function DashboardPage() {
           <Panel title="Quick actions" description="The things you do most, one click away." bodyClassName="grid grid-cols-2 gap-px overflow-hidden rounded-b-lg bg-line sm:grid-cols-3">
             {quickActions.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} className="group flex items-center gap-2.5 bg-surface px-3.5 py-3 transition-colors hover:bg-surface-2/70">
-                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand"><Icon size={14} /></span>
+                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand-ink"><Icon size={14} /></span>
                 <span className="text-[11.5px] font-medium text-ink-soft group-hover:text-ink">{label}</span>
-                <ArrowUpRight size={12} className="ml-auto text-ink-muted/60 transition group-hover:text-brand" />
+                <ArrowUpRight size={12} className="ml-auto text-ink-muted/60 transition group-hover:text-brand-ink" />
               </Link>
             ))}
           </Panel>
@@ -212,14 +212,14 @@ export default async function DashboardPage() {
           <Panel
             title="Favorites"
             description="Your go-to people."
-            action={<Link href="/contacts?favorite=true" className="text-[10.5px] font-medium text-brand hover:underline">View all</Link>}
+            action={<Link href="/contacts?favorite=true" className="text-[10.5px] font-medium text-brand-ink hover:underline">View all</Link>}
           >
             {favorites.contacts.length ? (
               <div className="flex flex-wrap gap-1.5 p-3.5">
                 {favorites.contacts.map((contact) => {
                   const name = contact.displayName || [contact.firstName, contact.lastName].filter(Boolean).join(" ");
                   return (
-                    <Link key={contact.id} href={`/contacts/${contact.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-2/50 py-1 pl-1 pr-2.5 text-[11px] font-medium text-ink-soft transition hover:border-brand/30 hover:text-brand">
+                    <Link key={contact.id} href={`/contacts/${contact.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-2/50 py-1 pl-1 pr-2.5 text-[11px] font-medium text-ink-soft transition hover:border-brand/30 hover:text-brand-ink">
                       <Avatar name={name} size="xs" className="size-5 text-[8px]" /> {name}
                     </Link>
                   );

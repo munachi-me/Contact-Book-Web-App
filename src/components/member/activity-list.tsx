@@ -43,7 +43,7 @@ export function ActivityList({ entries }: { entries: ActivityRow[] }) {
                   {count ? <span className="text-[10.5px] text-ink-muted">{count} record{count === 1 ? "" : "s"}</span> : null}
                   {visibility ? <Badge variant={visibility === "Private" ? "neutral" : "brand"}>{visibility}</Badge> : null}
                   {href ? (
-                    <Link href={href} className="inline-flex items-center gap-1 text-[10.5px] font-medium text-brand hover:underline">
+                    <Link href={href} className="inline-flex items-center gap-1 text-[10.5px] font-medium text-brand-ink hover:underline">
                       Open {activityResourceLabel(entry.resourceType).toLowerCase()} <ArrowUpRight size={10} />
                     </Link>
                   ) : null}

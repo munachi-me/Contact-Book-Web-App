@@ -44,7 +44,7 @@ export function BirthdayCalendar({ birthdays, today, timezone }: { birthdays: Bi
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-8 items-center justify-center rounded-md border border-line bg-surface-2 text-brand"><CalendarDays size={15} /></span>
+            <span className="flex size-8 items-center justify-center rounded-md border border-line bg-surface-2 text-brand-ink"><CalendarDays size={15} /></span>
             <div>
               <h2 className="text-[13px] font-semibold text-ink">Birthday calendar</h2>
               <p className="text-[10px] text-ink-muted">{timezone}</p>
@@ -67,15 +67,15 @@ export function BirthdayCalendar({ birthdays, today, timezone }: { birthdays: Bi
               className={cn(
                 "relative flex aspect-square flex-col items-center justify-center rounded-md text-[11.5px] transition",
                 selectedDay === day
-                  ? "bg-brand font-semibold text-white"
+                  ? "bg-brand font-semibold text-brand-contrast"
                   : day === todayDate.getDate() && month === todayDate.getMonth() && year === todayDate.getFullYear()
-                    ? "font-semibold text-brand ring-1 ring-inset ring-brand/30"
+                    ? "font-semibold text-brand-ink ring-1 ring-inset ring-brand/30"
                     : "text-ink-soft hover:bg-surface-2",
               )}
             >
               <span>{day}</span>
               {birthdaysByDay.has(day) ? (
-                <span className={cn("mt-0.5 flex gap-0.5", selectedDay === day ? "text-white" : "text-brand")} aria-hidden>
+                <span className={cn("mt-0.5 flex gap-0.5", selectedDay === day ? "text-white" : "text-brand-ink")} aria-hidden>
                   {[...Array(Math.min(3, birthdaysByDay.get(day)?.length ?? 0))].map((_, dot) => <span key={dot} className="size-1 rounded-full bg-current" />)}
                 </span>
               ) : null}
@@ -90,7 +90,7 @@ export function BirthdayCalendar({ birthdays, today, timezone }: { birthdays: Bi
           {selected.length ? (
             <div className="mt-2 space-y-1.5">
               {selected.map((person) => (
-                <Link key={person.id} href={`/contacts/${person.id}`} className="flex items-center gap-2 text-[11.5px] font-medium text-ink-soft hover:text-brand">
+                <Link key={person.id} href={`/contacts/${person.id}`} className="flex items-center gap-2 text-[11.5px] font-medium text-ink-soft hover:text-brand-ink">
                   <Cake size={12} className="text-warning" />
                   {person.displayName || [person.firstName, person.lastName].filter(Boolean).join(" ")}
                   <ChevronRight size={12} className="ml-auto text-ink-muted" />

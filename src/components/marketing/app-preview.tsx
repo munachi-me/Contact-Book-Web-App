@@ -65,12 +65,12 @@ export function AppPreview() {
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
             <div>
-              <p className="text-[8.5px] font-medium uppercase tracking-[0.12em] text-brand">Overview</p>
+              <p className="text-[8.5px] font-medium uppercase tracking-[0.12em] text-brand-ink">Overview</p>
               <p className="mt-0.5 text-[12px] font-semibold tracking-[-0.02em]">Good morning, Alex</p>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="flex h-5 items-center gap-1 rounded border border-line bg-surface-2 px-1.5 text-[8px] text-ink-muted"><Search size={8} /> Search</span>
-              <span className="flex size-5 items-center justify-center rounded-full bg-brand-soft text-[7.5px] font-semibold text-brand">AL</span>
+              <span className="flex size-5 items-center justify-center rounded-full bg-brand-soft text-[7.5px] font-semibold text-brand-ink">AL</span>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-1.5 p-3">
@@ -93,7 +93,7 @@ export function AppPreview() {
               </div>
               {contacts.map((contact) => (
                 <div key={contact.name} className="flex items-center gap-2 border-b border-line px-2 py-1.5 last:border-0">
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[7px] font-semibold text-brand">{contact.initials}</span>
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[7px] font-semibold text-brand-ink">{contact.initials}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[9px] font-medium">{contact.name}</p>
                     <p className="truncate text-[7.5px] text-ink-muted">{contact.role}</p>
@@ -152,7 +152,7 @@ export function DirectoryPreview() {
         </div>
         <div className="flex items-center gap-1.5">
           <span className="flex h-5 items-center gap-1 rounded border border-line bg-surface-2 px-1.5 text-[8px] text-ink-muted"><Search size={8} /> Search</span>
-          <span className="rounded bg-brand px-1.5 py-1 text-[8px] font-medium text-white">Add contact</span>
+          <span className="rounded bg-brand px-1.5 py-1 text-[8px] font-medium text-brand-contrast">Add contact</span>
         </div>
       </div>
       <div className="overflow-x-auto">
@@ -170,7 +170,7 @@ export function DirectoryPreview() {
               <tr key={row.name} className="border-b border-line last:border-0">
                 <td className="px-3 py-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="flex size-5 items-center justify-center rounded-full bg-brand-soft text-[7px] font-semibold text-brand">{row.name.split(" ").map((p) => p[0]).join("")}</span>
+                    <span className="flex size-5 items-center justify-center rounded-full bg-brand-soft text-[7px] font-semibold text-brand-ink">{row.name.split(" ").map((p) => p[0]).join("")}</span>
                     <span className="text-[9px] font-medium">{row.name}</span>
                     {row.fav ? <Star size={8} className="fill-warning text-warning" /> : null}
                   </div>
@@ -193,7 +193,7 @@ export function ContactPreview() {
       <WindowChrome path="/contacts/amara" />
       <div className="p-4">
         <div className="flex items-start gap-3">
-          <span className="flex size-12 items-center justify-center rounded-lg bg-brand-soft text-[14px] font-semibold text-brand">AO</span>
+          <span className="flex size-12 items-center justify-center rounded-lg bg-brand-soft text-[14px] font-semibold text-brand-ink">AO</span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="text-[14px] font-semibold tracking-[-0.02em]">Amara Okafor</p>
@@ -277,7 +277,7 @@ export function GroupsPreview() {
       <div className="divide-y divide-line">
         {groups.map((group) => (
           <div key={group.name} className="flex items-center gap-2 px-3 py-2.5">
-            <span className="flex size-7 items-center justify-center rounded-lg bg-brand-soft text-brand"><UsersRound size={12} /></span>
+            <span className="flex size-7 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><UsersRound size={12} /></span>
             <div className="min-w-0 flex-1"><p className="text-[9.5px] font-medium">{group.name}</p><p className="text-[8px] text-ink-muted">{group.detail}</p></div>
             <Badge variant={group.tone === "Owner" ? "neutral" : "brand"} className="text-[7px]">{group.tone}</Badge>
           </div>
@@ -298,7 +298,7 @@ export function BirthdaysPreview() {
       <div className="p-3">
         <div className="grid grid-cols-7 gap-1">
           {Array.from({ length: 14 }).map((_, i) => (
-            <div key={i} className={`flex h-7 items-center justify-center rounded text-[8px] ${i === 4 ? "bg-brand text-[var(--brand-contrast)]" : i === 8 ? "bg-brand-soft font-medium text-brand" : "text-ink-muted"}`}>{i + 8}</div>
+            <div key={i} className={`flex h-7 items-center justify-center rounded text-[8px] ${i === 4 ? "bg-brand text-[var(--brand-contrast)]" : i === 8 ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-muted"}`}>{i + 8}</div>
           ))}
         </div>
         <div className="mt-3 space-y-2">

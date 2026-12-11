@@ -22,7 +22,7 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 ## Requirements
 
 - Node.js 20.19 or newer and npm.
-- PostgreSQL 14+ or Neon PostgreSQL. The runtime uses Neon’s serverless PostgreSQL driver.
+- PostgreSQL 14+ or Neon PostgreSQL. The runtime uses `pg` with Drizzle’s `node-postgres` adapter.
 - A Neon Managed Auth endpoint configured for email/password with email verification disabled and social/Google providers disabled.
 
 ## Local setup
@@ -36,7 +36,7 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 
 2. Edit `.env.local`:
 
-   - Set `DATABASE_URL` to the direct PostgreSQL/Neon connection string for migrations. Optionally set `DATABASE_URL_POOLED` for pooled runtime queries. Keep both server-side; never prefix them with `NEXT_PUBLIC_`.
+   - Set `DATABASE_URL` to the direct PostgreSQL/Neon connection string for migrations. Optionally set `DATABASE_URL_POOLED` for pooled runtime queries. Both URLs should include `sslmode=verify-full` (Neon URLs also normally include `channel_binding=require`). The application normalizes the legacy strict aliases `prefer`, `require`, and `verify-ca` to `verify-full`; update the deployment environment variables as well so logs and external tooling use the explicit mode. Keep both server-side; never prefix them with `NEXT_PUBLIC_`.
    - Set `NEON_AUTH_BASE_URL` to the auth endpoint copied from Neon. Configure email/password sign-in only, leave email verification disabled, and do not enable Google/social providers for this app flow.
    - Generate `AUTH_SECRET` with `openssl rand -base64 32`. This same variable signs the Neon Auth SDK cookie; do not add a duplicate `NEON_AUTH_COOKIE_SECRET`.
    - Set `NEXT_PUBLIC_APP_URL` to the canonical app origin (for local development, `http://localhost:3000`).

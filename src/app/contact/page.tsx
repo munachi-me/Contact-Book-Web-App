@@ -29,7 +29,7 @@ export default function ContactPage() {
     <MarketingPage>
       <PageHero
         eyebrow="Help & contact"
-        title={<>A direct path to <span className="font-serif font-normal italic text-brand">help</span>.</>}
+        title={<>A direct path to <span className="font-serif font-normal italic text-brand-ink">help</span>.</>}
         description="Start with the guides below. If the issue is not covered, use the project support channel. There is no fake contact form on this page and no email address is invented."
         actions={<><Button asChild size="lg"><Link href="/faq">Read the FAQ <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/security">Security details</Link></Button></>}
       />
@@ -38,10 +38,10 @@ export default function ContactPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           {helpLinks.map(({ icon: Icon, href, label, detail }) => (
             <Link key={href} href={href} className="lift rounded-xl border border-line bg-surface p-4 shadow-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={15} /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><Icon size={15} /></span>
               <h2 className="mt-3.5 text-[13px] font-semibold text-ink">{label}</h2>
               <p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{detail}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-brand">Open <ArrowRight size={11} /></span>
+              <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-brand-ink">Open <ArrowRight size={11} /></span>
             </Link>
           ))}
         </div>
@@ -69,7 +69,7 @@ export default function ContactPage() {
             </div>
           </div>
           <div className="rounded-xl border border-line bg-surface p-5">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-ink"><Bug size={14} className="text-brand" /> Before opening an issue</div>
+            <div className="flex items-center gap-2 text-[12px] font-semibold text-ink"><Bug size={14} className="text-brand-ink" /> Before opening an issue</div>
             <ul className="mt-3 space-y-2 text-[11.5px] leading-5 text-ink-muted">
               <li>Check the FAQ and the relevant page for a quota or permission message.</li>
               <li>Do not include passwords, API keys, private notes or exported personal data.</li>
@@ -77,7 +77,7 @@ export default function ContactPage() {
               <li>For image problems, include the file type and size, not the image itself.</li>
             </ul>
             <div className="mt-4 flex items-start gap-2 rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-[10.5px] leading-5 text-ink-muted">
-              <KeyRound size={13} className="mt-0.5 shrink-0 text-brand" /> Account credentials are never requested through the issue tracker.
+              <KeyRound size={13} className="mt-0.5 shrink-0 text-brand-ink" /> Account credentials are never requested through the issue tracker.
             </div>
           </div>
         </div>

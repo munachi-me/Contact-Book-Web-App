@@ -26,7 +26,7 @@ export default function TermsPage() {
     <MarketingPage>
       <PageHero
         eyebrow="Terms"
-        title={<>Clear terms for a <span className="font-serif font-normal italic text-brand">simple</span> product.</>}
+        title={<>Clear terms for a <span className="font-serif font-normal italic text-brand-ink">simple</span> product.</>}
         description="The rules for using Contact Book, what you own, how limits work, and what happens when paid plans eventually become available."
       />
       <Section>
@@ -38,9 +38,9 @@ export default function TermsPage() {
               Owner input required: legal entity, formal address and governing law. These details are intentionally left for the owner rather than invented.
             </div>
             <div className="mt-5 space-y-2 text-[11.5px]">
-              <Link href="/privacy" className="block font-medium text-brand hover:underline">Privacy policy</Link>
-              <Link href="/security" className="block font-medium text-brand hover:underline">Security overview</Link>
-              <Link href="/pricing" className="block font-medium text-brand hover:underline">Plan limits</Link>
+              <Link href="/privacy" className="block font-medium text-brand-ink hover:underline">Privacy policy</Link>
+              <Link href="/security" className="block font-medium text-brand-ink hover:underline">Security overview</Link>
+              <Link href="/pricing" className="block font-medium text-brand-ink hover:underline">Plan limits</Link>
             </div>
           </aside>
           <div className="space-y-7">

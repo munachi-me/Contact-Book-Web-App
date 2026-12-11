@@ -64,7 +64,7 @@ export default async function PlansPage() {
             <h2 className="text-[13.5px] font-semibold text-ink">Current usage</h2>
             <p className="mt-0.5 text-[11.5px] text-ink-muted">Quotas are enforced on the server before creation or invitation acceptance.</p>
           </div>
-          <Link href="/dashboard" className="text-[11px] font-medium text-brand hover:underline">Back to overview</Link>
+          <Link href="/dashboard" className="text-[11px] font-medium text-brand-ink hover:underline">Back to overview</Link>
         </div>
         <UsageMeters usage={usage} />
       </section>
@@ -92,7 +92,7 @@ export default async function PlansPage() {
         <Panel title="Included on Free">
           <div className="grid gap-2 p-4">
             {PLAN_CATALOG.free.includedFeatures.map((feature) => (
-              <div key={feature} className="flex items-center gap-2 text-[11.5px] text-ink-soft"><Check size={12} className="shrink-0 text-success" />{feature}</div>
+              <div key={feature} className="flex items-center gap-2 text-[11.5px] text-ink-soft"><Check size={12} className="shrink-0 text-brand-ink" />{feature}</div>
             ))}
             <div className="mt-1 rounded-md border border-line bg-surface-2/50 px-2.5 py-2 text-[10.5px] leading-4 text-ink-muted">
               Up to 2 MB per image. One replaceable profile photo. Contact photos have no separate count quota.

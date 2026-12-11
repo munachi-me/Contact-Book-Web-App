@@ -45,7 +45,7 @@ export function InvitationList({ incoming, outgoing }: { incoming: InvitationRow
           <div className="space-y-2">
             {incoming.map((item) => (
               <Card key={item.id} className="flex flex-wrap items-center gap-3 p-3.5">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand"><ArrowLeftRight size={15} /></span>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand-ink"><ArrowLeftRight size={15} /></span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12.5px] font-medium text-ink">{item.resourceName}</p>
                   <p className="mt-0.5 text-[10.5px] text-ink-muted">Shared by {item.ownerName || "a Contact Book member"} · {item.resourceType} · {item.permission}</p>

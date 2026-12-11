@@ -89,7 +89,7 @@ export function GroupsManager({ rows }: { rows: GroupRow[] }) {
                 <td className="px-3 py-2.5"><Checkbox aria-label={`Select ${group.name}`} checked={selected.includes(group.id)} onChange={() => setSelected((current) => current.includes(group.id) ? current.filter((id) => id !== group.id) : [...current, group.id])} /></td>
                 <td className="px-3 py-2.5">
                   <Link href={`/groups/${group.id}`} className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><UsersRound size={13} /></span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><UsersRound size={13} /></span>
                     <span className="min-w-0"><strong className="block truncate text-[12px] font-medium text-ink">{group.name}</strong><small className="block max-w-[360px] truncate text-[10.5px] text-ink-muted">{group.description || "No description"}</small></span>
                   </Link>
                 </td>

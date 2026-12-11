@@ -58,7 +58,7 @@ export function AuthCard({ mode, nextPath = "/dashboard", authReady = true }: { 
       footer={
         <p className="text-center text-[11.5px] text-ink-muted">
           {isLogin ? "New to Contact Book?" : "Already have an account?"}{" "}
-          <Link className="font-medium text-brand underline-offset-4 hover:underline" href={isLogin ? "/register" : "/login"}>
+          <Link className="font-medium text-brand-ink underline-offset-4 hover:underline" href={isLogin ? "/register" : "/login"}>
             {isLogin ? "Create an account" : "Sign in"}
           </Link>
         </p>
@@ -106,11 +106,11 @@ export function AuthCard({ mode, nextPath = "/dashboard", authReady = true }: { 
         </Field>
         {isLogin ? (
           <div className="flex justify-end">
-            <Link href="/forgot-password" className="text-[11.5px] font-medium text-brand underline-offset-4 hover:underline">Forgot password?</Link>
+            <Link href="/forgot-password" className="text-[11.5px] font-medium text-brand-ink underline-offset-4 hover:underline">Forgot password?</Link>
           </div>
         ) : (
           <div className="flex items-start gap-2 rounded-md border border-line bg-surface-2/50 px-2.5 py-2 text-[10.5px] leading-4 text-ink-muted">
-            <LockKeyhole size={13} className="mt-0.5 shrink-0 text-brand" />
+            <LockKeyhole size={13} className="mt-0.5 shrink-0 text-brand-ink" />
             Your password is never visible to administrators. Free plan assigned automatically.
           </div>
         )}

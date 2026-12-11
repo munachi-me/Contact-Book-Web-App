@@ -34,12 +34,12 @@ export default async function SettingsPage() {
         {sections.map(({ href, title, description, icon: Icon }) => (
           <Link key={href} href={href} className="group">
             <Card className="flex h-full items-start gap-3 p-4 transition-colors group-hover:border-line-strong">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand"><Icon size={15} /></span>
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand-ink"><Icon size={15} /></span>
               <div className="min-w-0 flex-1">
                 <h2 className="text-[12.5px] font-semibold text-ink">{title}</h2>
                 <p className="mt-0.5 text-[11px] leading-5 text-ink-muted">{description}</p>
               </div>
-              <ArrowRight size={14} className="mt-1 shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-brand" />
+              <ArrowRight size={14} className="mt-1 shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-brand-ink" />
             </Card>
           </Link>
         ))}

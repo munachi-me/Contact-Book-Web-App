@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizePostgresSslMode } from "@/lib/database-url";
 
 export class ServerConfigurationError extends Error {
   readonly publicMessage: string;
@@ -95,7 +96,7 @@ function databaseUrl(name: "DATABASE_URL" | "DATABASE_URL_POOLED") {
   if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname) {
     throw new ServerConfigurationError(`${name} must use a PostgreSQL connection URL.`);
   }
-  return raw;
+  return normalizePostgresSslMode(raw);
 }
 
 export function validateEnvironment() {

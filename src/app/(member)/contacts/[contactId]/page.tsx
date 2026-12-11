@@ -56,7 +56,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               </div>
               <p className="mt-1 text-[12.5px] text-ink-muted">
                 {contact.jobTitle || "Contact"}
-                {companyName ? <> · <Link href={`/companies/${company[0].id}`} className="font-medium text-ink-soft hover:text-brand">{companyName}</Link></> : null}
+                {companyName ? <> · <Link href={`/companies/${company[0].id}`} className="font-medium text-ink-soft hover:text-brand-ink">{companyName}</Link></> : null}
               </p>
               <div className="mt-2.5 flex flex-wrap gap-1">
                 {contact.labels.map((label) => <Badge key={label} variant="neutral">{label}</Badge>)}
@@ -77,26 +77,26 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
               <div key={phone.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted"><Phone size={14} /></span>
                 <div className="min-w-0 flex-1">
-                  <a href={`tel:${phone.value}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand">{phone.value}</a>
+                  <a href={`tel:${phone.value}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand-ink">{phone.value}</a>
                   <p className="text-[10px] capitalize text-ink-muted">{phone.label}</p>
                 </div>
-                <a href={`tel:${phone.value}`} className="text-[10.5px] font-medium text-brand hover:underline">Call</a>
+                <a href={`tel:${phone.value}`} className="text-[10.5px] font-medium text-brand-ink hover:underline">Call</a>
               </div>
             ))}
             {contact.emails.map((email) => (
               <div key={email.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted"><Mail size={14} /></span>
                 <div className="min-w-0 flex-1">
-                  <a href={`mailto:${email.value}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand">{email.value}</a>
+                  <a href={`mailto:${email.value}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand-ink">{email.value}</a>
                   <p className="text-[10px] capitalize text-ink-muted">{email.label}</p>
                 </div>
-                <a href={`mailto:${email.value}`} className="text-[10.5px] font-medium text-brand hover:underline">Email</a>
+                <a href={`mailto:${email.value}`} className="text-[10.5px] font-medium text-brand-ink hover:underline">Email</a>
               </div>
             ))}
             {contact.website ? (
               <div className="flex items-center gap-3 px-4 py-3 sm:px-5">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted"><Globe2 size={14} /></span>
-                <a href={contact.website} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1 truncate text-[12.5px] font-medium text-brand hover:underline">{contact.website}<ArrowUpRight size={12} /></a>
+                <a href={contact.website} target="_blank" rel="noreferrer" className="flex min-w-0 items-center gap-1 truncate text-[12.5px] font-medium text-brand-ink hover:underline">{contact.website}<ArrowUpRight size={12} /></a>
               </div>
             ) : null}
             {!contact.phones.length && !contact.emails.length && !contact.website ? (
@@ -122,7 +122,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             <Panel title="Social links">
               <div className="flex flex-wrap gap-2 p-4">
                 {contact.socialLinks.map((link) => (
-                  <a key={link.id} href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-medium text-ink-soft transition hover:border-brand/30 hover:text-brand">
+                  <a key={link.id} href={link.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11.5px] font-medium text-ink-soft transition hover:border-brand/30 hover:text-brand-ink">
                     {link.platform} <ArrowUpRight size={11} />
                   </a>
                 ))}
@@ -188,7 +188,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
                   <div>
                     <p className="text-[11.5px] font-medium text-ink">You own this contact</p>
                     <p className="mt-0.5 text-[10.5px] leading-4 text-ink-muted">Invite a member or review active relationships.</p>
-                    <Link href="/shared/by-me" className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-medium text-brand hover:underline">Manage sharing <ArrowUpRight size={11} /></Link>
+                    <Link href="/shared/by-me" className="mt-2 inline-flex items-center gap-1 text-[10.5px] font-medium text-brand-ink hover:underline">Manage sharing <ArrowUpRight size={11} /></Link>
                   </div>
                 </div>
               ) : (
@@ -208,7 +208,7 @@ export default async function ContactDetailPage({ params }: { params: Promise<{ 
             <Panel title="Groups">
               <div className="flex flex-wrap gap-1.5 p-4">
                 {groupRows.map((group) => (
-                  <Link key={group.id} href={`/groups/${group.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-2/50 px-2.5 py-1.5 text-[11px] font-medium text-ink-soft transition hover:border-brand/30 hover:text-brand">
+                  <Link key={group.id} href={`/groups/${group.id}`} className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface-2/50 px-2.5 py-1.5 text-[11px] font-medium text-ink-soft transition hover:border-brand/30 hover:text-brand-ink">
                     <UsersRound size={11} /> {group.name}
                   </Link>
                 ))}

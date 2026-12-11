@@ -27,18 +27,18 @@ export function AuthShell({
 }) {
   return (
     <main className="grid min-h-screen bg-canvas lg:grid-cols-[1.02fr_1fr]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0b1310] p-10 text-white lg:flex">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-inverse-canvas p-10 text-white lg:flex">
         <div className="pointer-events-none absolute inset-0 opacity-[0.14] surface-grid" />
-        <div className="pointer-events-none absolute -left-24 bottom-0 size-80 rounded-full bg-[#3ad4a7]/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-24 bottom-0 size-80 rounded-full bg-brand/15 blur-3xl" />
         <Link href="/" className="relative" aria-label="Contact Book home">
           <Logo size={29} tone="inverse" />
         </Link>
 
         <div className="relative max-w-md">
-          <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[#3ad4a7]">Your people, in focus</p>
+          <p className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-brand">Your people, in focus</p>
           <h2 className="mt-3 text-[36px] font-semibold leading-[1.06] tracking-[-0.045em]">
             A calmer home for the{" "}
-            <span className="font-serif font-normal italic text-[#3ad4a7]">people</span> who matter.
+            <span className="font-serif font-normal italic text-brand">people</span> who matter.
           </h2>
           <p className="mt-3 text-[13px] leading-6 text-white/55">
             Contact Book keeps the details, dates, and context together — and makes sharing something you choose, never something
@@ -47,16 +47,16 @@ export function AuthShell({
           <ul className="mt-7 space-y-3">
             {points.map((point) => (
               <li key={point} className="flex items-start gap-2.5 text-[12px] leading-5 text-white/65">
-                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-white/10"><Check size={10} className="text-[#d9ef7c]" /></span>
+                <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-white/10"><Check size={10} className="text-brand" /></span>
                 {point}
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="relative rounded-xl border border-[#23302a] bg-[#111915] p-4">
+        <div className="relative rounded-xl border border-inverse-line bg-inverse-surface p-4">
           <div className="flex items-center gap-2 text-[10.5px] font-medium text-white/50">
-            <LockKeyhole size={12} className="text-[#3ad4a7]" /> Private by default
+            <LockKeyhole size={12} className="text-brand" /> Private by default
           </div>
           <p className="mt-2 text-[11px] leading-5 text-white/45">
             Email and password only. No verification email, no tracking pixels, and no payment details to start.

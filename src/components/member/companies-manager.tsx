@@ -88,11 +88,11 @@ export function CompaniesManager({ rows }: { rows: CompanyRow[] }) {
                 <td className="px-3 py-2.5"><Checkbox aria-label={`Select ${company.name}`} checked={selected.includes(company.id)} onChange={() => setSelected((current) => current.includes(company.id) ? current.filter((id) => id !== company.id) : [...current, company.id])} /></td>
                 <td className="px-3 py-2.5">
                   <Link href={`/companies/${company.id}`} className="flex items-center gap-2.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><BriefcaseBusiness size={13} /></span>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><BriefcaseBusiness size={13} /></span>
                     <span className="min-w-0"><strong className="block truncate text-[12px] font-medium text-ink">{company.name}</strong><small className="block truncate text-[10.5px] text-ink-muted">{company.industry || "Organization"}</small></span>
                   </Link>
                 </td>
-                <td className="px-3 py-2.5 text-[11px] text-ink-muted">{[company.city, company.country].filter(Boolean).join(", ") || "—"}{company.website ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-brand"><Globe2 size={9} />{company.website.replace(/^https?:\/\//, "")}</span> : null}</td>
+                <td className="px-3 py-2.5 text-[11px] text-ink-muted">{[company.city, company.country].filter(Boolean).join(", ") || "—"}{company.website ? <span className="mt-0.5 flex items-center gap-1 text-[10px] text-brand-ink"><Globe2 size={9} />{company.website.replace(/^https?:\/\//, "")}</span> : null}</td>
                 <td className="px-3 py-2.5"><Badge variant="neutral">{company.contactsCount} contacts</Badge></td>
                 <td className="px-3 py-2.5">
                   <DropdownMenu>

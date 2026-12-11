@@ -17,7 +17,7 @@ export default function ForgotPasswordPage() {
       backLabel="Back to sign in"
     >
       <div className="space-y-4">
-        <div className="flex size-10 items-center justify-center rounded-lg border border-line bg-surface-2 text-brand">
+        <div className="flex size-10 items-center justify-center rounded-lg border border-line bg-surface-2 text-brand-ink">
           <KeyRound size={18} />
         </div>
         <p className="text-[12.5px] leading-6 text-ink-muted">

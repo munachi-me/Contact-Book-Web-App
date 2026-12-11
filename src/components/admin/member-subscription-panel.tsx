@@ -41,8 +41,8 @@ export function MemberSubscriptionPanel({ memberId, initialPlan, usage }: { memb
   return <div className="space-y-5">
     <Card className="p-4 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Sparkles size={19} /></span><div><p className="text-[12.5px] font-bold">{metadata.name} plan</p><p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{metadata.description}</p></div></div>
-        <Badge variant={plan === "free" ? "green" : "amber"}>{plan === "free" ? "Current · available" : "Coming soon · not activated"}</Badge>
+        <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><Sparkles size={19} /></span><div><p className="text-[12.5px] font-bold">{metadata.name} plan</p><p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{metadata.description}</p></div></div>
+        <Badge variant={plan === "free" ? "brand" : "amber"}>{plan === "free" ? "Current · available" : "Coming soon · not activated"}</Badge>
       </div>
       <div className="mt-5 rounded-lg border border-line bg-surface-2/50 p-4">
         <p className="text-[11.5px] font-medium">Subscription controls</p>

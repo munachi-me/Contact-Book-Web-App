@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 226 40" role="img" aria-label="Contact Book 2.0">
-  <rect x="4" y="4" width="32" height="32" rx="9" fill="#0E7A5F"/>
-  <path d="M25.8 13.7a8.1 8.1 0 1 0 0 12.6" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="26.6" cy="20" r="2.35" fill="#D9EF7C"/>
-  <text x="48" y="26" font-family="'Instrument Sans', Arial, Helvetica, sans-serif" font-size="18" font-weight="600" letter-spacing="-0.6" fill="#141814">Contact Book</text>
-  <rect x="190" y="13" width="32" height="16" rx="4" fill="#E4F3ED"/>
-  <text x="195" y="24.5" font-family="'JetBrains Mono', Arial, monospace" font-size="9" font-weight="500" fill="#0A4F3F">2.0</text>
+  <rect x="4" y="4" width="32" height="32" rx="9" fill="#E0A800"/>
+  <path d="M25.8 13.7a8.1 8.1 0 1 0 0 12.6" fill="none" stroke="#1F1A0B" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="26.6" cy="20" r="2.35" fill="#6F4E00"/>
+  <text x="48" y="26" font-family="'Instrument Sans', Arial, Helvetica, sans-serif" font-size="18" font-weight="600" letter-spacing="-0.6" fill="#1D1913">Contact Book</text>
+  <rect x="190" y="13" width="32" height="16" rx="4" fill="#FBF1CF"/>
+  <text x="195" y="24.5" font-family="'JetBrains Mono', Arial, monospace" font-size="9" font-weight="500" fill="#6F4E00">2.0</text>
 </svg>

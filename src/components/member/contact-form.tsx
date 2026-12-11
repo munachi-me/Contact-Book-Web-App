@@ -163,7 +163,7 @@ export function ContactForm({
             <Field label="Birthday" htmlFor="birthday"><Input id="birthday" type="date" value={form.birthday} onChange={(event) => setField("birthday", event.target.value)} /></Field>
           </div>
           <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface-2/50 px-3 py-2.5">
-            <input type="checkbox" checked={form.isFavorite} onChange={(event) => setForm((previous) => ({ ...previous, isFavorite: event.target.checked }))} className="size-4 accent-[var(--brand)]" />
+            <input type="checkbox" checked={form.isFavorite} onChange={(event) => setForm((previous) => ({ ...previous, isFavorite: event.target.checked }))} className="size-4 accent-[var(--brand-ink)]" />
             <Star size={14} className={form.isFavorite ? "fill-warning text-warning" : "text-ink-muted"} />
             <span className="text-[11.5px] font-medium text-ink">Add to favorites</span>
             <span className="text-[10.5px] text-ink-muted">Keep this person close to the top.</span>

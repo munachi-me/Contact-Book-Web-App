@@ -23,14 +23,14 @@ export default function SecurityPage() {
     <MarketingPage>
       <PageHero
         eyebrow="Security & privacy"
-        title={<>Your people are not a <span className="font-serif font-normal italic text-brand">growth metric</span>.</>}
+        title={<>Your people are not a <span className="font-serif font-normal italic text-brand-ink">growth metric</span>.</>}
         description="Contact Book is built around explicit ownership. Nothing is shared by default, private notes stay private, and plan limits are enforced by the server rather than the browser."
         actions={<><Button asChild size="lg"><Link href="/privacy">Read the privacy policy <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/contact">Report a concern</Link></Button></>}
         aside={
           <div className="rounded-xl border border-line bg-surface p-5 shadow-md">
-            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand"><ShieldCheck size={14} /> Implemented today</div>
+            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-ink"><ShieldCheck size={14} /> Implemented today</div>
             <ul className="mt-4 space-y-2.5 text-[12px] text-ink-soft">
-              {["Member-scoped server queries", "Private and shared notes", "Revocable contact and group shares", "Audited admin access", "Content-validated image uploads", "CSV and vCard export"].map((item) => <li key={item} className="flex items-center gap-2"><Check size={13} className="text-brand" /> {item}</li>)}
+              {["Member-scoped server queries", "Private and shared notes", "Revocable contact and group shares", "Audited admin access", "Content-validated image uploads", "CSV and vCard export"].map((item) => <li key={item} className="flex items-center gap-2"><Check size={13} className="text-brand-ink" /> {item}</li>)}
             </ul>
           </div>
         }
@@ -41,7 +41,7 @@ export default function SecurityPage() {
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {controls.map(({ icon: Icon, title, text }) => (
             <article key={title} className="rounded-xl border border-line bg-surface p-4 shadow-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={15} /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><Icon size={15} /></span>
               <h2 className="mt-3.5 text-[13px] font-semibold text-ink">{title}</h2>
               <p className="mt-1.5 text-[11.5px] leading-5 text-ink-muted">{text}</p>
             </article>

@@ -183,7 +183,7 @@ export function MemberShell({
                       )}
                     >
                       {isActive && (!collapsed || mobile) ? <span className="absolute -left-3 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-brand" /> : null}
-                      <item.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-brand" : "text-faint group-hover:text-ink-muted")} />
+                      <item.icon className={cn("h-4 w-4 shrink-0", isActive ? "text-brand-ink" : "text-faint group-hover:text-ink-muted")} />
                       {(!collapsed || mobile) ? item.label : null}
                     </Link>
                   );
@@ -203,13 +203,13 @@ export function MemberShell({
           <div className="rounded-xl border border-line bg-canvas/70 p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold capitalize text-ink">{plan} plan</p>
-              <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-brand">Active</span>
+              <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-brand-ink">Active</span>
             </div>
             <div className="mt-2.5 space-y-2">
               <UsageRow label="Contacts" used={usage.contacts} limit={100} />
               <UsageRow label="Groups" used={usage.groups} limit={5} />
             </div>
-            <Link href="/plans" className="mt-3 flex items-center justify-between text-[10.5px] font-medium text-brand hover:underline">
+            <Link href="/plans" className="mt-3 flex items-center justify-between text-[10.5px] font-medium text-brand-ink hover:underline">
               Compare plans <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
@@ -267,7 +267,7 @@ export function MemberShell({
           {MOBILE.map((item) => {
             const isActive = active(path, item.href);
             return (
-              <Link key={item.href} href={item.href} className={cn("flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[9.5px] font-medium", isActive ? "text-brand" : "text-ink-muted")}>
+              <Link key={item.href} href={item.href} className={cn("flex h-14 flex-1 flex-col items-center justify-center gap-1 text-[9.5px] font-medium", isActive ? "text-brand-ink" : "text-ink-muted")}>
                 <item.icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.1 : 1.8} />
                 {item.label}
               </Link>

@@ -61,7 +61,7 @@ export const companyInputSchema = z.object({
 export const groupInputSchema = z.object({
   name: z.string().trim().min(1).max(100),
   description: optionalText(500),
-  color: z.enum(["blue", "violet", "emerald", "amber", "rose", "slate"]).default("blue"),
+  color: z.enum(["gold", "blue", "violet", "amber", "rose", "slate"]).default("gold"),
   icon: z.enum(["users", "briefcase", "heart", "star", "home", "sparkles"]).default("users"),
   contactIds: z.array(z.string().uuid()).max(500).optional().default([]),
 });

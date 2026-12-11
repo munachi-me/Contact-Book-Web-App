@@ -132,7 +132,7 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
           </div>
 
           <label htmlFor="import-file" className="flex h-[176px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface-2/40 px-5 py-6 text-center transition hover:border-brand/40 hover:bg-brand-soft/40">
-            <span className="mb-2.5 flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-brand shadow-xs"><Upload size={17} /></span>
+            <span className="mb-2.5 flex size-10 items-center justify-center rounded-lg border border-line bg-surface text-brand-ink shadow-xs"><Upload size={17} /></span>
             <strong className="text-[12.5px] font-medium text-ink">Choose a CSV or vCard file</strong>
             <span className="mt-0.5 text-[10.5px] text-ink-muted">Maximum 5 MB · .csv, .vcf, .vcard</span>
             <input id="import-file" type="file" className="sr-only" accept=".csv,.vcf,.vcard,text/csv,text/vcard" onChange={(event) => upload(event.target.files?.[0])} />
@@ -140,7 +140,7 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
 
           {fileName ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line px-3 py-2">
-              <span className="flex min-w-0 items-center gap-2 text-[11.5px] font-medium text-ink"><FileInput size={14} className="shrink-0 text-brand" /><span className="truncate">{fileName}</span><Badge variant="outline">{contactRows.length} rows</Badge></span>
+              <span className="flex min-w-0 items-center gap-2 text-[11.5px] font-medium text-ink"><FileInput size={14} className="shrink-0 text-brand-ink" /><span className="truncate">{fileName}</span><Badge variant="outline">{contactRows.length} rows</Badge></span>
               <Button variant="ghost" size="xs" onClick={() => { setFileName(""); setFormat(null); setVcardRows([]); setSourceRows([]); setPreview(null); setSummary(null); }}>Remove</Button>
             </div>
           ) : null}
@@ -212,7 +212,7 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
 
               {preview ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-                  <label className="flex items-center gap-2 text-[11px] text-ink-muted"><input type="checkbox" checked={allowDuplicates} onChange={(event) => setAllowDuplicates(event.target.checked)} className="size-3.5 accent-[var(--brand)]" />Allow possible duplicates</label>
+                  <label className="flex items-center gap-2 text-[11px] text-ink-muted"><input type="checkbox" checked={allowDuplicates} onChange={(event) => setAllowDuplicates(event.target.checked)} className="size-3.5 accent-[var(--brand-ink)]" />Allow possible duplicates</label>
                   <Button type="button" size="sm" onClick={confirmImport} disabled={busy || preview.validCount === 0 || importLimitReached || contactLimitReached}>{busy ? "Importing…" : `Import ${preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)} contacts`}</Button>
                 </div>
               ) : null}

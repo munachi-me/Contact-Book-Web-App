@@ -24,9 +24,16 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-strong: var(--brand-strong);
+  --color-brand-ink: var(--brand-ink);
   --color-brand-soft: var(--brand-soft);
   --color-brand-contrast: var(--brand-contrast);
   --color-accent: var(--accent);
+  --color-inverse-canvas: var(--inverse-canvas);
+  --color-inverse-surface: var(--inverse-surface);
+  --color-inverse-line: var(--inverse-line);
+  --color-inverse-ink: var(--inverse-ink);
+  --color-inverse-muted: var(--inverse-muted);
+  --color-focus: var(--focus);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -49,33 +56,40 @@
 
 :root {
   color-scheme: light;
-  --canvas: #f6f6f2;
+  --canvas: #faf7f0;
   --surface: #ffffff;
-  --surface-2: #efefe9;
-  --surface-3: #e7e7df;
-  --ink: #141814;
-  --ink-soft: #3f463f;
-  --ink-muted: #676d66;
-  --faint: #969c93;
-  --line: #e3e3da;
-  --line-strong: #d2d2c7;
-  --brand: #0e7a5f;
-  --brand-hover: #0a6550;
-  --brand-strong: #0a4f3f;
-  --brand-soft: #e4f3ed;
-  --brand-contrast: #ffffff;
-  --accent: #d9ef7c;
-  --success: #067647;
-  --success-soft: #e8f6ef;
-  --warning: #b45309;
-  --warning-soft: #fdf3e5;
+  --surface-2: #f4efe4;
+  --surface-3: #ebe4d5;
+  --ink: #1d1913;
+  --ink-soft: #423b30;
+  --ink-muted: #6d6456;
+  --faint: #9a8f7d;
+  --line: #e8e0d1;
+  --line-strong: #d7cbb6;
+  --brand: #e0a800;
+  --brand-hover: #c89200;
+  --brand-strong: #5c4000;
+  --brand-ink: #6f4e00;
+  --brand-soft: #fbf1cf;
+  --brand-contrast: #1f1a0b;
+  --accent: #b7791f;
+  --focus: #6f4e00;
+  --inverse-canvas: #17130d;
+  --inverse-surface: #211b13;
+  --inverse-line: #372e20;
+  --inverse-ink: #f7f1e4;
+  --inverse-muted: #b8ac98;
+  --success: #157a4b;
+  --success-soft: #e8f5ed;
+  --warning: #8a5a00;
+  --warning-soft: #fbf0d2;
   --danger: #b42318;
   --danger-soft: #fdeceb;
-  --ring: rgba(14, 122, 95, 0.32);
-  --shadow-xs: 0 1px 2px rgba(20, 24, 20, 0.05);
-  --shadow-sm: 0 1px 2px rgba(20, 24, 20, 0.05), 0 1px 3px rgba(20, 24, 20, 0.04);
-  --shadow-md: 0 4px 16px -4px rgba(20, 24, 20, 0.1), 0 1px 2px rgba(20, 24, 20, 0.04);
-  --shadow-lg: 0 18px 48px -16px rgba(20, 24, 20, 0.22), 0 2px 6px rgba(20, 24, 20, 0.05);
+  --ring: rgba(224, 168, 0, 0.35);
+  --shadow-xs: 0 1px 2px rgba(29, 25, 19, 0.05);
+  --shadow-sm: 0 1px 2px rgba(29, 25, 19, 0.05), 0 1px 3px rgba(29, 25, 19, 0.04);
+  --shadow-md: 0 4px 16px -4px rgba(29, 25, 19, 0.1), 0 1px 2px rgba(29, 25, 19, 0.04);
+  --shadow-lg: 0 18px 48px -16px rgba(29, 25, 19, 0.22), 0 2px 6px rgba(29, 25, 19, 0.05);
   --header-bg: color-mix(in srgb, var(--canvas) 82%, transparent);
   /* Compatibility aliases used by older surfaces. */
   --page: var(--canvas);
@@ -93,29 +107,31 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #090b0a;
-  --surface: #0f1311;
-  --surface-2: #181e1b;
-  --surface-3: #1e2622;
-  --ink: #edf2ee;
-  --ink-soft: #c3cdc6;
-  --ink-muted: #98a49c;
-  --faint: #6c7871;
-  --line: #232b27;
-  --line-strong: #303b35;
-  --brand: #3ad4a7;
-  --brand-hover: #5be3bb;
-  --brand-strong: #86efcd;
-  --brand-soft: #0e2a23;
-  --brand-contrast: #04140f;
-  --accent: #d9ef7c;
-  --success: #47cd89;
-  --success-soft: #10241d;
-  --warning: #fdb022;
-  --warning-soft: #241b0f;
+  --canvas: #12100c;
+  --surface: #191611;
+  --surface-2: #221e17;
+  --surface-3: #2b261d;
+  --ink: #f4efe5;
+  --ink-soft: #d0c7b8;
+  --ink-muted: #a69b89;
+  --faint: #7d7364;
+  --line: #2e2820;
+  --line-strong: #3d3529;
+  --brand: #f2c94c;
+  --brand-hover: #ffd666;
+  --brand-strong: #ffe29a;
+  --brand-ink: #f6d77a;
+  --brand-soft: #2b2312;
+  --brand-contrast: #1a1509;
+  --accent: #d9a514;
+  --focus: #f6d77a;
+  --success: #4ad295;
+  --success-soft: #10241b;
+  --warning: #f5a524;
+  --warning-soft: #2e1f0c;
   --danger: #f97066;
   --danger-soft: #2a1419;
-  --ring: rgba(58, 212, 167, 0.4);
+  --ring: rgba(242, 201, 76, 0.4);
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 6px 20px -6px rgba(0, 0, 0, 0.65), 0 1px 2px rgba(0, 0, 0, 0.4);
@@ -155,7 +171,7 @@
   a { color: inherit; text-decoration: none; }
   button:not(:disabled) { cursor: pointer; }
   button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
   ::selection { background: var(--brand); color: var(--brand-contrast); }
@@ -171,7 +187,7 @@
 .type-sm { font-size: 0.8125rem; line-height: 1.55; }
 .type-xs { font-size: 0.75rem; line-height: 1.5; }
 .type-micro { font-size: 0.6875rem; line-height: 1.45; letter-spacing: 0.01em; }
-.eyebrow { font-size: 0.65625rem; font-weight: 600; letter-spacing: 0.145em; text-transform: uppercase; color: var(--brand); }
+.eyebrow { font-size: 0.65625rem; font-weight: 600; letter-spacing: 0.145em; text-transform: uppercase; color: var(--brand-ink); }
 .tabular { font-variant-numeric: tabular-nums; }
 
 /* Legacy shell classes retained for member/admin fallbacks. */
@@ -228,5 +244,5 @@
 .animate-scale-in { animation: cb-panel-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
 [data-radix-popper-content-wrapper] .animate-panel { animation-duration: 120ms; }
 
-/* Admin identity uses the same pine system, with a darker operational surface. */
-.admin-rail { background: #0a100d; border-right: 1px solid #1c2722; color: #edf2ee; }
+/* Admin identity uses the same warm system, with a darker operational surface. */
+.admin-rail { background: var(--inverse-canvas); border-right: 1px solid var(--inverse-line); color: var(--inverse-ink); }

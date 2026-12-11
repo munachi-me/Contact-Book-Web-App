@@ -106,7 +106,7 @@ export function PlanCard({
         <ul className="space-y-1.5">
           {plan.includedFeatures.map((feature) => (
             <li key={feature} className="flex items-start gap-1.5 text-[11.5px] leading-4 text-ink-soft">
-              <Check size={12} className="mt-0.5 shrink-0 text-success" />
+              <Check size={12} className="mt-0.5 shrink-0 text-brand-ink" />
               {feature}
             </li>
           ))}
@@ -181,7 +181,7 @@ export function PlanComparisonTable({ currentPlan }: { currentPlan?: Subscriptio
                   const enabled = plan.featurePermissions[feature];
                   return (
                     <td key={plan.id} className="px-4 py-2.5">
-                      {enabled ? <Check size={14} className="text-success" aria-label="Included" /> : <Minus size={14} className="text-ink-muted/60" aria-label="Not included" />}
+                      {enabled ? <Check size={14} className="text-brand-ink" aria-label="Included" /> : <Minus size={14} className="text-ink-muted/60" aria-label="Not included" />}
                     </td>
                   );
                 })}

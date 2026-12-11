@@ -7,9 +7,9 @@ type Tone = "brand" | "mono" | "inverse";
  * favicon size and avoids literal address-book imagery.
  */
 export function LogoMark({ size = 28, className, tone = "brand", title }: { size?: number; className?: string; tone?: Tone; title?: string }) {
-  const tile = tone === "brand" ? "var(--brand)" : tone === "inverse" ? "#ffffff" : "currentColor";
-  const arc = tone === "brand" ? "#ffffff" : tone === "inverse" ? "var(--brand)" : "var(--surface)";
-  const node = tone === "mono" ? "var(--surface)" : "var(--accent)";
+  const tile = tone === "brand" ? "var(--brand)" : tone === "inverse" ? "var(--inverse-ink)" : "currentColor";
+  const arc = tone === "brand" ? "var(--brand-contrast)" : tone === "inverse" ? "var(--inverse-canvas)" : "var(--surface)";
+  const node = tone === "inverse" ? "var(--brand)" : "var(--accent)";
   return (
     <svg
       width={size}
@@ -50,7 +50,7 @@ export function Logo({
             Contact Book
           </span>
           {showVersion ? (
-            <span className={cn("rounded-[4px] px-1 py-px font-mono text-[8.5px] font-medium tracking-[0.02em]", tone === "inverse" ? "bg-white/12 text-white/75" : "bg-brand-soft text-brand")}>
+            <span className={cn("rounded-[4px] px-1 py-px font-mono text-[8.5px] font-medium tracking-[0.02em]", tone === "inverse" ? "bg-white/12 text-white/75" : "bg-brand-soft text-brand-ink")}>
               2.0
             </span>
           ) : null}

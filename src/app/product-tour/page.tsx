@@ -33,7 +33,7 @@ export default function ProductTourPage() {
     <MarketingPage>
       <PageHero
         eyebrow="Product tour"
-        title={<>See the whole workspace, <span className="font-serif font-normal italic text-brand">calmly</span>.</>}
+        title={<>See the whole workspace, <span className="font-serif font-normal italic text-brand-ink">calmly</span>.</>}
         description="These previews use a small, clearly labelled set of example records to show the real interface. Nothing on this page reads from a member workspace or writes to the database."
         actions={<><Button asChild size="lg"><Link href="/register">Start your own <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/features">Read the features</Link></Button></>}
         aside={<AppPreview />}
@@ -78,7 +78,7 @@ export default function ProductTourPage() {
           <div>
             <p className="font-mono text-[10px] text-faint">03 / Contact profile</p>
             <SectionHeading eyebrow="A person, in context" title="Details with room to breathe." description="Photo, phones, emails, company, job title, addresses, birthday, groups and notes. The important actions stay close to the name." />
-            <div className="mt-4 flex items-center gap-2 text-[11px] text-ink-muted"><LockKeyhole size={13} className="text-brand" /> Private notes stay private.</div>
+            <div className="mt-4 flex items-center gap-2 text-[11px] text-ink-muted"><LockKeyhole size={13} className="text-brand-ink" /> Private notes stay private.</div>
           </div>
           <div className="min-w-0"><ContactPreview /></div>
         </div>

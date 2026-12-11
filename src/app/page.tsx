@@ -80,14 +80,14 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:py-24">
             <div className="max-w-xl">
               <Link href="/pricing" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-soft shadow-xs transition hover:border-line-strong">
-                <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-brand">FREE</span>
+                <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-brand-ink">FREE</span>
                 Contact Book 2.0 is here
                 <ArrowRight size={11} className="text-ink-muted" />
               </Link>
               <h1 className="type-display mt-5 text-balance text-ink">
                 Your people,
                 <br />
-                <span className="font-serif font-normal italic text-brand">thoughtfully</span> organized.
+                <span className="font-serif font-normal italic text-brand-ink">thoughtfully</span> organized.
               </h1>
               <p className="mt-5 max-w-lg text-[15px] leading-7 text-ink-muted">
                 Contact Book is a private home for the people in your life. Keep the details that matter, remember the moments,
@@ -103,14 +103,14 @@ export default function HomePage() {
               </div>
               <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px] text-ink-muted">
                 {["Free forever plan", "Email & password only", "No card required"].map((item) => (
-                  <li key={item} className="flex items-center gap-1.5"><Check size={12} className="text-success" /> {item}</li>
+                  <li key={item} className="flex items-center gap-1.5"><Check size={12} className="text-brand-ink" /> {item}</li>
                 ))}
               </ul>
             </div>
             <div className="relative mx-auto w-full max-w-[560px]">
               <AppPreview />
               <div className="absolute -bottom-5 -left-3 hidden items-center gap-2.5 rounded-lg border border-line bg-surface p-2.5 shadow-md sm:flex">
-                <span className="flex size-7 items-center justify-center rounded-md bg-success-soft text-success"><ShieldCheck size={14} /></span>
+                <span className="flex size-7 items-center justify-center rounded-md bg-brand-soft text-brand-ink"><ShieldCheck size={14} /></span>
                 <div>
                   <p className="text-[10.5px] font-semibold text-ink">Private by default</p>
                   <p className="text-[9.5px] text-ink-muted">Ownership checked on every request</p>
@@ -175,7 +175,7 @@ export default function HomePage() {
             <div className="mt-9 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
               {features.map(({ icon: Icon, title, text }) => (
                 <article key={title} className="group bg-surface p-5 transition-colors hover:bg-surface-2/50">
-                  <span className="flex size-8 items-center justify-center rounded-md border border-line bg-surface-2 text-brand"><Icon size={15} strokeWidth={1.9} /></span>
+                  <span className="flex size-8 items-center justify-center rounded-md border border-line bg-surface-2 text-brand-ink"><Icon size={15} strokeWidth={1.9} /></span>
                   <h3 className="mt-3 text-[13px] font-semibold text-ink">{title}</h3>
                   <p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{text}</p>
                 </article>
@@ -196,7 +196,7 @@ export default function HomePage() {
               </p>
               <ul className="mt-5 grid gap-2 sm:grid-cols-2">
                 {["Multiple phones and emails", "Company and job title", "Websites and social links", "Birthday and addresses", "Groups and labels", "Private and shared notes"].map((item) => (
-                  <li key={item} className="flex items-center gap-1.5 text-[11.5px] text-ink-soft"><Check size={12} className="text-success" /> {item}</li>
+                  <li key={item} className="flex items-center gap-1.5 text-[11.5px] text-ink-soft"><Check size={12} className="text-brand-ink" /> {item}</li>
                 ))}
               </ul>
             </div>
@@ -266,11 +266,11 @@ export default function HomePage() {
 
         <section id="security" className="scroll-mt-20 border-b border-line">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <div className="relative overflow-hidden rounded-2xl border border-[#1b2a23] bg-[#0b1310] p-6 text-white sm:p-10">
+            <div className="relative overflow-hidden rounded-2xl border border-inverse-line bg-inverse-canvas p-6 text-white sm:p-10">
               <div className="pointer-events-none absolute inset-0 opacity-[0.16] surface-grid" />
               <div className="relative grid gap-10 lg:grid-cols-[1fr_1fr]">
                 <div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#23302a] bg-[#111915] px-2.5 py-1 text-[10.5px] font-medium text-white/70">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-inverse-line bg-inverse-surface px-2.5 py-1 text-[10.5px] font-medium text-white/70">
                     <LockKeyhole size={12} /> Privacy &amp; security
                   </span>
                   <h2 className="mt-4 text-[28px] font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[34px]">
@@ -281,18 +281,18 @@ export default function HomePage() {
                     application does not depend on an email delivery service or a tracking network.
                   </p>
                   <div className="mt-6 flex flex-wrap gap-2">
-                    <Link href="/register" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-[12.5px] font-medium text-[#0b1310] transition hover:bg-white/90">
+                    <Link href="/register" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-brand px-3.5 text-[12.5px] font-medium text-brand-contrast transition hover:bg-brand-hover">
                       Create your free account <ArrowRight size={14} />
                     </Link>
-                    <Link href="/pricing" className="inline-flex h-9 items-center rounded-md border border-[#2a3a32] px-3.5 text-[12.5px] font-medium text-white/80 transition hover:bg-[#16201b]">
+                    <Link href="/pricing" className="inline-flex h-9 items-center rounded-md border border-inverse-line px-3.5 text-[12.5px] font-medium text-white/80 transition hover:bg-white/[0.06]">
                       Read about plans
                     </Link>
                   </div>
                 </div>
                 <ul className="space-y-3">
                   {securityPoints.map((point) => (
-                    <li key={point} className="flex gap-2.5 rounded-lg border border-[#23302a] bg-[#111915] px-3.5 py-3 text-[11.5px] leading-5 text-white/70">
-                      <Check size={13} className="mt-0.5 shrink-0 text-[#d9ef7c]" /> {point}
+                    <li key={point} className="flex gap-2.5 rounded-lg border border-inverse-line bg-inverse-surface px-3.5 py-3 text-[11.5px] leading-5 text-white/70">
+                      <Check size={13} className="mt-0.5 shrink-0 text-brand" /> {point}
                     </li>
                   ))}
                 </ul>
@@ -320,7 +320,7 @@ export default function HomePage() {
 
         <section className="border-b border-line">
           <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 lg:py-20">
-            <span className="mx-auto flex size-11 items-center justify-center rounded-xl border border-line bg-surface shadow-xs"><BriefcaseBusiness size={20} className="text-brand" /></span>
+            <span className="mx-auto flex size-11 items-center justify-center rounded-xl border border-line bg-surface shadow-xs"><BriefcaseBusiness size={20} className="text-brand-ink" /></span>
             <h2 className="type-h1 mx-auto mt-5 max-w-xl text-balance text-ink">Give your people a better home.</h2>
             <p className="mx-auto mt-3 max-w-lg text-[13.5px] leading-6 text-ink-muted">
               Set up a private workspace in under a minute. No verification email, no payment details, no catch.

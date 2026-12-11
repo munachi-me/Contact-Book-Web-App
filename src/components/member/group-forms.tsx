@@ -12,15 +12,15 @@ import { Field } from "@/components/ui/label";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
 
-const colors = ["blue", "violet", "emerald", "amber", "rose", "slate"] as const;
+const colors = ["gold", "blue", "violet", "amber", "rose", "slate"] as const;
 const icons = ["users", "briefcase", "heart", "star", "home", "sparkles"] as const;
 type Group = { id: string; name: string; description: string | null; color: string; icon: string };
 type ContactOption = { id: string; firstName: string; lastName: string | null; displayName: string | null };
 
 const swatches: Record<string, string> = {
-  blue: "bg-brand",
+  blue: "bg-blue-500",
   violet: "bg-violet-500",
-  emerald: "bg-emerald-500",
+  gold: "bg-brand",
   amber: "bg-amber-500",
   rose: "bg-rose-500",
   slate: "bg-slate-500",
@@ -30,7 +30,7 @@ export function GroupCreateForm() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [color, setColor] = useState<(typeof colors)[number]>("blue");
+  const [color, setColor] = useState<(typeof colors)[number]>("gold");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -80,7 +80,7 @@ export function GroupEditor({ group, contacts, selectedIds, adminMode = false, c
   const router = useRouter();
   const [name, setName] = useState(group.name);
   const [description, setDescription] = useState(group.description ?? "");
-  const [color, setColor] = useState<(typeof colors)[number]>(colors.includes(group.color as (typeof colors)[number]) ? (group.color as (typeof colors)[number]) : "blue");
+  const [color, setColor] = useState<(typeof colors)[number]>(colors.includes(group.color as (typeof colors)[number]) ? (group.color as (typeof colors)[number]) : "gold");
   const [icon, setIcon] = useState<(typeof icons)[number]>(icons.includes(group.icon as (typeof icons)[number]) ? (group.icon as (typeof icons)[number]) : "users");
   const [selected, setSelected] = useState(selectedIds);
   const [busy, setBusy] = useState(false);
@@ -152,7 +152,7 @@ export function GroupEditor({ group, contacts, selectedIds, adminMode = false, c
                 const name = contact.displayName || [contact.firstName, contact.lastName].filter(Boolean).join(" ");
                 return (
                   <label key={contact.id} className={cn("flex cursor-pointer items-center gap-2.5 rounded-md border px-2.5 py-2 transition", active ? "border-brand/30 bg-brand-soft/60" : "border-line hover:bg-surface-2/60")}>
-                    <input type="checkbox" checked={active} onChange={(event) => setSelected((current) => event.target.checked ? [...current, contact.id] : current.filter((id) => id !== contact.id))} className="size-3.5 accent-[var(--brand)]" />
+                    <input type="checkbox" checked={active} onChange={(event) => setSelected((current) => event.target.checked ? [...current, contact.id] : current.filter((id) => id !== contact.id))} className="size-3.5 accent-[var(--brand-ink)]" />
                     <Avatar name={name} size="xs" />
                     <span className="truncate text-[11.5px] font-medium text-ink">{name}</span>
                   </label>
