@@ -1,90 +1,301 @@
 import Link from "next/link";
-import { ArrowRight, Cake, Check, ContactRound, Search, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
+import {
+  ArrowRight,
+  Cake,
+  Check,
+  ContactRound,
+  FileInput,
+  LockKeyhole,
+  Search,
+  Share2,
+  ShieldCheck,
+  Sparkles,
+  UsersRound,
+  BriefcaseBusiness,
+} from "lucide-react";
+import { AppPreview, ContactPreview, DirectoryPreview, SharingPreview } from "@/components/marketing/app-preview";
+import { SiteFooter } from "@/components/marketing/site-footer";
+import { SiteHeader } from "@/components/marketing/site-header";
+import { PricingCards } from "@/components/subscriptions/pricing";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-const previewContacts = [
-  { name: "Amara Okafor", company: "Northstar Studio", initials: "AO", color: "bg-[#e4edff] text-[#3968ca]", detail: "Design · birthday in 4 days" },
-  { name: "Daniel Mensah", company: "Fieldwork Labs", initials: "DM", color: "bg-[#e5f5ef] text-[#248260]", detail: "Product · shared with you" },
-  { name: "Nia Williams", company: "Independent", initials: "NW", color: "bg-[#fff0dc] text-[#ac6b1c]", detail: "Consultant · favorite" },
+const features = [
+  {
+    icon: ContactRound,
+    title: "A directory that stays readable",
+    text: "Search, filter, favorite, and switch between a compact list and a visual grid. Every detail has a clear place.",
+  },
+  {
+    icon: UsersRound,
+    title: "Groups and companies",
+    text: "Bring people together in groups and keep company context attached to the contacts who work there.",
+  },
+  {
+    icon: Cake,
+    title: "Birthdays you remember",
+    text: "Timezone-aware reminders surface the moments that matter, without a separate calendar.",
+  },
+  {
+    icon: Share2,
+    title: "Sharing with intention",
+    text: "Invite registered members to a contact or group with viewer or editor access. Revoke it whenever you choose.",
+  },
+  {
+    icon: FileInput,
+    title: "Your data moves with you",
+    text: "Import CSV and vCard files with a review step, and export the current view at any time. No lock-in.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Private by default",
+    text: "Private notes stay private. Server-side ownership checks and plan quotas protect every request.",
+  },
+];
+
+const metrics = [
+  { value: "Free", label: "plan available today" },
+  { value: "100", label: "contacts to start" },
+  { value: "2 MB", label: "safe image limit" },
+  { value: "0", label: "verification emails" },
+];
+
+const securityPoints = [
+  "Private and shared notes are separated at the data layer.",
+  "Image uploads are validated by content, re-encoded, and stored under random keys.",
+  "Every contact, group, company, and share is scoped to its owner on the server.",
+  "Plan limits are enforced in database transactions, not in the browser.",
 ];
 
 export default function HomePage() {
   return (
-    <main className="min-h-screen overflow-hidden bg-[var(--page)] text-[var(--text)]">
-      <div className="mx-auto max-w-[1240px] px-5 sm:px-8">
-        <header className="flex h-[82px] items-center justify-between border-b border-[var(--border)]">
-          <Link href="/" className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-[14px] bg-[var(--accent)] text-white shadow-lg shadow-blue-500/15"><ContactRound size={21} /></span>
-            <span className="leading-tight"><strong className="block text-sm font-bold tracking-tight">Contact Book</strong><small className="block pt-0.5 text-[10px] font-medium text-[var(--muted)]">Keep everyone close</small></span>
-          </Link>
-          <nav className="flex items-center gap-2 sm:gap-3">
-            <Link href="/login" className="rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[var(--muted)] transition hover:bg-[var(--surface-muted)] hover:text-[var(--text)]">Sign in</Link>
-            <Button asChild size="sm"><Link href="/register">Create account <ArrowRight size={15} /></Link></Button>
-          </nav>
-        </header>
+    <div className="min-h-screen bg-canvas text-ink">
+      <SiteHeader />
 
-        <section className="grid min-h-[680px] items-center gap-14 py-16 lg:grid-cols-[0.94fr_1.06fr] lg:py-20">
-          <div className="max-w-[540px]">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-semibold text-[var(--muted)] shadow-sm"><Sparkles size={14} className="text-[var(--accent)]" /> A calmer way to stay connected</div>
-            <h1 className="max-w-[520px] text-[42px] font-bold leading-[1.08] tracking-[-0.045em] sm:text-[56px]">People first.<br /><span className="text-[var(--accent)]">Details remembered.</span></h1>
-            <p className="mt-6 max-w-[470px] text-[16px] leading-7 text-[var(--muted)]">A thoughtful home for the people in your life. Organize your contacts, keep important context close, and share the right details with your team.</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button asChild size="lg"><Link href="/register">Get started free <ArrowRight size={17} /></Link></Button>
-              <Button asChild size="lg" variant="secondary"><Link href="/login">Sign in</Link></Button>
+      <main>
+        <section className="relative overflow-hidden border-b border-line">
+          <div className="pointer-events-none absolute inset-0 -z-10 surface-grid mask-fade-b opacity-40" />
+          <div className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[420px] w-[820px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--brand)_10%,transparent),transparent_68%)] blur-2xl" />
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:py-24">
+            <div className="max-w-xl">
+              <Link href="/pricing" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-soft shadow-xs transition hover:border-line-strong">
+                <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-brand">NEW</span>
+                Contact Book 2.0 is here
+                <ArrowRight size={11} className="text-ink-muted" />
+              </Link>
+              <h1 className="type-display mt-5 text-balance text-ink">
+                Every connection,
+                <br />
+                <span className="text-brand">organized.</span>
+              </h1>
+              <p className="mt-5 max-w-lg text-[15px] leading-7 text-ink-muted">
+                Contact Book is a private home for the people in your life. Keep the details that matter, remember the moments,
+                and share only what you choose — in a workspace that feels calm from day one.
+              </p>
+              <div className="mt-7 flex flex-wrap items-center gap-2.5">
+                <Button asChild size="lg">
+                  <Link href="/register">Start free <ArrowRight size={15} /></Link>
+                </Button>
+                <Button asChild variant="secondary" size="lg">
+                  <Link href="/login">Sign in</Link>
+                </Button>
+              </div>
+              <ul className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11.5px] text-ink-muted">
+                {["Free forever plan", "Email & password only", "No card required"].map((item) => (
+                  <li key={item} className="flex items-center gap-1.5"><Check size={12} className="text-success" /> {item}</li>
+                ))}
+              </ul>
             </div>
-            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-[var(--muted)]">
-              <span className="flex items-center gap-2"><Check size={15} className="text-[var(--success)]" /> Private by default</span>
-              <span className="flex items-center gap-2"><Check size={15} className="text-[var(--success)]" /> Email & password only</span>
-              <span className="flex items-center gap-2"><Check size={15} className="text-[var(--success)]" /> No email delivery needed</span>
+            <div className="relative mx-auto w-full max-w-[560px]">
+              <AppPreview />
+              <div className="absolute -bottom-5 -left-3 hidden items-center gap-2.5 rounded-lg border border-line bg-surface p-2.5 shadow-md sm:flex">
+                <span className="flex size-7 items-center justify-center rounded-md bg-success-soft text-success"><ShieldCheck size={14} /></span>
+                <div>
+                  <p className="text-[10.5px] font-semibold text-ink">Private by default</p>
+                  <p className="text-[9.5px] text-ink-muted">Ownership checked on every request</p>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-[590px]">
-            <div className="absolute -inset-10 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--accent)_9%,transparent),transparent_70%)] blur-2xl" />
-            <div className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_28px_90px_rgba(43,70,130,0.14)]">
-              <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-                <div className="flex items-center gap-3"><span className="flex size-8 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><ContactRound size={17} /></span><span className="text-sm font-bold">Your contacts</span></div>
-                <span className="rounded-lg border border-[var(--border)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--muted)]">Preview</span>
-              </div>
-              <div className="flex items-center justify-between gap-3 px-5 py-4">
-                <div><h2 className="text-xl font-bold tracking-tight">Good morning, Alex</h2><p className="mt-1 text-xs text-[var(--muted)]">A little more organized, one connection at a time.</p></div>
-                <span className="hidden size-10 items-center justify-center rounded-full bg-[var(--accent-soft)] text-xs font-bold text-[var(--accent)] sm:flex">AL</span>
-              </div>
-              <div className="grid grid-cols-3 gap-2 px-5 pb-4">
-                {[{ label: "People", value: "Contacts", icon: ContactRound }, { label: "Together", value: "Shared", icon: UsersRound }, { label: "Remember", value: "Birthdays", icon: Cake }].map(({ label, value, icon: Icon }) => <div key={label} className="rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-3"><Icon size={16} className="text-[var(--accent)]" /><p className="mt-3 text-[10px] text-[var(--muted)]">{label}</p><p className="text-xs font-semibold">{value}</p></div>)}
-              </div>
-              <div className="flex items-center justify-between border-t border-[var(--border)] px-5 py-3.5">
-                <h3 className="text-xs font-semibold">Recently added</h3>
-                <span className="flex items-center gap-1.5 text-[10px] text-[var(--muted)]"><Search size={12} /> Search everything</span>
-              </div>
-              <div className="px-3 pb-3">
-                {previewContacts.map((contact) => <div key={contact.name} className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-[var(--surface-muted)]">
-                  <span className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${contact.color}`}>{contact.initials}</span>
-                  <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold">{contact.name}</p><p className="truncate text-[10px] text-[var(--muted)]">{contact.company}</p></div>
-                  <span className="hidden text-[10px] text-[var(--muted)] sm:inline">{contact.detail}</span>
-                </div>)}
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-[var(--border)] bg-[var(--surface-subtle)] px-5 py-3.5">
-                <span className="flex items-center gap-2 text-[10px] font-medium text-[var(--muted)]"><ShieldCheck size={14} className="text-[var(--success)]" /> Your private notes stay private</span>
-                <span className="text-[10px] font-semibold text-[var(--accent)]">Designed around trust</span>
-              </div>
-            </div>
-            <div className="absolute -bottom-5 -left-3 hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-[var(--shadow)] sm:flex sm:items-center sm:gap-3">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-[#fff1dd] text-[#ad711f]"><Cake size={17} /></span>
-              <span><strong className="block text-[11px]">Birthday coming up</strong><small className="mt-1 block text-[10px] text-[var(--muted)]">A thoughtful reminder, on your terms</small></span>
+          <div className="border-t border-line bg-surface/60">
+            <div className="mx-auto grid max-w-6xl grid-cols-2 divide-line px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
+              {metrics.map((metric) => (
+                <div key={metric.label} className="py-5 sm:px-6 sm:first:pl-0 sm:last:pr-0">
+                  <p className="text-[22px] font-semibold tracking-[-0.03em] text-ink">{metric.value}</p>
+                  <p className="mt-0.5 text-[11px] text-ink-muted">{metric.label}</p>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="grid gap-6 border-t border-[var(--border)] py-10 sm:grid-cols-3">
-          {[
-            { icon: ContactRound, title: "A real home for details", text: "Numbers, addresses, companies, notes, and the small things you want to remember." },
-            { icon: UsersRound, title: "Share with intention", text: "Invite registered members and choose whether they can view or edit a contact or group." },
-            { icon: ShieldCheck, title: "Privacy that is explicit", text: "Your private notes stay yours. Shared access is clear, scoped, and revocable." },
-          ].map(({ icon: Icon, title, text }) => <article key={title} className="flex gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Icon size={19} /></span><div><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1.5 text-xs leading-5 text-[var(--muted)]">{text}</p></div></article>)}
+        <section id="product" className="scroll-mt-20 border-b border-line">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:py-24">
+            <div className="max-w-lg">
+              <p className="eyebrow">The workspace</p>
+              <h2 className="type-h1 mt-2 text-ink">Less hunting. More knowing.</h2>
+              <p className="mt-3 text-[14px] leading-6 text-ink-muted">
+                The important parts of a relationship rarely live in one field. Contact Book keeps numbers, emails, companies,
+                addresses, birthdays, and notes together — without turning your address book into a spreadsheet.
+              </p>
+              <div className="mt-7 space-y-4">
+                {[
+                  { icon: Search, title: "Find anyone in a keystroke", text: "Search names, phones, and emails across your directory." },
+                  { icon: Sparkles, title: "Know what needs attention", text: "Favorites, recent updates, upcoming birthdays, and plan usage on one dashboard." },
+                  { icon: Share2, title: "Share a person, not your whole book", text: "Scoped access for contacts and groups, with clear permissions." },
+                ].map(({ icon: Icon, title, text }) => (
+                  <div key={title} className="flex gap-3">
+                    <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-ink-muted"><Icon size={15} /></span>
+                    <div>
+                      <h3 className="text-[12.5px] font-semibold text-ink">{title}</h3>
+                      <p className="mt-0.5 text-[11.5px] leading-5 text-ink-muted">{text}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <Button asChild variant="secondary" size="sm" className="mt-7">
+                <Link href="/register">Explore the workspace <ArrowRight size={13} /></Link>
+              </Button>
+            </div>
+            <DirectoryPreview />
+          </div>
         </section>
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] py-6 text-[11px] text-[var(--muted)]"><span>Contact Book 2.0 · Keep your people close.</span><span className="flex flex-wrap items-center gap-3"><span>Passwords stay private · No email provider connected</span><Link href="/admin/login" className="font-semibold hover:text-[var(--accent)]">Administrator access</Link></span></footer>
-      </div>
-    </main>
+
+        <section id="features" className="scroll-mt-20 border-b border-line bg-surface/50">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Built for real life</p>
+              <h2 className="type-h1 mt-2 text-ink">The details that make people, people.</h2>
+              <p className="mt-3 text-[14px] leading-6 text-ink-muted">
+                Six focused capabilities instead of a hundred settings. Each one works the way you expect on the first try.
+              </p>
+            </div>
+            <div className="mt-9 grid gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+              {features.map(({ icon: Icon, title, text }) => (
+                <article key={title} className="group bg-surface p-5 transition-colors hover:bg-surface-2/50">
+                  <span className="flex size-8 items-center justify-center rounded-md border border-line bg-surface-2 text-brand"><Icon size={15} strokeWidth={1.9} /></span>
+                  <h3 className="mt-3 text-[13px] font-semibold text-ink">{title}</h3>
+                  <p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-line">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
+            <div className="order-2 lg:order-1"><ContactPreview /></div>
+            <div className="order-1 max-w-lg lg:order-2">
+              <p className="eyebrow">Contact profiles</p>
+              <h2 className="type-h1 mt-2 text-ink">A profile that remembers.</h2>
+              <p className="mt-3 text-[14px] leading-6 text-ink-muted">
+                Phone numbers and emails sit next to company, job title, websites, social links, addresses, groups, and notes.
+                Add a photo, mark a favorite, and keep the context that makes the next conversation easier.
+              </p>
+              <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+                {["Multiple phones and emails", "Company and job title", "Websites and social links", "Birthday and addresses", "Groups and labels", "Private and shared notes"].map((item) => (
+                  <li key={item} className="flex items-center gap-1.5 text-[11.5px] text-ink-soft"><Check size={12} className="text-success" /> {item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-line bg-surface/50">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-20">
+            <div className="max-w-lg">
+              <p className="eyebrow">Sharing</p>
+              <h2 className="type-h1 mt-2 text-ink">Share with intention.</h2>
+              <p className="mt-3 text-[14px] leading-6 text-ink-muted">
+                Invite a registered member to a single contact or a whole group. Choose viewer or editor access, see every active
+                relationship, and revoke access in one click. Your private notes never travel with a share.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                <Badge variant="brand">Viewer or editor</Badge>
+                <Badge variant="neutral">Invitation inbox</Badge>
+                <Badge variant="neutral">Revocable anytime</Badge>
+              </div>
+              <Button asChild variant="secondary" size="sm" className="mt-6">
+                <Link href="/register">Try sharing free <ArrowRight size={13} /></Link>
+              </Button>
+            </div>
+            <SharingPreview />
+          </div>
+        </section>
+
+        <section className="border-b border-line">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-xl">
+                <p className="eyebrow">Pricing</p>
+                <h2 className="type-h1 mt-2 text-ink">Start free. Grow when it makes sense.</h2>
+                <p className="mt-3 text-[14px] leading-6 text-ink-muted">
+                  Every account begins on Free with real, usable limits. Plus and Pro are in design and clearly marked as coming soon —
+                  no checkout, no payment provider, no fake activation.
+                </p>
+              </div>
+              <Button asChild variant="secondary" size="sm">
+                <Link href="/pricing">Compare plans <ArrowRight size={13} /></Link>
+              </Button>
+            </div>
+            <PricingCards className="mt-8" />
+          </div>
+        </section>
+
+        <section id="security" className="scroll-mt-20 border-b border-line">
+          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <div className="relative overflow-hidden rounded-2xl border border-[#1c2330] bg-[#0b0e14] p-6 text-white sm:p-10">
+              <div className="pointer-events-none absolute inset-0 opacity-[0.16] surface-grid" />
+              <div className="relative grid gap-10 lg:grid-cols-[1fr_1fr]">
+                <div>
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#232936] bg-[#141922] px-2.5 py-1 text-[10.5px] font-medium text-white/70">
+                    <LockKeyhole size={12} /> Privacy &amp; security
+                  </span>
+                  <h2 className="mt-4 text-[28px] font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[34px]">
+                    Your people are not a growth metric.
+                  </h2>
+                  <p className="mt-3 max-w-md text-[13px] leading-6 text-white/60">
+                    Contact Book is built around explicit ownership. Nothing is shared by default, nothing is sold, and the
+                    application does not depend on an email delivery service or a tracking network.
+                  </p>
+                  <div className="mt-6 flex flex-wrap gap-2">
+                    <Link href="/register" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-[12.5px] font-medium text-[#0b0e14] transition hover:bg-white/90">
+                      Create your free account <ArrowRight size={14} />
+                    </Link>
+                    <Link href="/pricing" className="inline-flex h-9 items-center rounded-md border border-[#2b3242] px-3.5 text-[12.5px] font-medium text-white/80 transition hover:bg-[#1a202b]">
+                      Read about plans
+                    </Link>
+                  </div>
+                </div>
+                <ul className="space-y-3">
+                  {securityPoints.map((point) => (
+                    <li key={point} className="flex gap-2.5 rounded-lg border border-[#232936] bg-[#11151d] px-3.5 py-3 text-[11.5px] leading-5 text-white/70">
+                      <Check size={13} className="mt-0.5 shrink-0 text-[#7ee0b8]" /> {point}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="border-b border-line">
+          <div className="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 lg:py-20">
+            <span className="mx-auto flex size-11 items-center justify-center rounded-xl border border-line bg-surface shadow-xs"><BriefcaseBusiness size={20} className="text-brand" /></span>
+            <h2 className="type-h1 mx-auto mt-5 max-w-xl text-balance text-ink">Give your people a better home.</h2>
+            <p className="mx-auto mt-3 max-w-lg text-[13.5px] leading-6 text-ink-muted">
+              Set up a private workspace in under a minute. No verification email, no payment details, no catch.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+              <Button asChild size="lg"><Link href="/register">Start free <ArrowRight size={15} /></Link></Button>
+              <Button asChild variant="secondary" size="lg"><Link href="/login">Sign in</Link></Button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

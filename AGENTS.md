@@ -15,3 +15,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project overview
+
+Contact Book 2.0 is a Next.js App Router application with a single PostgreSQL (Drizzle) schema and the existing S3-compatible private image storage. Member authentication is Neon Managed Auth via `/api/auth/*`; the admin console has its own session cookie and never impersonates a member.
+
+- Brand assets and reusable logo: `src/components/brand/logo.tsx`, `public/logo-*.svg`
+- Design tokens and shared primitives: `src/app/globals.css`, `src/components/ui/*`
+- Plan catalog and limits: `src/lib/subscriptions/plans.ts`
+- Usage calculation: `src/lib/subscriptions/usage.ts`
+- Atomic quota checks: `src/lib/subscriptions/quota.ts`
+- Subscription documentation: `README.md` and `docs/architecture.md`
+
+## Commands
+
+```bash
+npm run dev        # local development on :3000
+npm run typecheck  # tsc --noEmit
+npm run lint       # eslint
+npm test           # Vitest unit/integration tests
+npm run test:e2e   # Playwright (run `npx playwright install chromium` once)
+npm run build      # production build
+```
+
+## Guardrails
+
+- Enforce quotas on the server in the same transaction as resource creation. Never trust a plan or owner supplied by the client.
+- Keep Free limits centralized in `FREE_PLAN_LIMITS`; paid tiers are presentation-only Coming Soon metadata and must not be purchasable or enforceable.
+- Preserve member ownership on admin-created resources and audit sensitive admin actions.
+- Validate image bytes and MIME type, cap uploads at 2 MB, use random object keys, and store only keys/metadata in PostgreSQL.

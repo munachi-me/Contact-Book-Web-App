@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck, LockKeyhole, ArrowLeft } from "lucide-react";
+import { ArrowLeft, LockKeyhole, ShieldCheck } from "lucide-react";
 import { getAdminSession } from "@/lib/admin-session";
 import { AdminLoginForm } from "@/components/admin/admin-login-form";
+import { Logo } from "@/components/brand/logo";
+import { Alert } from "@/components/ui/alert";
 import { isAdminAuthenticationConfigured } from "@/lib/server-config";
 
 export const metadata: Metadata = { title: "Administrator sign in" };
@@ -11,19 +13,47 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLoginPage() {
   const configured = isAdminAuthenticationConfigured();
-  if (configured && await getAdminSession()) redirect("/admin");
-  return <main className="flex min-h-screen items-center justify-center bg-[#101a2f] px-4 py-10 text-white">
-    <div className="w-full max-w-[440px]">
-      <Link href="/" className="mb-8 inline-flex items-center gap-2 text-xs font-medium text-[#9aa9c2] transition hover:text-white"><ArrowLeft size={14} /> Back to Contact Book</Link>
-      <section className="rounded-[24px] border border-[#2b3c5d] bg-[#17233a] p-7 shadow-[0_25px_90px_rgba(0,0,0,.32)] sm:p-9">
-        <span className="mb-6 flex size-12 items-center justify-center rounded-2xl bg-[#2d4c84] text-[#b9cdff]"><ShieldCheck size={23} /></span>
-        <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#90abeb]">Restricted access</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight">Administrator sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-[#a9b6cb]">This environment is separate from member accounts and sessions.</p>
-        {configured ? <AdminLoginForm /> : <div className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-xs leading-5 text-amber-200">Administrator login is disabled until <code>ADMIN_USERNAME</code>, a strong plaintext <code>ADMIN_PASSWORD</code>, <code>ADMIN_SESSION_SECRET</code>, and database access are configured on the server.</div>}
-        <div className="mt-6 flex items-start gap-2 border-t border-[#2b3c5d] pt-5 text-[10px] leading-5 text-[#95a4ba]"><LockKeyhole size={13} className="mt-0.5 shrink-0" />Sign-in attempts are rate limited. Sessions expire after eight hours and are stored separately from member sessions.</div>
+  if (configured && (await getAdminSession())) redirect("/admin");
+  return (
+    <main className="grid min-h-screen bg-canvas lg:grid-cols-[1.05fr_1fr]">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0b0e14] p-10 text-white lg:flex">
+        <div className="pointer-events-none absolute inset-0 opacity-[0.14] surface-grid" />
+        <Link href="/" aria-label="Contact Book home"><Logo size={29} tone="inverse" subtitle="Platform console" /></Link>
+        <div className="relative max-w-md">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#232936] bg-[#141922] px-2.5 py-1 text-[10.5px] font-medium text-white/70"><ShieldCheck size={12} className="text-[#8aa4ff]" /> Restricted environment</span>
+          <h2 className="mt-4 text-[34px] font-semibold leading-[1.08] tracking-[-0.04em]">Operations, with a clear audit trail.</h2>
+          <p className="mt-3 text-[13px] leading-6 text-white/55">This console is separate from member accounts. Sensitive cross-member access, subscription review, and resource mutations are recorded.</p>
+        </div>
+        <div className="relative rounded-lg border border-[#232936] bg-[#11151d] p-4">
+          <div className="flex items-center gap-2 text-[10.5px] font-medium text-white/50"><LockKeyhole size={12} className="text-[#8aa4ff]" /> Environment-configured identity</div>
+          <p className="mt-2 text-[11px] leading-5 text-white/45">No member role can access this area. Sessions expire after eight hours and are stored separately from member sessions.</p>
+        </div>
+      </aside>
+
+      <section className="flex min-h-screen flex-col">
+        <header className="flex h-16 items-center justify-between px-5 sm:px-8">
+          <Link href="/" className="inline-flex items-center gap-1.5 text-[11.5px] font-medium text-ink-muted transition hover:text-ink"><ArrowLeft size={13} /> Back to Contact Book</Link>
+          <Link href="/" className="lg:hidden"><Logo size={26} /></Link>
+        </header>
+        <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-8">
+          <div className="w-full max-w-[380px]">
+            <p className="eyebrow">Administration</p>
+            <h1 className="mt-2 text-[27px] font-semibold leading-[1.14] tracking-[-0.035em] text-ink">Administrator sign in</h1>
+            <p className="mt-2 text-[12.5px] leading-5 text-ink-muted">Use the environment-configured administrator credentials. Member accounts cannot access this console.</p>
+            <div className="mt-7">
+              {configured ? <AdminLoginForm /> : (
+                <Alert tone="warning" icon={ShieldCheck} title="Administrator login is disabled">
+                  Configure <code>ADMIN_USERNAME</code>, a strong plaintext <code>ADMIN_PASSWORD</code>, <code>ADMIN_SESSION_SECRET</code>, and database access on the server.
+                </Alert>
+              )}
+            </div>
+            <div className="mt-6 flex items-start gap-2 border-t border-line pt-4 text-[10px] leading-5 text-ink-muted">
+              <LockKeyhole size={12} className="mt-0.5 shrink-0" /> Sign-in attempts are rate limited. Sessions expire after eight hours and are stored separately from member sessions.
+            </div>
+          </div>
+        </div>
+        <footer className="px-5 py-5 text-center text-[10.5px] text-ink-muted">Environment-configured identity · No member role can access this area</footer>
       </section>
-      <p className="mt-5 text-center text-[10px] text-[#7e8da7]">Environment-configured identity · No member role can access this area</p>
-    </div>
-  </main>;
+    </main>
+  );
 }

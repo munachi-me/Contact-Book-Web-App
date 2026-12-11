@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { count, desc, eq, ilike, or, and } from "drizzle-orm";
+import { count, desc, eq, ilike, or, and, sql } from "drizzle-orm";
 import { Users } from "lucide-react";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -9,20 +9,42 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { MemberTable } from "@/components/admin/member-table";
 import { getMemberUsageByIds } from "@/lib/subscriptions/usage";
+import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
 
 export const metadata: Metadata = { title: "Members" };
 
-export default async function AdminMembersPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; plan?: string; page?: string }> }) {
+export default async function AdminMembersPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; plan?: string; usage?: string; page?: string }> }) {
   await requireAdminPage();
   const query = await searchParams;
   const { page, pageSize } = paginationSchema.parse({ page: query.page, pageSize: 25 });
   const search = query.q?.trim();
   const status = query.status === "active" || query.status === "suspended" ? query.status : "";
   const plan = query.plan === "free" || query.plan === "plus" || query.plan === "pro" ? query.plan : "";
+  const usageLevel = query.usage === "near" || query.usage === "at" ? query.usage : "";
+
+  const contactCount = sql`(select count(*) from contacts where contacts.owner_id = ${users.id})`;
+  const groupCount = sql`(select count(*) from groups where groups.owner_id = ${users.id})`;
+  const companyCount = sql`(select count(*) from companies where companies.owner_id = ${users.id})`;
+  const atLimit = or(
+    sql`${contactCount} >= ${FREE_PLAN_LIMITS.contacts}`,
+    sql`${groupCount} >= ${FREE_PLAN_LIMITS.groups}`,
+    sql`${companyCount} >= ${FREE_PLAN_LIMITS.companies}`,
+  );
+  const nearLimit = and(
+    sql`not (${atLimit})`,
+    or(
+      sql`${contactCount} >= ${Math.ceil(FREE_PLAN_LIMITS.contacts * 0.8)}`,
+      sql`${groupCount} >= ${Math.ceil(FREE_PLAN_LIMITS.groups * 0.8)}`,
+      sql`${companyCount} >= ${Math.ceil(FREE_PLAN_LIMITS.companies * 0.8)}`,
+    ),
+  );
+  const usageFilter = usageLevel === "near" ? nearLimit : usageLevel === "at" ? atLimit : undefined;
+
   const where = and(
     search ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`)) : undefined,
     status ? eq(users.status, status) : undefined,
     plan ? eq(users.subscriptionPlan, plan) : undefined,
+    usageFilter ? and(eq(users.subscriptionPlan, "free"), usageFilter) : undefined,
   );
   const [total, members] = await Promise.all([
     db.select({ value: count() }).from(users).where(where),
@@ -31,5 +53,5 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
   ]);
   const usageByMember = await getMemberUsageByIds(members.map((member) => member.id));
   const membersWithUsage = members.map((member) => ({ ...member, usage: usageByMember[member.id] }));
-  return <PageContainer><PageHeader eyebrow="Account operations" title="Members" icon={Users} description="Search accounts, manage access, review plan usage, and open the complete member workspace." /><MemberTable members={membersWithUsage} total={Number(total[0]?.value ?? 0)} page={page} pageSize={pageSize} search={search} status={status} plan={plan} /></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Account operations" title="Members" icon={Users} description="Search accounts, manage access, review plan usage, and open the complete member workspace." /><MemberTable members={membersWithUsage} total={Number(total[0]?.value ?? 0)} page={page} pageSize={pageSize} search={search} status={status} plan={plan} usage={usageLevel} /></PageContainer>;
 }

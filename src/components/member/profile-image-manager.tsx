@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ImagePlus, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { IMAGE_UPLOAD_LIMIT_BYTES, IMAGE_UPLOAD_LIMIT_LABEL } from "@/lib/subscriptions/plans";
 import { Input } from "@/components/ui/input";
 
@@ -52,14 +53,21 @@ export function ProfileImageManager({ hasImage: initialHasImage, storageEnabled 
     }
   }
 
-  return <section className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)]">
-    <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--accent-soft)] text-[var(--accent)]">
-      {hasImage ? <Image src={`/api/account/image?v=${version}`} alt="Your profile" width={80} height={80} unoptimized className="size-full object-cover" /> : <UserRound size={30} />}
-    </div>
-    <div className="min-w-0 flex-1">
-      <h2 className="text-sm font-semibold">Profile photo</h2>
-      <p className="mt-1 text-xs leading-5 text-[var(--muted)]">JPEG, PNG, or WebP · up to {IMAGE_UPLOAD_LIMIT_LABEL}. You can replace this single profile photo at any time. The image is stored privately and served only to your signed-in session.</p>
-      {storageEnabled ? <div className="mt-3 flex flex-wrap items-center gap-2"><Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile image" disabled={busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} className="max-w-xs text-xs" />{hasImage ? <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={busy}><Trash2 size={14} /> Remove</Button> : null}</div> : <p className="mt-2 text-xs text-amber-700 dark:text-amber-300"><ImagePlus size={13} className="mr-1 inline" />Optional image storage is not configured.</p>}
-    </div>
-  </section>;
+  return (
+    <Card className="flex flex-wrap items-center gap-4 p-4">
+      <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-surface-2 text-ink-muted">
+        {hasImage ? <Image src={`/api/account/image?v=${version}`} alt="Your profile" width={64} height={64} unoptimized className="size-full object-cover" /> : <UserRound size={26} />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-[12.5px] font-semibold text-ink">Profile photo</h2>
+        <p className="mt-0.5 text-[10.5px] leading-4 text-ink-muted">JPEG, PNG, or WebP up to {IMAGE_UPLOAD_LIMIT_LABEL}. One replaceable photo, stored privately and served only to your signed-in session.</p>
+        {storageEnabled ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile image" disabled={busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} className="max-w-xs py-1.5 text-[11px]" />
+            {hasImage ? <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={busy}><Trash2 size={13} /> Remove</Button> : null}
+          </div>
+        ) : <p className="mt-2 text-[10.5px] text-warning"><ImagePlus size={12} className="mr-1 inline" />Optional image storage is not configured.</p>}
+      </div>
+    </Card>
+  );
 }

@@ -22,6 +22,7 @@ export type MemberUsage = {
   csvImportsPerMonth: number;
   vcardImportsPerMonth: number;
   profilePictures: number;
+  storedImages: number;
   monthStartsAt: string;
   resetsAt: string;
 };
@@ -36,6 +37,7 @@ function emptyUsage(start: Date, end: Date): MemberUsage {
     csvImportsPerMonth: 0,
     vcardImportsPerMonth: 0,
     profilePictures: 0,
+    storedImages: 0,
     monthStartsAt: start.toISOString(),
     resetsAt: end.toISOString(),
   };
@@ -58,7 +60,7 @@ export async function getMemberUsageByIds(memberIds: string[], now = new Date())
 
   const { start, end } = getUtcMonthWindow(now);
   const usage = Object.fromEntries(uniqueIds.map((id) => [id, emptyUsage(start, end)])) as Record<string, MemberUsage>;
-  const [contactCounts, groupCounts, companyCounts, contactShareCounts, groupShareCounts, invitationCounts, imports, profiles] = await Promise.all([
+  const [contactCounts, groupCounts, companyCounts, contactShareCounts, groupShareCounts, invitationCounts, imports, profiles, contactImages] = await Promise.all([
     db.select({ ownerId: contacts.ownerId, value: count() }).from(contacts).where(inArray(contacts.ownerId, uniqueIds)).groupBy(contacts.ownerId),
     db.select({ ownerId: groups.ownerId, value: count() }).from(groups).where(inArray(groups.ownerId, uniqueIds)).groupBy(groups.ownerId),
     db.select({ ownerId: companies.ownerId, value: count() }).from(companies).where(inArray(companies.ownerId, uniqueIds)).groupBy(companies.ownerId),
@@ -70,6 +72,7 @@ export async function getMemberUsageByIds(memberIds: string[], now = new Date())
       .where(and(inArray(contactImportEvents.userId, uniqueIds), gte(contactImportEvents.createdAt, start), lt(contactImportEvents.createdAt, end)))
       .groupBy(contactImportEvents.userId, contactImportEvents.format),
     db.select({ id: users.id, avatarKey: users.avatarKey }).from(users).where(inArray(users.id, uniqueIds)),
+    db.select({ ownerId: contacts.ownerId, value: count() }).from(contacts).where(and(inArray(contacts.ownerId, uniqueIds), sql`${contacts.imageKey} is not null`)).groupBy(contacts.ownerId),
   ]);
 
   addCounts(usage, contactCounts, "contacts");
@@ -86,7 +89,14 @@ export async function getMemberUsageByIds(memberIds: string[], now = new Date())
   }
   for (const row of profiles) {
     const current = usage[row.id];
-    if (current) current.profilePictures = row.avatarKey ? 1 : 0;
+    if (current) {
+      current.profilePictures = row.avatarKey ? 1 : 0;
+      current.storedImages = row.avatarKey ? 1 : 0;
+    }
+  }
+  for (const row of contactImages) {
+    const current = usage[row.ownerId];
+    if (current) current.storedImages += Number(row.value ?? 0);
   }
   return usage;
 }
@@ -103,7 +113,7 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
   const groupThreshold = Math.ceil(FREE_PLAN_LIMITS.groups * 0.8);
   const companyThreshold = Math.ceil(FREE_PLAN_LIMITS.companies * 0.8);
 
-  const [planRows, memberTotal, contactTotal, groupTotal, companyTotal, contactShareTotal, groupShareTotal, invitationTotal, csvImportTotal, vcardImportTotal, nearContacts, nearGroups, nearCompanies] = await Promise.all([
+  const [planRows, memberTotal, contactTotal, groupTotal, companyTotal, contactShareTotal, groupShareTotal, invitationTotal, csvImportTotal, vcardImportTotal, nearContacts, nearGroups, nearCompanies, atContacts, atGroups, atCompanies, profileImages, contactImages] = await Promise.all([
     db.select({ plan: users.subscriptionPlan, value: count() }).from(users).groupBy(users.subscriptionPlan),
     db.select({ value: count() }).from(users),
     db.select({ value: count() }).from(contacts),
@@ -126,6 +136,20 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
       eq(users.subscriptionPlan, "free"),
       sql`(select count(*) from companies where companies.owner_id = ${users.id}) >= ${companyThreshold}`,
     )),
+    db.select({ value: count() }).from(users).where(and(
+      eq(users.subscriptionPlan, "free"),
+      sql`(select count(*) from contacts where contacts.owner_id = ${users.id}) >= ${FREE_PLAN_LIMITS.contacts}`,
+    )),
+    db.select({ value: count() }).from(users).where(and(
+      eq(users.subscriptionPlan, "free"),
+      sql`(select count(*) from groups where groups.owner_id = ${users.id}) >= ${FREE_PLAN_LIMITS.groups}`,
+    )),
+    db.select({ value: count() }).from(users).where(and(
+      eq(users.subscriptionPlan, "free"),
+      sql`(select count(*) from companies where companies.owner_id = ${users.id}) >= ${FREE_PLAN_LIMITS.companies}`,
+    )),
+    db.select({ value: count() }).from(users).where(sql`${users.avatarKey} is not null`),
+    db.select({ value: count() }).from(contacts).where(sql`${contacts.imageKey} is not null`),
   ]);
 
   const planCounts: Record<SubscriptionPlanId, number> = { free: 0, plus: 0, pro: 0 };
@@ -141,11 +165,17 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
       pendingInvitations: Number(invitationTotal[0]?.value ?? 0),
       csvImportsThisMonth: Number(csvImportTotal[0]?.value ?? 0),
       vcardImportsThisMonth: Number(vcardImportTotal[0]?.value ?? 0),
+      storedImages: Number(profileImages[0]?.value ?? 0) + Number(contactImages[0]?.value ?? 0),
     },
     nearLimits: {
       contacts: Number(nearContacts[0]?.value ?? 0),
       groups: Number(nearGroups[0]?.value ?? 0),
       companies: Number(nearCompanies[0]?.value ?? 0),
+    },
+    atLimits: {
+      contacts: Number(atContacts[0]?.value ?? 0),
+      groups: Number(atGroups[0]?.value ?? 0),
+      companies: Number(atCompanies[0]?.value ?? 0),
     },
     monthStartsAt: start.toISOString(),
     resetsAt: end.toISOString(),

@@ -1,63 +1,152 @@
 import Link from "next/link";
-import { Activity, ArrowRight, BriefcaseBusiness, ContactRound, Share2, ShieldCheck, Sparkles, Users, UsersRound } from "lucide-react";
+import { Activity, ArrowRight, ArrowUpRight, BriefcaseBusiness, ContactRound, ImageIcon, ShieldCheck, Sparkles, UserCheck, UserX, Users, UsersRound } from "lucide-react";
 import { count, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { adminAuditLogs, companies, contactShares, contacts, groupShares, groups, shareInvitations, users } from "@/db/schema";
+import { adminAuditLogs, companies, contacts, groups, users } from "@/db/schema";
 import { requireAdminPage } from "@/lib/admin-guard";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { Panel } from "@/components/ui/panel";
+import { Progress } from "@/components/ui/progress";
 import { getAdminSubscriptionOverview } from "@/lib/subscriptions/usage";
+import { PLAN_LIST } from "@/lib/subscriptions/plans";
+import { adminActionLabel } from "@/lib/activity";
 
 const numberFormat = new Intl.NumberFormat("en-US");
+const dateFormat = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+const timeFormat = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" });
 
 export default async function AdminDashboardPage() {
   await requireAdminPage();
-  const [members, active, suspended, totalContacts, totalGroups, totalCompanies, contactShareCount, groupShareCount, pendingInvites, registrations, actions, subscriptionOverview] = await Promise.all([
+  const [members, active, suspended, totalContacts, totalGroups, totalCompanies, registrations, actions, overview] = await Promise.all([
     db.select({ value: count() }).from(users),
     db.select({ value: count() }).from(users).where(eq(users.status, "active")),
     db.select({ value: count() }).from(users).where(eq(users.status, "suspended")),
     db.select({ value: count() }).from(contacts),
     db.select({ value: count() }).from(groups),
     db.select({ value: count() }).from(companies),
-    db.select({ value: count() }).from(contactShares),
-    db.select({ value: count() }).from(groupShares),
-    db.select({ value: count() }).from(shareInvitations).where(eq(shareInvitations.status, "pending")),
     db.select({ id: users.id, name: users.name, email: users.email, status: users.status, createdAt: users.createdAt }).from(users).orderBy(desc(users.createdAt)).limit(6),
     db.select().from(adminAuditLogs).orderBy(desc(adminAuditLogs.createdAt)).limit(7),
     getAdminSubscriptionOverview(),
   ]);
+
+  const totalMembers = Number(members[0]?.value ?? 0);
+  const activeMembers = Number(active[0]?.value ?? 0);
+  const suspendedMembers = Number(suspended[0]?.value ?? 0);
+  const paidMembers = overview.planCounts.plus + overview.planCounts.pro;
   const stats = [
-    { label: "Total members", value: members[0]?.value ?? 0, icon: Users, hint: `${numberFormat.format(active[0]?.value ?? 0)} active · ${numberFormat.format(suspended[0]?.value ?? 0)} suspended`, tone: "blue" },
-    { label: "Contacts", value: totalContacts[0]?.value ?? 0, icon: ContactRound, hint: "Across every member account", tone: "violet" },
-    { label: "Groups", value: totalGroups[0]?.value ?? 0, icon: UsersRound, hint: "Member-owned collections", tone: "green" },
-    { label: "Companies", value: totalCompanies[0]?.value ?? 0, icon: BriefcaseBusiness, hint: `${numberFormat.format((contactShareCount[0]?.value ?? 0) + (groupShareCount[0]?.value ?? 0))} active shares`, tone: "amber" },
-    { label: "Pending invitations", value: pendingInvites[0]?.value ?? 0, icon: Share2, hint: "Waiting for a member response", tone: "rose" },
+    { label: "Total members", value: totalMembers, icon: Users, hint: `${activeMembers} active · ${suspendedMembers} suspended`, href: "/admin/members" },
+    { label: "Free members", value: overview.planCounts.free, icon: UserCheck, hint: "Assigned automatically", href: "/admin/members?plan=free" },
+    { label: "Paid members", value: paidMembers, icon: Sparkles, hint: "Plus and Pro are not purchasable", href: "/admin/subscriptions" },
+    { label: "Suspended", value: suspendedMembers, icon: UserX, hint: "Contact Book access blocked", href: "/admin/members?status=suspended" },
+    { label: "Contacts", value: Number(totalContacts[0]?.value ?? 0), icon: ContactRound, hint: "Across every member account", href: "/admin/contacts" },
+    { label: "Groups", value: Number(totalGroups[0]?.value ?? 0), icon: UsersRound, hint: "Member-owned collections", href: "/admin/groups" },
+    { label: "Companies", value: Number(totalCompanies[0]?.value ?? 0), icon: BriefcaseBusiness, hint: "Organization records", href: "/admin/companies" },
+    { label: "Stored images", value: overview.totals.storedImages, icon: ImageIcon, hint: "Private S3-compatible objects", href: "/admin/subscriptions" },
   ];
-  return <PageContainer>
-    <PageHeader eyebrow="Platform overview" title="Good day, admin" description="A clear view of the people and activity across Contact Book." actions={<Badge variant="blue"><ShieldCheck size={13} className="mr-1.5" /> Environment administrator</Badge>} />
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-      {stats.map(({ label, value, icon: Icon, hint, tone }) => <Card key={label} className="stat-card p-5">
-        <div className="flex items-start justify-between"><span className="text-xs font-semibold text-[var(--muted)]">{label}</span><span className={`flex size-9 items-center justify-center rounded-xl ${tone === "blue" ? "bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300" : tone === "violet" ? "bg-violet-50 text-violet-600 dark:bg-violet-950/40 dark:text-violet-300" : tone === "green" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-300" : tone === "amber" ? "bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-300" : "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"}`}><Icon size={17} /></span></div>
-        <p className="mt-4 text-3xl font-bold tracking-tight">{numberFormat.format(value)}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{hint}</p>
-      </Card>)}
-    </div>
-    <Card className="mt-5 p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="flex size-9 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles size={17} /></span><div><h2 className="text-xs font-semibold">Plans & usage</h2><p className="mt-1 text-[10px] text-[var(--muted)]">{numberFormat.format(subscriptionOverview.planCounts.free)} Free · {numberFormat.format(subscriptionOverview.planCounts.plus)} Plus · {numberFormat.format(subscriptionOverview.planCounts.pro)} Pro</p></div></div><Link href="/admin/subscriptions" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline">View platform usage <ArrowRight size={13} /></Link></div></Card>
-    <div className="mt-6 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-      <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"><div><h2 className="text-sm font-semibold">Recent registrations</h2><p className="mt-1 text-[11px] text-[var(--muted)]">Latest member accounts</p></div><Link href="/admin/members" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline">All members <ArrowRight size={13} /></Link></div>
-        {registrations.length ? <div className="divide-y divide-[var(--border)]">{registrations.map((member) => <div key={member.id} className="flex items-center gap-3 px-5 py-3.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[11px] font-bold text-[var(--accent)]">{member.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase()}</span>
-          <div className="min-w-0 flex-1"><Link href={`/admin/members/${member.id}`} className="block truncate text-xs font-semibold hover:text-[var(--accent)]">{member.name}</Link><p className="truncate text-[10px] text-[var(--muted)]">{member.email}</p></div>
-          <div className="text-right"><Badge variant={member.status === "active" ? "green" : "red"}>{member.status}</Badge><p className="mt-1 text-[10px] text-[var(--muted)]">{new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(member.createdAt)}</p></div>
-        </div>)}</div> : <div className="p-8 text-center text-sm text-[var(--muted)]">No members yet.</div>}
-      </Card>
-      <Card className="overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4"><div><h2 className="text-sm font-semibold">Recent admin actions</h2><p className="mt-1 text-[11px] text-[var(--muted)]">Sensitive operations are recorded here</p></div><Link href="/admin/activity" className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--accent)] hover:underline">Audit log <ArrowRight size={13} /></Link></div>
-        {actions.length ? <div className="divide-y divide-[var(--border)]">{actions.map((action) => <div key={action.id} className="flex items-start gap-3 px-5 py-3.5"><span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-muted)] text-[var(--muted)]"><Activity size={15} /></span><div className="min-w-0 flex-1"><p className="text-xs font-semibold">{action.action.replaceAll(".", " ").replaceAll("_", " ")}</p><p className="mt-1 text-[10px] text-[var(--muted)]">{action.adminUsername} · {action.resourceType}{action.resourceId ? ` · ${action.resourceId.slice(0, 8)}` : ""}</p></div><time className="shrink-0 text-[10px] text-[var(--muted)]">{new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(action.createdAt)}</time></div>)}</div> : <div className="p-8 text-center text-sm text-[var(--muted)]">No administrative actions recorded yet.</div>}
-      </Card>
-    </div>
-    <div className="mt-5 flex flex-wrap gap-2">{[{ href: "/admin/members", label: "Manage members" }, { href: "/admin/contacts", label: "Inspect contacts" }, { href: "/admin/sharing", label: "Review sharing" }, { href: "/admin/activity", label: "Open audit log" }].map((action) => <Link key={action.href} href={action.href} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-xs font-semibold text-[var(--muted)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]">{action.label}</Link>)}</div>
-  </PageContainer>;
+
+  return (
+    <PageContainer>
+      <PageHeader
+        eyebrow="Platform overview"
+        title="Operations overview"
+        description="A measured view of members, resources, plan usage, and administrative activity."
+        actions={<Badge variant="brand"><ShieldCheck size={11} /> Environment administrator</Badge>}
+      />
+
+      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map(({ label, value, icon: Icon, hint, href }) => (
+          <Link key={label} href={href} className="group">
+            <Card className="h-full p-4 transition-colors group-hover:border-line-strong">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-medium text-ink-muted">{label}</span>
+                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition group-hover:text-brand"><Icon size={13} /></span>
+              </div>
+              <p className="mt-2.5 tabular text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">{numberFormat.format(value)}</p>
+              <p className="mt-1.5 truncate text-[10px] text-ink-muted">{hint}</p>
+            </Card>
+          </Link>
+        ))}
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <Panel title="Plan distribution" description="Real assignments only. No paid plan is generated or assumed." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/subscriptions">Details <ArrowRight size={12} /></Link></Button>}>
+          <div className="divide-y divide-line">
+            {PLAN_LIST.map((plan) => {
+              const countValue = overview.planCounts[plan.id];
+              const pct = totalMembers ? Math.round((countValue / totalMembers) * 100) : 0;
+              return (
+                <div key={plan.id} className="flex items-center gap-3 px-4 py-3">
+                  <span className="w-16 shrink-0 text-[11.5px] font-medium text-ink">{plan.name}</span>
+                  <Progress value={countValue} max={Math.max(1, totalMembers)} className="flex-1" label={`${plan.name} members`} />
+                  <span className="w-16 shrink-0 text-right tabular text-[11px] text-ink-muted">{countValue} · {pct}%</span>
+                  <Badge variant={plan.availability === "available" ? "success" : "warning"} className="w-16 justify-center">{plan.availability === "available" ? "Live" : "Soon"}</Badge>
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+
+        <Panel title="Limit watch" description="Free members approaching or at a resource limit." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/subscriptions">Usage <ArrowRight size={12} /></Link></Button>}>
+          <div className="divide-y divide-line">
+            {[
+              { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts, limit: 100 },
+              { label: "Groups", near: overview.nearLimits.groups, at: overview.atLimits.groups, limit: 5 },
+              { label: "Companies", near: overview.nearLimits.companies, at: overview.atLimits.companies, limit: 10 },
+            ].map((row) => (
+              <div key={row.label} className="flex items-center gap-3 px-4 py-3">
+                <span className="w-20 shrink-0 text-[11.5px] font-medium text-ink">{row.label}</span>
+                <span className="flex-1 text-[10.5px] text-ink-muted">80% threshold of {row.limit}</span>
+                <Badge variant={row.near ? "warning" : "neutral"}>{row.near} near</Badge>
+                <Badge variant={row.at ? "danger" : "neutral"}>{row.at} at limit</Badge>
+              </div>
+            ))}
+            <div className="px-4 py-2.5 text-[10.5px] text-ink-muted">
+              {numberFormat.format(overview.totals.activeSharingRelationships)} active shares · {numberFormat.format(overview.totals.pendingInvitations)} pending invitations
+            </div>
+          </div>
+        </Panel>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
+        <Panel title="Recent registrations" description="Latest member accounts." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/members">All members <ArrowRight size={12} /></Link></Button>} bodyClassName="divide-y divide-line">
+          {registrations.length ? registrations.map((member) => (
+            <div key={member.id} className="flex items-center gap-2.5 px-4 py-2.5">
+              <Avatar name={member.name} size="sm" />
+              <div className="min-w-0 flex-1">
+                <Link href={`/admin/members/${member.id}`} className="block truncate text-[11.5px] font-medium text-ink hover:text-brand">{member.name}</Link>
+                <p className="truncate text-[10px] text-ink-muted">{member.email}</p>
+              </div>
+              <Badge variant={member.status === "active" ? "success" : "danger"} className="capitalize">{member.status}</Badge>
+              <span className="hidden text-[10px] text-ink-muted sm:block">{dateFormat.format(member.createdAt)}</span>
+              <ArrowUpRight size={12} className="text-ink-muted" />
+            </div>
+          )) : <p className="px-4 py-8 text-center text-[11.5px] text-ink-muted">No members yet.</p>}
+        </Panel>
+
+        <Panel title="Recent admin actions" description="Sensitive operations are recorded here." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/activity">Audit log <ArrowRight size={12} /></Link></Button>} bodyClassName="divide-y divide-line">
+          {actions.length ? actions.map((action) => (
+            <div key={action.id} className="flex items-start gap-2.5 px-4 py-2.5">
+              <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted"><Activity size={12} /></span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11.5px] font-medium text-ink">{adminActionLabel(action.action)}</p>
+                <p className="truncate text-[10px] text-ink-muted">{action.adminUsername} · audited</p>
+              </div>
+              <time className="shrink-0 text-[10px] text-ink-muted">{timeFormat.format(action.createdAt)}</time>
+            </div>
+          )) : <p className="px-4 py-8 text-center text-[11.5px] text-ink-muted">No administrative actions recorded yet.</p>}
+        </Panel>
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {[{ href: "/admin/members", label: "Manage members" }, { href: "/admin/subscriptions", label: "Subscriptions" }, { href: "/admin/sharing", label: "Review sharing" }, { href: "/admin/activity", label: "Open audit log" }, { href: "/admin/settings", label: "Admin settings" }].map((action) => (
+          <Link key={action.href} href={action.href} className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-soft transition hover:border-line-strong hover:text-ink">{action.label}</Link>
+        ))}
+      </div>
+    </PageContainer>
+  );
 }

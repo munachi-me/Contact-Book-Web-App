@@ -39,17 +39,17 @@ export function MemberSubscriptionPanel({ memberId, initialPlan, usage }: { memb
   }
 
   return <div className="space-y-5">
-    <Card className="p-5 sm:p-6">
+    <Card className="p-4 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles size={19} /></span><div><p className="text-sm font-bold">{metadata.name} plan</p><p className="mt-1 text-xs leading-5 text-[var(--muted)]">{metadata.description}</p></div></div>
+        <div className="flex items-start gap-3"><span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand"><Sparkles size={19} /></span><div><p className="text-[12.5px] font-bold">{metadata.name} plan</p><p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{metadata.description}</p></div></div>
         <Badge variant={plan === "free" ? "green" : "amber"}>{plan === "free" ? "Current · available" : "Coming soon · not activated"}</Badge>
       </div>
-      <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface-subtle)] p-4">
-        <p className="text-xs font-semibold">Subscription controls</p>
-        <p className="mt-1 text-[11px] leading-5 text-[var(--muted)]">Paid plans cannot be assigned from the admin console. When an account is reset to Free, quota enforcement applies to future creation and import requests only; existing data is not removed.</p>
-        {plan !== "free" ? <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={resetToFree} disabled={busy}>{busy ? "Updating…" : "Reset to Free"}</Button> : <p className="mt-3 text-[10px] font-semibold text-[var(--success)]">No paid entitlement is active. There is no payment or checkout operation.</p>}
+      <div className="mt-5 rounded-lg border border-line bg-surface-2/50 p-4">
+        <p className="text-[11.5px] font-medium">Subscription controls</p>
+        <p className="mt-1 text-[11px] leading-5 text-ink-muted">Paid plans cannot be assigned from the admin console. When an account is reset to Free, quota enforcement applies to future creation and import requests only; existing data is not removed.</p>
+        {plan !== "free" ? <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={resetToFree} disabled={busy}>{busy ? "Updating…" : "Reset to Free"}</Button> : <p className="mt-3 text-[10px] font-semibold text-success">No paid entitlement is active. There is no payment or checkout operation.</p>}
       </div>
     </Card>
-    <div><div className="mb-3"><h2 className="text-sm font-semibold">Current usage</h2><p className="mt-1 text-[11px] text-[var(--muted)]">Counters are calculated from owned records and successful import events.</p></div><UsageMeters usage={usage} /></div>
+    <div><div className="mb-3"><h2 className="text-[13px] font-semibold">Current usage</h2><p className="mt-1 text-[11px] text-ink-muted">Counters are calculated from owned records and successful import events.</p></div><UsageMeters usage={usage} /></div>
   </div>;
 }

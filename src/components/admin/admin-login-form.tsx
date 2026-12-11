@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LogIn } from "lucide-react";
+import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
 
 export function AdminLoginForm() {
   const router = useRouter();
@@ -12,6 +14,7 @@ export function AdminLoginForm() {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -28,9 +31,21 @@ export function AdminLoginForm() {
       setBusy(false);
     }
   }
-  return <form onSubmit={submit} className="mt-7 space-y-4">
-    <div><label htmlFor="admin-username" className="mb-1.5 block text-xs font-semibold text-[#c3cde0]">Username</label><input id="admin-username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required className="h-11 w-full rounded-xl border border-[#354968] bg-[#111c30] px-3.5 text-sm text-white outline-none placeholder:text-[#71809b] focus:border-[#779aff] focus:ring-4 focus:ring-blue-500/15" /></div>
-    <div><label htmlFor="admin-password" className="mb-1.5 block text-xs font-semibold text-[#c3cde0]">Password</label><div className="relative"><input id="admin-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={128} className="h-11 w-full rounded-xl border border-[#354968] bg-[#111c30] px-3.5 pr-12 text-sm text-white outline-none placeholder:text-[#71809b] focus:border-[#779aff] focus:ring-4 focus:ring-blue-500/15" /><button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible((current) => !current)} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#95a4ba] hover:bg-[#243451] hover:text-white">{visible ? <EyeOff size={16} /> : <Eye size={16} />}</button></div></div>
-    <Button type="submit" size="lg" className="mt-2 w-full bg-[#557fe5] hover:bg-[#6990eb]" disabled={busy}>{busy ? "Checking credentials…" : "Sign in to admin"}{!busy ? <LogIn size={16} /> : null}</Button>
-  </form>;
+
+  return (
+    <form onSubmit={submit} className="space-y-3.5">
+      <Field label="Username" htmlFor="admin-username">
+        <Input id="admin-username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required className="h-10" />
+      </Field>
+      <Field label="Password" htmlFor="admin-password">
+        <div className="relative">
+          <Input id="admin-password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required maxLength={128} className="h-10 pr-10" />
+          <button type="button" aria-label={visible ? "Hide password" : "Show password"} onClick={() => setVisible((current) => !current)} className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded text-ink-muted transition hover:bg-surface-2 hover:text-ink">
+            {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+        </div>
+      </Field>
+      <Button type="submit" size="lg" className="w-full" disabled={busy}>{busy ? <><Loader2 size={14} className="animate-spin" /> Checking…</> : <><LogIn size={14} /> Sign in to admin</>}</Button>
+    </form>
+  );
 }

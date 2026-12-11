@@ -1,3 +1,3 @@
-export function PageContainer({ children }: { children: React.ReactNode }) {
-  return <div className="page-content">{children}</div>;
+export function PageContainer({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={className ? `page-content ${className}` : "page-content"}>{children}</div>;
 }

@@ -1,47 +1,85 @@
 import Link from "next/link";
-import { ArrowUpRight, CircleAlert, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, CircleAlert, ImageIcon, ShieldCheck } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { FREE_PLAN_LIMITS, PLAN_CATALOG, QUOTA_LABELS, type QuotaResource, type SubscriptionPlanId } from "@/lib/subscriptions/plans";
 import type { MemberUsage } from "@/lib/subscriptions/usage";
+import { cn } from "@/lib/cn";
 
 const formatNumber = new Intl.NumberFormat("en-US");
 
-export function UsageMeter({ label, value, limit, caption, replaceable = false }: { label: string; value: number; limit: number; caption?: string; replaceable?: boolean }) {
-  const percentage = Math.min(100, limit === 0 ? 0 : Math.round((value / limit) * 100));
+function toneFor(value: number, limit: number): "brand" | "warning" | "danger" {
+  if (limit <= 0) return "brand";
+  const ratio = value / limit;
+  if (ratio >= 1) return "danger";
+  if (ratio >= 0.8) return "warning";
+  return "brand";
+}
+
+export function UsageMeter({
+  label,
+  value,
+  limit,
+  caption,
+  replaceable = false,
+  className,
+}: {
+  label: string;
+  value: number;
+  limit: number;
+  caption?: string;
+  replaceable?: boolean;
+  className?: string;
+}) {
   const reached = value >= limit && !replaceable;
-  return <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-xs font-semibold">{label}</span>
-      <span className={`shrink-0 text-[11px] font-semibold ${reached ? "text-amber-700 dark:text-amber-300" : "text-[var(--muted)]"}`}>
-        {formatNumber.format(value)} <span className="font-normal">/ {formatNumber.format(limit)}</span>
-      </span>
+  const tone = reached ? "danger" : toneFor(value, limit);
+  const percentage = limit === 0 ? 0 : Math.min(100, Math.round((value / limit) * 100));
+  return (
+    <div className={cn("rounded-md border border-line bg-surface p-3", className)}>
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[11.5px] font-medium text-ink-soft">{label}</span>
+        <span className={cn("tabular text-[11px]", reached ? "font-semibold text-danger" : "text-ink-muted")}>
+          {formatNumber.format(value)} <span className="font-normal text-ink-muted/70">/ {formatNumber.format(limit)}</span>
+        </span>
+      </div>
+      <Progress value={value} max={limit} tone={tone} label={`${label} usage`} className="mt-2 h-1" />
+      <p className="mt-1.5 text-[10px] text-ink-muted">{caption ?? `${percentage}% used`}</p>
     </div>
-    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]" role="progressbar" aria-label={`${label} usage`} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={Math.min(value, limit)}>
-      <div className={`h-full rounded-full transition-all ${reached ? "bg-amber-500" : "bg-[var(--accent)]"}`} style={{ width: `${percentage}%` }} />
-    </div>
-    {caption ? <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">{caption}</p> : null}
-  </div>;
+  );
 }
 
 export function UsageMeters({ usage }: { usage: MemberUsage }) {
   const meters = [
-    { key: "contacts" as const, label: "Contacts", value: usage.contacts, limit: FREE_PLAN_LIMITS.contacts },
-    { key: "groups" as const, label: "Groups", value: usage.groups, limit: FREE_PLAN_LIMITS.groups },
-    { key: "companies" as const, label: "Companies", value: usage.companies, limit: FREE_PLAN_LIMITS.companies },
-    { key: "activeSharingRelationships" as const, label: "Active sharing", value: usage.activeSharingRelationships, limit: FREE_PLAN_LIMITS.activeSharingRelationships },
-    { key: "pendingInvitations" as const, label: "Pending invitations", value: usage.pendingInvitations, limit: FREE_PLAN_LIMITS.pendingInvitations },
-    { key: "csvImportsPerMonth" as const, label: "CSV imports this month", value: usage.csvImportsPerMonth, limit: FREE_PLAN_LIMITS.csvImportsPerMonth },
-    { key: "vcardImportsPerMonth" as const, label: "vCard imports this month", value: usage.vcardImportsPerMonth, limit: FREE_PLAN_LIMITS.vcardImportsPerMonth },
-    { key: "profilePictures" as const, label: "Profile photo", value: usage.profilePictures, limit: FREE_PLAN_LIMITS.profilePictures, caption: "One private profile photo; replacing it is always allowed.", replaceable: true },
+    { key: "contacts", label: "Contacts", value: usage.contacts, limit: FREE_PLAN_LIMITS.contacts },
+    { key: "groups", label: "Groups", value: usage.groups, limit: FREE_PLAN_LIMITS.groups },
+    { key: "companies", label: "Companies", value: usage.companies, limit: FREE_PLAN_LIMITS.companies },
+    { key: "activeSharingRelationships", label: "Active sharing", value: usage.activeSharingRelationships, limit: FREE_PLAN_LIMITS.activeSharingRelationships },
+    { key: "pendingInvitations", label: "Pending invitations", value: usage.pendingInvitations, limit: FREE_PLAN_LIMITS.pendingInvitations },
+    { key: "csvImportsPerMonth", label: "CSV imports this month", value: usage.csvImportsPerMonth, limit: FREE_PLAN_LIMITS.csvImportsPerMonth },
+    { key: "vcardImportsPerMonth", label: "vCard imports this month", value: usage.vcardImportsPerMonth, limit: FREE_PLAN_LIMITS.vcardImportsPerMonth },
+    { key: "profilePictures", label: "Profile photo", value: usage.profilePictures, limit: FREE_PLAN_LIMITS.profilePictures, caption: "One private photo; replacing it is allowed.", replaceable: true },
   ];
-  return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-    {meters.map((meter) => <UsageMeter key={meter.key} label={meter.label} value={meter.value} limit={meter.limit} caption={"caption" in meter ? meter.caption : undefined} replaceable={"replaceable" in meter ? meter.replaceable : undefined} />)}
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
-      <p className="text-xs font-semibold">Images</p>
-      <p className="mt-1 text-[11px] text-[var(--muted)]">JPEG, PNG, or WebP up to {FREE_PLAN_LIMITS.imageUploadBytes / (1024 * 1024)} MB each.</p>
-      <p className="mt-2 text-[10px] leading-4 text-[var(--muted)]">Contact pictures are available without a separate count quota.</p>
+  return (
+    <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+      {meters.map((meter) => (
+        <UsageMeter
+          key={meter.key}
+          label={meter.label}
+          value={meter.value}
+          limit={meter.limit}
+          caption={"caption" in meter ? meter.caption : undefined}
+          replaceable={"replaceable" in meter ? meter.replaceable : undefined}
+        />
+      ))}
+      <div className="rounded-md border border-line bg-surface p-3">
+        <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-ink-soft"><ImageIcon size={13} className="text-ink-muted" /> Stored images</div>
+        <p className="mt-1.5 tabular text-[13px] font-semibold text-ink">{formatNumber.format(usage.storedImages)}</p>
+        <p className="mt-1 text-[10px] leading-4 text-ink-muted">JPEG, PNG, or WebP up to 2 MB each. Contact photos have no separate count quota.</p>
+      </div>
     </div>
-  </div>;
+  );
 }
 
 export function MemberUsageCard({ usage, plan = "free", compact = false }: { usage: MemberUsage; plan?: SubscriptionPlanId; compact?: boolean }) {
@@ -49,38 +87,55 @@ export function MemberUsageCard({ usage, plan = "free", compact = false }: { usa
     { key: "contacts" as const, label: "Contacts", value: usage.contacts, limit: FREE_PLAN_LIMITS.contacts },
     { key: "groups" as const, label: "Groups", value: usage.groups, limit: FREE_PLAN_LIMITS.groups },
     { key: "companies" as const, label: "Companies", value: usage.companies, limit: FREE_PLAN_LIMITS.companies },
-    { key: "activeSharingRelationships" as const, label: "Active sharing", value: usage.activeSharingRelationships, limit: FREE_PLAN_LIMITS.activeSharingRelationships },
+    { key: "activeSharingRelationships" as const, label: "Sharing", value: usage.activeSharingRelationships, limit: FREE_PLAN_LIMITS.activeSharingRelationships },
   ];
-  return <Card className={compact ? "p-4" : "p-5"}>
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><ShieldCheck size={17} /></span>
-        <div><p className="text-xs font-semibold">Your plan & usage</p><p className="mt-1 text-[10px] text-[var(--muted)]">{PLAN_CATALOG[plan].name} plan · monthly imports reset on the first in UTC.</p></div>
+  return (
+    <Card className="p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand"><ShieldCheck size={15} /></span>
+          <div>
+            <p className="text-[12px] font-semibold text-ink">{PLAN_CATALOG[plan].name} plan &amp; usage</p>
+            <p className="mt-0.5 text-[10.5px] text-ink-muted">Limits reset monthly for imports.</p>
+          </div>
+        </div>
+        <Link href="/plans" className="inline-flex items-center gap-0.5 text-[11px] font-medium text-brand hover:underline">Plans <ArrowUpRight size={12} /></Link>
       </div>
-      <Link href="/plans" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--accent)] hover:underline">View plans <ArrowUpRight size={13} /></Link>
-    </div>
-    <div className={`mt-4 grid gap-2 ${compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4"}`}>
-      {primary.map((item) => {
-        const percentage = Math.min(100, Math.round((item.value / item.limit) * 100));
-        return <div key={item.key} className="rounded-xl bg-[var(--surface-subtle)] px-3 py-2.5">
-          <div className="flex items-center justify-between gap-2"><span className="text-[10px] font-medium text-[var(--muted)]">{item.label}</span><span className="text-[10px] font-semibold">{formatNumber.format(item.value)}/{item.limit}</span></div>
-          <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--surface-muted)]"><div className={`h-full rounded-full ${item.value >= item.limit ? "bg-amber-500" : "bg-[var(--accent)]"}`} style={{ width: `${percentage}%` }} /></div>
-        </div>;
-      })}
-    </div>
-    {!compact ? <p className="mt-3 text-[10px] text-[var(--muted)]">CSV {usage.csvImportsPerMonth}/{FREE_PLAN_LIMITS.csvImportsPerMonth} · vCard {usage.vcardImportsPerMonth}/{FREE_PLAN_LIMITS.vcardImportsPerMonth} this month</p> : null}
-  </Card>;
+      <div className={cn("mt-3.5 grid gap-2.5", compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
+        {primary.map((item) => {
+          const reached = item.value >= item.limit;
+          return (
+            <div key={item.key}>
+              <div className="flex items-baseline justify-between gap-1">
+                <span className="text-[10.5px] text-ink-muted">{item.label}</span>
+                <span className={cn("tabular text-[10.5px] font-medium", reached ? "text-danger" : "text-ink")}>{formatNumber.format(item.value)}/{item.limit}</span>
+              </div>
+              <Progress value={item.value} max={item.limit} tone={reached ? "danger" : toneFor(item.value, item.limit)} className="mt-1.5 h-1" label={`${item.label} usage`} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-2.5 text-[10px] text-ink-muted">
+        <span>CSV {usage.csvImportsPerMonth}/{FREE_PLAN_LIMITS.csvImportsPerMonth} this month</span>
+        <span>vCard {usage.vcardImportsPerMonth}/{FREE_PLAN_LIMITS.vcardImportsPerMonth} this month</span>
+        <span>{usage.storedImages} stored image{usage.storedImages === 1 ? "" : "s"}</span>
+      </div>
+    </Card>
+  );
 }
 
 export function ResourceLimitNotice({ resource, current, limit }: { resource: Extract<QuotaResource, "contacts" | "groups" | "companies">; current: number; limit: number }) {
   const label = QUOTA_LABELS[resource];
   const resourceName = label.charAt(0).toUpperCase() + label.slice(1);
-  return <div role="status" className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-amber-950 dark:border-amber-900 dark:bg-amber-950/20 dark:text-amber-100">
-    <CircleAlert size={18} className="mt-0.5 shrink-0 text-amber-700 dark:text-amber-300" />
-    <div className="min-w-0 flex-1">
-      <p className="text-xs font-semibold">You’ve reached your Free {resourceName.toLowerCase()} limit</p>
-      <p className="mt-1 text-[11px] leading-5 text-amber-900/80 dark:text-amber-200/80">You’re using {current} of {limit}. Your existing records remain available to view, edit, export, and delete. See what’s included in each plan.</p>
-    </div>
-    <Link href="/plans" className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-amber-300 bg-white px-3 py-2 text-[10px] font-semibold text-amber-900 transition hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 dark:hover:bg-amber-950/60">View plans <ArrowUpRight size={12} /></Link>
-  </div>;
+  return (
+    <Alert
+      tone="warning"
+      icon={CircleAlert}
+      title={`You've reached your Free ${resourceName.toLowerCase()} limit`}
+      action={<Button asChild variant="secondary" size="sm"><Link href="/plans">View plans <ArrowUpRight size={12} /></Link></Button>}
+    >
+      You&apos;re using {current} of {limit}. Existing records remain available to view, edit, export, and delete. New {label} are paused
+      until you free up capacity or a higher plan becomes available.
+    </Alert>
+  );
 }
