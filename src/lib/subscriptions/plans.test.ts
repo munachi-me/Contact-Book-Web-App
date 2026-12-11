@@ -3,8 +3,11 @@ import { toApiError } from "@/lib/http";
 import {
   assertQuotaCapacity,
   FREE_PLAN_LIMITS,
+  getPlanLimit,
   getUtcMonthWindow,
+  isPlanPurchasable,
   PLAN_CATALOG,
+  PLAN_LIST,
   QuotaExceededError,
 } from "@/lib/subscriptions/plans";
 
@@ -84,5 +87,51 @@ describe("subscription plan metadata", () => {
     const { start, end } = getUtcMonthWindow(new Date("2026-12-31T23:59:59.000Z"));
     expect(start.toISOString()).toBe("2026-12-01T00:00:00.000Z");
     expect(end.toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  });
+});
+
+describe("plan presentation and purchase safety", () => {
+  it("keeps a stable display order and marks paid tiers as coming soon", () => {
+    expect(PLAN_LIST.map((plan) => plan.id)).toEqual(["free", "plus", "pro"]);
+    expect(PLAN_LIST.map((plan) => plan.displayOrder)).toEqual([0, 1, 2]);
+    expect(PLAN_CATALOG.free.availability).toBe("available");
+    expect(PLAN_CATALOG.free.registrationOpen).toBe(true);
+    expect(PLAN_CATALOG.plus.availability).toBe("coming-soon");
+    expect(PLAN_CATALOG.pro.availability).toBe("coming-soon");
+    expect(PLAN_CATALOG.plus.registrationOpen).toBe(false);
+    expect(PLAN_CATALOG.pro.registrationOpen).toBe(false);
+  });
+
+  it("does not allow any paid plan to be purchased or activated", () => {
+    for (const plan of PLAN_LIST) {
+      expect(isPlanPurchasable(plan.id)).toBe(false);
+    }
+  });
+
+  it("shows indicative paid quotas that are larger than Free without enforcing them", () => {
+    const resources = ["contacts", "groups", "companies", "activeSharingRelationships", "pendingInvitations", "csvImportsPerMonth", "vcardImportsPerMonth"] as const;
+    for (const resource of resources) {
+      expect(PLAN_CATALOG.plus.plannedLimits?.[resource]).toBeGreaterThan(FREE_PLAN_LIMITS[resource]);
+      expect(PLAN_CATALOG.pro.plannedLimits?.[resource]).toBeGreaterThan(PLAN_CATALOG.plus.plannedLimits?.[resource] ?? 0);
+      expect(getPlanLimit("plus", resource)).toBe(FREE_PLAN_LIMITS[resource]);
+      expect(getPlanLimit("pro", resource)).toBe(FREE_PLAN_LIMITS[resource]);
+    }
+    expect(PLAN_CATALOG.plus.storageLimitIndicative).toBe(true);
+    expect(PLAN_CATALOG.pro.storageLimitBytes).toBeGreaterThan(PLAN_CATALOG.plus.storageLimitBytes ?? 0);
+  });
+
+  it("enforces Free limits even if a caller claims a paid plan", () => {
+    expect(() => assertQuotaCapacity({ resource: "contacts", current: 100, requested: 1, plan: "pro" })).toThrow(QuotaExceededError);
+    try {
+      assertQuotaCapacity({ resource: "contacts", current: 100, requested: 1, plan: "pro" });
+    } catch (error) {
+      expect(error).toMatchObject({ limit: 100, plan: "pro" });
+    }
+  });
+
+  it("treats paid features as planned, not active", () => {
+    expect(PLAN_CATALOG.free.featurePermissions.advancedOrganization).toBe(false);
+    expect(PLAN_CATALOG.plus.featurePermissions.advancedOrganization).toBe(true);
+    expect(PLAN_CATALOG.pro.featurePermissions.prioritySupport).toBe(true);
   });
 });

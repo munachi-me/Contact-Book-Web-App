@@ -1,17 +1,39 @@
 import type { LucideIcon } from "lucide-react";
+import { cn } from "@/lib/cn";
 
-export function PageHeader({ eyebrow, title, description, icon: Icon, actions }: { eyebrow?: string; title: string; description?: string; icon?: LucideIcon; actions?: React.ReactNode }) {
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  icon: Icon,
+  actions,
+  className,
+  breadcrumb,
+}: {
+  eyebrow?: string;
+  title: React.ReactNode;
+  description?: React.ReactNode;
+  icon?: LucideIcon;
+  actions?: React.ReactNode;
+  className?: string;
+  breadcrumb?: React.ReactNode;
+}) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className={cn("mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between", className)}>
       <div className="min-w-0">
-        {eyebrow ? <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent)]">{eyebrow}</p> : null}
-        <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-[var(--text)] sm:text-[28px]">
-          {Icon ? <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Icon size={21} /></span> : null}
-          <span>{title}</span>
+        {breadcrumb ? <div className="mb-2">{breadcrumb}</div> : null}
+        {eyebrow ? <p className="eyebrow mb-1.5">{eyebrow}</p> : null}
+        <h1 className="type-h1 flex items-center gap-2.5 text-ink">
+          {Icon ? (
+            <span className="hidden size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted sm:flex">
+              <Icon size={16} strokeWidth={1.8} />
+            </span>
+          ) : null}
+          <span className="min-w-0">{title}</span>
         </h1>
-        {description ? <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">{description}</p> : null}
+        {description ? <div className="mt-1.5 max-w-2xl text-[13px] leading-5 text-ink-muted">{description}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
   );
 }

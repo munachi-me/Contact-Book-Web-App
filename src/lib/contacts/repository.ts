@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { contactAddresses, contactEmails, contactLabels, contactNotes, contactPhones, contactShares, contactSocialLinks, contacts, groupMembers, groupShares } from "@/db/schema";
 import { normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
@@ -33,6 +33,7 @@ export async function listContacts(input: {
   search?: string;
   favorite?: boolean;
   groupId?: string;
+  sort?: "name" | "recent" | "favorites";
   page?: number;
   pageSize?: number;
 }) {
@@ -59,8 +60,13 @@ export async function listContacts(input: {
   }
   const where = and(...conditions);
   const [totalResult] = await db.select({ value: count() }).from(contacts).where(where);
+  const orderBy = input.sort === "recent"
+    ? [desc(contacts.updatedAt), asc(contacts.lastName), asc(contacts.firstName)]
+    : input.sort === "favorites"
+      ? [desc(contacts.isFavorite), asc(contacts.lastName), asc(contacts.firstName)]
+      : [asc(contacts.lastName), asc(contacts.firstName), asc(contacts.createdAt)];
   const rows = await db.select().from(contacts).where(where)
-    .orderBy(asc(contacts.lastName), asc(contacts.firstName), asc(contacts.createdAt))
+    .orderBy(...orderBy)
     .limit(pageSize).offset((page - 1) * pageSize);
   return { contacts: await addContactDetails(rows.map((row) => row.id), rows), total: Number(totalResult?.value ?? 0), page, pageSize };
 }

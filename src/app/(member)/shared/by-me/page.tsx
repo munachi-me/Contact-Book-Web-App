@@ -6,6 +6,7 @@ import { requireMember } from "@/lib/member-session";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { SharedRelationshipList } from "@/components/member/shared-relationships";
+import { SharedTabs } from "@/components/member/shared-tabs";
 
 export default async function SharedByMePage() {
   const member = await requireMember();
@@ -19,5 +20,5 @@ export default async function SharedByMePage() {
     ...contactRows.map((row) => ({ id: row.id, resourceId: row.resourceId, resourceName: row.displayName || [row.firstName, row.lastName].filter(Boolean).join(" "), permission: row.permission, memberName: row.memberName, memberEmail: row.memberEmail, type: "contact" as const })),
     ...groupRows.map((row) => ({ id: row.id, resourceId: row.resourceId, resourceName: row.name, permission: row.permission, memberName: row.memberName, memberEmail: row.memberEmail, type: "group" as const })),
   ];
-  return <PageContainer><PageHeader eyebrow="Collaboration" title="Shared by me" icon={Send} description="Change access levels or revoke a relationship at any time." /><SharedRelationshipList relationships={relationships} direction="outgoing" /></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Collaboration" title="Shared by me" icon={Send} actions={<SharedTabs active="by-me" />} description="Change access levels or revoke a relationship at any time." /><SharedRelationshipList relationships={relationships} direction="outgoing" /></PageContainer>;
 }

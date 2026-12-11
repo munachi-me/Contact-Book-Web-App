@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Bell, ContactRound, KeyRound, Palette, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, Bell, KeyRound, Palette, Sparkles, UserRound } from "lucide-react";
 import { requireMember } from "@/lib/member-session";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Avatar } from "@/components/ui/avatar";
 
 const sections = [
   { href: "/settings/profile", title: "Profile", description: "Your name, profile photo, and account email address.", icon: UserRound },
@@ -13,6 +15,36 @@ const sections = [
 ];
 
 export default async function SettingsPage() {
-  await requireMember();
-  return <PageContainer><PageHeader eyebrow="Your account" title="Settings" icon={ContactRound} description="Manage the details and preferences behind your workspace." /><div className="grid gap-3 md:grid-cols-2">{sections.map(({ href, title, description, icon: Icon }) => <Link key={href} href={href} className="group"><Card className="flex h-full items-start gap-4 p-5 transition group-hover:border-[color-mix(in_srgb,var(--accent)_35%,var(--border))]"><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]"><Icon size={18} /></span><div className="min-w-0 flex-1"><h2 className="text-sm font-semibold">{title}</h2><p className="mt-1 text-xs leading-5 text-[var(--muted)]">{description}</p></div><ArrowRight size={15} className="mt-1 shrink-0 text-[var(--muted)] transition group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" /></Card></Link>)}</div><p className="mt-6 flex items-center gap-2 text-[11px] text-[var(--muted)]"><Bell size={14} /> Contact Book never sends email or push notifications.</p></PageContainer>;
+  const member = await requireMember();
+  return (
+    <PageContainer>
+      <PageHeader eyebrow="Your account" title="Settings" description="Manage the details and preferences behind your workspace." />
+
+      <Card className="mb-4 flex flex-wrap items-center gap-3 p-4">
+        <Avatar name={member.name} size="lg" src={member.avatarKey ? "/api/account/image" : null} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-ink">{member.name}</p>
+          <p className="truncate text-[11px] text-ink-muted">{member.email}</p>
+        </div>
+        <Badge variant="success" className="capitalize">{member.subscriptionPlan} plan</Badge>
+        <Badge variant={member.status === "active" ? "neutral" : "danger"} className="capitalize">{member.status}</Badge>
+      </Card>
+
+      <div className="grid gap-2.5 md:grid-cols-2">
+        {sections.map(({ href, title, description, icon: Icon }) => (
+          <Link key={href} href={href} className="group">
+            <Card className="flex h-full items-start gap-3 p-4 transition-colors group-hover:border-line-strong">
+              <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition-colors group-hover:text-brand"><Icon size={15} /></span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[12.5px] font-semibold text-ink">{title}</h2>
+                <p className="mt-0.5 text-[11px] leading-5 text-ink-muted">{description}</p>
+              </div>
+              <ArrowRight size={14} className="mt-1 shrink-0 text-ink-muted transition group-hover:translate-x-0.5 group-hover:text-brand" />
+            </Card>
+          </Link>
+        ))}
+      </div>
+      <p className="mt-5 flex items-center gap-1.5 text-[10.5px] text-ink-muted"><Bell size={12} /> Contact Book never sends email or push notifications.</p>
+    </PageContainer>
+  );
 }

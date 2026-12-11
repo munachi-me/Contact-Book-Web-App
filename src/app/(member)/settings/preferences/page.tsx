@@ -19,5 +19,5 @@ export default async function PreferencesPage() {
     birthdayReminderDays: stored?.birthdayReminderDays ?? [0, 1, 3, 7],
     inAppNotifications: stored?.inAppNotifications ?? true,
   };
-  return <PageContainer><PageHeader eyebrow="Your account" title="Preferences" icon={Palette} description="Tune your workspace to your day and your local time." /><div className="max-w-2xl"><PreferencesSettingsForm initial={initial} /></div></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Your account" title="Preferences" icon={Palette} description="Tune your workspace to your day and your local time." /><div className="mx-auto max-w-2xl"><PreferencesSettingsForm initial={initial} /></div></PageContainer>;
 }

@@ -11,5 +11,5 @@ export const metadata: Metadata = { title: "Profile settings" };
 
 export default async function ProfileSettingsPage() {
   const member = await requireMember();
-  return <PageContainer><PageHeader eyebrow="Your account" title="Profile" icon={UserRound} description="Keep your account identity and profile photo current." /><div className="max-w-2xl space-y-4"><ProfileImageManager hasImage={Boolean(member.avatarKey)} storageEnabled={isImageStorageConfigured()} /><ProfileSettingsForm initialName={member.name} initialEmail={member.email} /></div></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Your account" title="Profile" icon={UserRound} description="Keep your account identity and profile photo current." /><div className="mx-auto max-w-2xl space-y-4"><ProfileImageManager hasImage={Boolean(member.avatarKey)} storageEnabled={isImageStorageConfigured()} /><ProfileSettingsForm initialName={member.name} initialEmail={member.email} /></div></PageContainer>;
 }

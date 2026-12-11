@@ -16,10 +16,31 @@ export function NotificationList({ notifications }: { notifications: Notificatio
   const [busyId, setBusyId] = useState("");
   async function markRead(id: string) {
     setBusyId(id);
-    try { const response = await fetch(`/api/notifications/${id}`, { method: "PATCH" }); if (!response.ok) throw new Error(); router.refresh(); }
-    catch { toast.error("Could not mark notification as read."); }
-    finally { setBusyId(""); }
+    try {
+      const response = await fetch(`/api/notifications/${id}`, { method: "PATCH" });
+      if (!response.ok) throw new Error();
+      router.refresh();
+    } catch {
+      toast.error("Could not mark notification as read.");
+    } finally {
+      setBusyId("");
+    }
   }
   if (!notifications.length) return <EmptyState icon={Bell} title="You're all caught up" description="Birthday reminders and account updates will appear here." />;
-  return <div className="space-y-2">{notifications.map((notification) => <Card key={notification.id} className={`flex items-start gap-4 p-4 ${notification.readAt ? "opacity-75" : "border-[color-mix(in_srgb,var(--accent)_30%,var(--border))]"}`}><span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]">{notification.type === "birthday" ? <Cake size={17} /> : <Bell size={17} />}</span><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{notification.title}</p><p className="mt-1 text-xs leading-5 text-[var(--muted)]">{notification.body}</p><p className="mt-2 text-[10px] text-[var(--muted)]">{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(notification.createdAt))}</p>{notification.resourceId ? <Link href={`/contacts/${notification.resourceId}`} className="mt-2 inline-block text-[11px] font-semibold text-[var(--accent)] hover:underline">View contact</Link> : null}</div>{notification.readAt ? <span className="text-[var(--success)]" title="Read"><Check size={17} /></span> : <Button size="sm" variant="ghost" onClick={() => markRead(notification.id)} disabled={busyId === notification.id}>Mark read</Button>}</Card>)}</div>;
+  return (
+    <div className="space-y-2">
+      {notifications.map((notification) => (
+        <Card key={notification.id} className={`flex items-start gap-3 p-3.5 ${notification.readAt ? "opacity-70" : "border-brand/25"}`}>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand">{notification.type === "birthday" ? <Cake size={14} /> : <Bell size={14} />}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-medium text-ink">{notification.title}</p>
+            <p className="mt-0.5 text-[11.5px] leading-5 text-ink-muted">{notification.body}</p>
+            <p className="mt-1.5 text-[10px] text-ink-muted">{new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(notification.createdAt))}</p>
+            {notification.resourceId ? <Link href={`/contacts/${notification.resourceId}`} className="mt-1.5 inline-block text-[10.5px] font-medium text-brand hover:underline">View contact</Link> : null}
+          </div>
+          {notification.readAt ? <span className="text-success" title="Read"><Check size={15} /></span> : <Button size="xs" variant="ghost" onClick={() => markRead(notification.id)} disabled={busyId === notification.id}>Mark read</Button>}
+        </Card>
+      ))}
+    </div>
+  );
 }

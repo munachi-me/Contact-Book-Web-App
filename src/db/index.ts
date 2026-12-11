@@ -1,12 +1,9 @@
 import "server-only";
-import { Pool } from "@neondatabase/serverless";
-import { drizzle } from "drizzle-orm/neon-serverless";
+import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
 import * as schema from "./schema";
 import { getRuntimeDatabaseUrl, ServerConfigurationError } from "@/lib/server-config";
 
-// The URL is selected lazily so a missing database configuration does not prevent
-// public pages or a production build from starting. Runtime queries use the pooled
-// URL when supplied; migrations use DATABASE_URL directly.
 function runtimeConnectionString() {
   try {
     return getRuntimeDatabaseUrl();

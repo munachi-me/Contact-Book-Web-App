@@ -6,6 +6,7 @@ import { requireMember } from "@/lib/member-session";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { SharedRelationshipList } from "@/components/member/shared-relationships";
+import { SharedTabs } from "@/components/member/shared-tabs";
 
 export default async function SharedWithMePage() {
   const member = await requireMember();
@@ -19,5 +20,5 @@ export default async function SharedWithMePage() {
     ...contactRows.map((row) => ({ id: row.id, resourceId: row.resourceId, resourceName: row.displayName || [row.firstName, row.lastName].filter(Boolean).join(" "), permission: row.permission, memberName: row.memberName, memberEmail: row.memberEmail, type: "contact" as const })),
     ...groupRows.map((row) => ({ id: row.id, resourceId: row.resourceId, resourceName: row.name, permission: row.permission, memberName: row.memberName, memberEmail: row.memberEmail, type: "group" as const })),
   ];
-  return <PageContainer><PageHeader eyebrow="Collaboration" title="Shared with me" icon={Share2} description="Contacts and groups other members have explicitly shared with you." /><SharedRelationshipList relationships={relationships} direction="incoming" /></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Collaboration" title="Shared with me" icon={Share2} actions={<SharedTabs active="with-me" />} description="Contacts and groups other members have explicitly shared with you." /><SharedRelationshipList relationships={relationships} direction="incoming" /></PageContainer>;
 }

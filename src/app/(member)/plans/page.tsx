@@ -1,69 +1,125 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Check, Clock3, ContactRound, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Clock3, ShieldCheck, Sparkles } from "lucide-react";
 import { requireMember } from "@/lib/member-session";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Panel } from "@/components/ui/panel";
+import { Progress } from "@/components/ui/progress";
+import { Alert } from "@/components/ui/alert";
 import { UsageMeters } from "@/components/subscriptions/usage-components";
+import { PlanComparisonTable, PricingCards } from "@/components/subscriptions/pricing";
 import { FREE_PLAN_LIMITS, PLAN_CATALOG } from "@/lib/subscriptions/plans";
 import { getMemberUsage } from "@/lib/subscriptions/usage";
 
-export const metadata: Metadata = { title: "Plans & usage" };
+export const metadata: Metadata = { title: "Plan & usage" };
 
-const planCards = [PLAN_CATALOG.free, PLAN_CATALOG.plus, PLAN_CATALOG.pro];
+const numberFormat = new Intl.NumberFormat("en-US");
 
 export default async function PlansPage() {
   const member = await requireMember();
   const usage = await getMemberUsage(member.id);
+  const plan = PLAN_CATALOG[member.subscriptionPlan];
   const resetDate = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(usage.resetsAt));
+  const capacity = [
+    { label: "Contacts", used: usage.contacts, limit: FREE_PLAN_LIMITS.contacts },
+    { label: "Groups", used: usage.groups, limit: FREE_PLAN_LIMITS.groups },
+    { label: "Companies", used: usage.companies, limit: FREE_PLAN_LIMITS.companies },
+    { label: "Active sharing", used: usage.activeSharingRelationships, limit: FREE_PLAN_LIMITS.activeSharingRelationships },
+  ];
 
-  return <PageContainer>
-    <PageHeader eyebrow="Plans & usage" title="A plan that grows with your network" icon={Sparkles} description="Start with a generous Free workspace. Plus and Pro are planned, but not available to purchase or activate yet." actions={<Badge variant="blue">{PLAN_CATALOG[member.subscriptionPlan].name} plan</Badge>} />
+  return (
+    <PageContainer>
+      <PageHeader
+        eyebrow="Plan & usage"
+        title="Your plan, in plain sight."
+        description="See what is included, how much room is left, and what is planned next. Your existing data stays yours at every limit."
+        actions={<Badge variant="success"><ShieldCheck size={11} /> {plan.name} plan active</Badge>}
+      />
 
-    <section className="relative overflow-hidden rounded-[28px] border border-[var(--border)] bg-[linear-gradient(135deg,var(--surface)_0%,var(--accent-soft)_100%)] p-6 shadow-[var(--shadow)] sm:p-9" aria-labelledby="plans-heading">
-      <div className="pointer-events-none absolute -right-12 -top-16 size-64 rounded-full bg-[var(--accent)] opacity-[.07] blur-3xl" />
-      <div className="relative max-w-2xl">
-        <Badge variant="neutral"><ContactRound size={13} className="mr-1.5" />No payment setup required</Badge>
-        <h2 id="plans-heading" className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">Useful from day one. Clear about what’s next.</h2>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-[var(--muted)]">Keep your contacts, companies, groups, notes, photos, exports, search, filters, and birthday reminders in one place. Your existing data stays yours even when you reach a Free plan limit.</p>
+      <div className="grid gap-3 md:grid-cols-3">
+        <Card className="p-4">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">Current plan</p>
+          <p className="mt-1.5 text-[18px] font-semibold tracking-[-0.02em] text-ink">{plan.name}</p>
+          <p className="mt-0.5 text-[11px] text-ink-muted">{plan.tagline} · {plan.priceDisplay} {plan.priceLabel ?? ""}</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">Status</p>
+          <p className="mt-1.5 flex items-center gap-1.5 text-[18px] font-semibold tracking-[-0.02em] text-ink"><span className="size-2 rounded-full bg-success" /> Active</p>
+          <p className="mt-0.5 text-[11px] text-ink-muted">No renewal date. Free never expires.</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink-muted">Monthly imports reset</p>
+          <p className="mt-1.5 text-[18px] font-semibold tracking-[-0.02em] text-ink">{resetDate}</p>
+          <p className="mt-0.5 text-[11px] text-ink-muted">00:00 UTC · CSV and vCard counted separately.</p>
+        </Card>
       </div>
-    </section>
 
-    <div className="mt-6 grid gap-4 lg:grid-cols-3">
-      {planCards.map((plan) => {
-        const current = member.subscriptionPlan === plan.id;
-        const available = plan.availability === "available";
-        return <Card key={plan.id} className={`relative flex h-full flex-col overflow-hidden p-5 sm:p-6 ${plan.id === "free" ? "border-[color-mix(in_srgb,var(--accent)_45%,var(--border))] shadow-[0_16px_38px_color-mix(in_srgb,var(--accent)_10%,transparent)]" : ""}`}>
-          {plan.id === "free" ? <div className="absolute inset-x-0 top-0 h-1 bg-[var(--accent)]" /> : null}
-          <div className="flex items-start justify-between gap-3">
-            <div><p className="text-lg font-bold">{plan.name}</p><p className="mt-1 text-xs leading-5 text-[var(--muted)]">{plan.description}</p></div>
-            {current ? <Badge variant="green">Current plan</Badge> : available ? <Badge variant="neutral">Available</Badge> : <Badge variant="amber"><Clock3 size={12} className="mr-1" />Coming soon</Badge>}
+      <section id="usage" className="mt-6 scroll-mt-20">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="text-[13.5px] font-semibold text-ink">Current usage</h2>
+            <p className="mt-0.5 text-[11.5px] text-ink-muted">Quotas are enforced on the server before creation or invitation acceptance.</p>
           </div>
-          <div className="mt-6 min-h-12 border-b border-[var(--border)] pb-4">
-            {available ? <p className="text-2xl font-bold tracking-tight">Free<span className="ml-1 text-xs font-medium text-[var(--muted)]">forever</span></p> : <p className="text-lg font-semibold">Coming soon</p>}
-            {!available ? <p className="mt-1 text-[10px] text-[var(--muted)]">Pricing and exact quotas have not been set.</p> : null}
-          </div>
-          <ul className="mt-4 flex-1 space-y-3">
-            {plan.highlights.map((highlight) => <li key={highlight} className="flex items-start gap-2.5 text-[11px] leading-5"><Check size={14} className="mt-0.5 shrink-0 text-[var(--success)]" /><span>{highlight}</span></li>)}
-          </ul>
-          {available ? <Button asChild variant={current ? "secondary" : "default"} className="mt-6 w-full"><Link href="#usage">{current ? "View your usage" : "Review Free details"}<ArrowRight size={15} /></Link></Button> : <Button type="button" variant="secondary" disabled className="mt-6 w-full">Coming soon</Button>}
-        </Card>;
-      })}
-    </div>
+          <Link href="/dashboard" className="text-[11px] font-medium text-brand hover:underline">Back to overview</Link>
+        </div>
+        <UsageMeters usage={usage} />
+      </section>
 
-    <section id="usage" className="mt-8 scroll-mt-24" aria-labelledby="usage-heading">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div><p className="text-[10px] font-bold uppercase tracking-[.15em] text-[var(--accent)]">Your account</p><h2 id="usage-heading" className="mt-1 text-lg font-bold">Free plan usage</h2><p className="mt-1 text-xs text-[var(--muted)]">Monthly import counters reset on {resetDate} at 00:00 UTC.</p></div>
-        <Link href="/dashboard" className="text-xs font-semibold text-[var(--accent)] hover:underline">Back to your workspace</Link>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <Panel title="Remaining capacity" description="What you can still add on Free." bodyClassName="divide-y divide-line">
+          {capacity.map((item) => {
+            const remaining = Math.max(0, item.limit - item.used);
+            const pct = Math.min(100, Math.round((item.used / item.limit) * 100));
+            return (
+              <div key={item.label} className="flex items-center gap-3 px-4 py-2.5">
+                <span className="w-28 shrink-0 text-[11.5px] text-ink-soft">{item.label}</span>
+                <Progress value={item.used} max={item.limit} tone={item.used >= item.limit ? "danger" : item.used / item.limit >= 0.8 ? "warning" : "brand"} className="flex-1" label={`${item.label} remaining capacity`} />
+                <span className="w-24 shrink-0 text-right tabular text-[10.5px] text-ink-muted">{numberFormat.format(remaining)} left · {pct}% used</span>
+              </div>
+            );
+          })}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 py-2.5 text-[10.5px] text-ink-muted">
+            <span>CSV imports: {FREE_PLAN_LIMITS.csvImportsPerMonth - usage.csvImportsPerMonth} left this month</span>
+            <span>vCard imports: {FREE_PLAN_LIMITS.vcardImportsPerMonth - usage.vcardImportsPerMonth} left this month</span>
+            <span>Stored images: {usage.storedImages}</span>
+          </div>
+        </Panel>
+
+        <Panel title="Included on Free">
+          <div className="grid gap-2 p-4">
+            {PLAN_CATALOG.free.includedFeatures.map((feature) => (
+              <div key={feature} className="flex items-center gap-2 text-[11.5px] text-ink-soft"><Check size={12} className="shrink-0 text-success" />{feature}</div>
+            ))}
+            <div className="mt-1 rounded-md border border-line bg-surface-2/50 px-2.5 py-2 text-[10.5px] leading-4 text-ink-muted">
+              Up to 2 MB per image. One replaceable profile photo. Contact photos have no separate count quota.
+            </div>
+          </div>
+        </Panel>
       </div>
-      <UsageMeters usage={usage} />
-      <Card className="mt-4 p-4 sm:p-5">
-        <div className="flex items-start gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)]"><Sparkles size={15} /></span><div className="min-w-0 flex-1"><h3 className="text-xs font-semibold">Included on Free</h3><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{PLAN_CATALOG.free.includedFeatures.map((feature) => <div key={feature} className="flex items-center gap-2 text-[11px] text-[var(--muted)]"><Check size={13} className="shrink-0 text-[var(--success)]" />{feature}</div>)}</div><p className="mt-3 text-[11px] leading-5 text-[var(--muted)]">If a creation limit is reached, you can still view, edit, export, and delete existing data. Paid plans are Coming Soon; no checkout or plan activation is available.</p></div></div>
-      </Card>
-      <p className="mt-3 text-[10px] text-[var(--muted)]">Per-image upload maximum: {FREE_PLAN_LIMITS.imageUploadBytes / (1024 * 1024)} MB. Your profile photo can be replaced at any time.</p>
-    </section>
-  </PageContainer>;
+
+      <Alert tone="warning" icon={Clock3} className="mt-4" title="Plus and Pro are coming soon" action={<Button asChild variant="secondary" size="sm"><Link href="/pricing">Plan details <ArrowRight size={12} /></Link></Button>}>
+        Paid plans cannot be purchased or activated yet. No payment provider is connected, and the quotas shown for paid tiers are indicative.
+      </Alert>
+
+      <section className="mt-6">
+        <div className="mb-3">
+          <h2 className="text-[13.5px] font-semibold text-ink">Available and planned plans</h2>
+          <p className="mt-0.5 text-[11.5px] text-ink-muted">Free is active today. Paid tiers are clearly marked and disabled.</p>
+        </div>
+        <PricingCards currentPlan={member.subscriptionPlan} mode="member" />
+      </section>
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-center gap-2">
+          <h2 className="text-[13.5px] font-semibold text-ink">Compare every limit</h2>
+          <Badge variant="neutral"><Sparkles size={10} /> Indicative paid quotas</Badge>
+        </div>
+        <PlanComparisonTable currentPlan={member.subscriptionPlan} />
+      </section>
+    </PageContainer>
+  );
 }
