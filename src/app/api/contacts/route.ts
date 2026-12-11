@@ -27,6 +27,8 @@ export async function GET(request: NextRequest) {
       search: query.get("q") ?? undefined,
       favorite: favorite === "true" ? true : favorite === "false" ? false : undefined,
       groupId: groupCheck?.success ? groupCheck.data : undefined,
+      companyId: query.get("companyId") || undefined,
+      sort: query.get("sort") === "recent" ? "recent" : query.get("sort") === "added" ? "added" : query.get("sort") === "favorites" ? "favorites" : "name",
       page,
       pageSize,
     });

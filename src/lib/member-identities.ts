@@ -14,6 +14,43 @@ export class ManagedAuthIdentityError extends Error {
 
 type ManagedAuthUser = { id: string; name: string; email: string; emailVerified?: boolean };
 
+function createIsolatedAuth(origin: string | null) {
+  const { baseUrl, cookieSecret } = getMemberAuthConfig();
+  const sessionCookies = new Map<string, string>();
+  const context = () => ({
+    // This jar starts empty and captures only cookies returned by this isolated
+    // request; it never reads or writes the current browser's cookies.
+    getCookies: () => [...sessionCookies].map(([name, value]) => `${name}=${value}`).join("; "),
+    setCookie: (name: string, value: string, options: CookieOptions) => {
+      if (!value || options.maxAge === 0 || (options.expires && options.expires.getTime() <= Date.now())) {
+        sessionCookies.delete(name);
+      } else {
+        sessionCookies.set(name, value);
+      }
+    },
+    getHeader: (name: string) => name.toLowerCase() === "origin" ? origin : null,
+    getOrigin: () => origin ?? "",
+    getFramework: () => "nextjs",
+  });
+  const auth = createAuthServer({
+    baseUrl,
+    cookieSecret,
+    sameSite: "strict",
+    log: resolveNeonAuthLogging({ logLevel: "silent" }),
+    context,
+  });
+  return { auth, sessionCookies };
+}
+
+export async function verifyManagedAuthPassword(input: { email: string; password: string; origin: string | null }): Promise<boolean> {
+  const { auth, sessionCookies } = createIsolatedAuth(input.origin);
+  const result = await auth.signIn.email({ email: input.email, password: input.password });
+  if (sessionCookies.size) {
+    try { await auth.signOut(); } catch { /* The captured session stays isolated. */ }
+  }
+  return !result.error;
+}
+
 /**
  * Create a member through Neon Managed Auth with an isolated request context.
  * In particular, this context never reads or writes the administrator's
@@ -25,30 +62,7 @@ export async function createManagedAuthIdentity(input: {
   password: string;
   origin: string | null;
 }): Promise<ManagedAuthUser> {
-  const { baseUrl, cookieSecret } = getMemberAuthConfig();
-  const sessionCookies = new Map<string, string>();
-  const context = () => ({
-    // This jar starts empty and captures only cookies returned by this isolated
-    // sign-up request; it never reads or writes the administrator's browser.
-    getCookies: () => [...sessionCookies].map(([name, value]) => `${name}=${value}`).join("; "),
-    setCookie: (name: string, value: string, options: CookieOptions) => {
-      if (!value || options.maxAge === 0 || (options.expires && options.expires.getTime() <= Date.now())) {
-        sessionCookies.delete(name);
-      } else {
-        sessionCookies.set(name, value);
-      }
-    },
-    getHeader: (name: string) => name.toLowerCase() === "origin" ? input.origin : null,
-    getOrigin: () => input.origin ?? "",
-    getFramework: () => "nextjs",
-  });
-  const auth = createAuthServer({
-    baseUrl,
-    cookieSecret,
-    sameSite: "strict",
-    log: resolveNeonAuthLogging({ logLevel: "silent" }),
-    context,
-  });
+  const { auth, sessionCookies } = createIsolatedAuth(input.origin);
 
   const result = await auth.signUp.email({ name: input.name, email: input.email, password: input.password });
   if (sessionCookies.size) {

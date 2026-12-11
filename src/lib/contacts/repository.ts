@@ -33,7 +33,8 @@ export async function listContacts(input: {
   search?: string;
   favorite?: boolean;
   groupId?: string;
-  sort?: "name" | "recent" | "favorites";
+  companyId?: string;
+  sort?: "name" | "recent" | "added" | "favorites";
   page?: number;
   pageSize?: number;
 }) {
@@ -45,6 +46,11 @@ export async function listContacts(input: {
   if (input.groupId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.groupId)) {
     conditions.push(sql`${contacts.id} in (select gm.contact_id from group_members gm inner join groups g on g.id = gm.group_id where g.id = ${input.groupId}::uuid and g.owner_id = ${input.ownerId})`);
   } else if (input.groupId) {
+    conditions.push(eq(contacts.id, "00000000-0000-4000-8000-000000000000"));
+  }
+  if (input.companyId && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.companyId)) {
+    conditions.push(eq(contacts.companyId, input.companyId));
+  } else if (input.companyId) {
     conditions.push(eq(contacts.id, "00000000-0000-4000-8000-000000000000"));
   }
   if (search) {
@@ -62,6 +68,8 @@ export async function listContacts(input: {
   const [totalResult] = await db.select({ value: count() }).from(contacts).where(where);
   const orderBy = input.sort === "recent"
     ? [desc(contacts.updatedAt), asc(contacts.lastName), asc(contacts.firstName)]
+    : input.sort === "added"
+      ? [desc(contacts.createdAt), asc(contacts.lastName), asc(contacts.firstName)]
     : input.sort === "favorites"
       ? [desc(contacts.isFavorite), asc(contacts.lastName), asc(contacts.firstName)]
       : [asc(contacts.lastName), asc(contacts.firstName), asc(contacts.createdAt)];

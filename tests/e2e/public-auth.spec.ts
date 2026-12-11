@@ -2,8 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test("public landing page links to member registration and sign in", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /every connection/i })).toBeVisible();
-  await expect(page.getByRole("link", { name: /start free/i }).first()).toHaveAttribute("href", "/register");
+  await expect(page.getByRole("heading", { name: /your people/i }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /get started free/i }).first()).toHaveAttribute("href", "/register");
   await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toHaveAttribute("href", "/login");
 });
 

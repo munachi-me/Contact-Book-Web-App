@@ -259,3 +259,79 @@ export function SharingPreview() {
     </div>
   );
 }
+
+export function GroupsPreview() {
+  const groups = [
+    { name: "Design partners", detail: "8 contacts · shared with Nia", tone: "Viewer" },
+    { name: "Northstar team", detail: "12 contacts · private", tone: "Owner" },
+    { name: "Clients", detail: "6 contacts · 2 active shares", tone: "Editor" },
+    { name: "Family", detail: "9 contacts · private", tone: "Owner" },
+  ];
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
+      <WindowChrome path="/groups" />
+      <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+        <div><p className="text-[8px] uppercase tracking-[0.12em] text-ink-muted">Organize</p><p className="text-[12px] font-semibold tracking-[-0.02em]">Groups <span className="font-normal text-ink-muted">· 4 of 5</span></p></div>
+        <span className="rounded bg-brand px-1.5 py-1 text-[8px] font-medium text-[var(--brand-contrast)]">New group</span>
+      </div>
+      <div className="divide-y divide-line">
+        {groups.map((group) => (
+          <div key={group.name} className="flex items-center gap-2 px-3 py-2.5">
+            <span className="flex size-7 items-center justify-center rounded-lg bg-brand-soft text-brand"><UsersRound size={12} /></span>
+            <div className="min-w-0 flex-1"><p className="text-[9.5px] font-medium">{group.name}</p><p className="text-[8px] text-ink-muted">{group.detail}</p></div>
+            <Badge variant={group.tone === "Owner" ? "neutral" : "brand"} className="text-[7px]">{group.tone}</Badge>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function BirthdaysPreview() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
+      <WindowChrome path="/birthdays" />
+      <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+        <div><p className="text-[8px] uppercase tracking-[0.12em] text-ink-muted">Relationships</p><p className="text-[12px] font-semibold tracking-[-0.02em]">Upcoming birthdays</p></div>
+        <Badge variant="neutral" className="text-[7.5px]">Next 30 days</Badge>
+      </div>
+      <div className="p-3">
+        <div className="grid grid-cols-7 gap-1">
+          {Array.from({ length: 14 }).map((_, i) => (
+            <div key={i} className={`flex h-7 items-center justify-center rounded text-[8px] ${i === 4 ? "bg-brand text-[var(--brand-contrast)]" : i === 8 ? "bg-brand-soft font-medium text-brand" : "text-ink-muted"}`}>{i + 8}</div>
+          ))}
+        </div>
+        <div className="mt-3 space-y-2">
+          {[{ name: "Amara Okafor", date: "14 Feb", days: "In 4 days" }, { name: "Leo Martins", date: "19 Feb", days: "In 9 days" }, { name: "Nia Williams", date: "22 Feb", days: "In 12 days" }].map((person) => (
+            <div key={person.name} className="flex items-center gap-2 rounded-lg border border-line px-2.5 py-2">
+              <span className="flex size-6 items-center justify-center rounded-md bg-warning-soft text-warning"><Cake size={11} /></span>
+              <div className="min-w-0 flex-1"><p className="text-[9px] font-medium">{person.name}</p><p className="text-[8px] text-ink-muted">{person.days}</p></div>
+              <span className="text-[8px] text-ink-muted">{person.date}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function PlanUsagePreview() {
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-lg">
+      <WindowChrome path="/plans" />
+      <div className="border-b border-line px-3 py-2.5">
+        <p className="text-[8px] uppercase tracking-[0.12em] text-ink-muted">Account</p>
+        <div className="flex items-center gap-2"><p className="text-[12px] font-semibold tracking-[-0.02em]">Plan & usage</p><Badge variant="brand" className="text-[7px]">Free</Badge></div>
+      </div>
+      <div className="grid gap-2 p-3 sm:grid-cols-2">
+        {[{ label: "Contacts", used: 72, max: 100 }, { label: "Groups", used: 3, max: 5 }, { label: "Companies", used: 6, max: 10 }, { label: "Active shares", used: 8, max: 20 }].map((row) => (
+          <div key={row.label} className="rounded-lg border border-line p-2.5">
+            <div className="flex items-baseline justify-between"><span className="text-[8px] text-ink-muted">{row.label}</span><span className="text-[9px] font-medium tabular">{row.used} / {row.max}</span></div>
+            <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-3"><div className="h-full rounded-full bg-brand" style={{ width: `${(row.used / row.max) * 100}%` }} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line bg-surface-2/40 px-3 py-2 text-[8px] text-ink-muted">Monthly imports: 1 of 3 CSV · 0 of 3 vCard</div>
+    </div>
+  );
+}

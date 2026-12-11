@@ -18,14 +18,14 @@ import { getMemberUsage } from "@/lib/subscriptions/usage";
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; favorite?: string; groupId?: string; sort?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; favorite?: string; groupId?: string; companyId?: string; sort?: string; page?: string }>;
 }) {
   const member = await requireMember();
   const query = await searchParams;
   const page = Math.max(1, Math.min(1_000_000, Number(query.page) || 1));
-  const sort = query.sort === "recent" || query.sort === "favorites" ? query.sort : "name";
+  const sort = query.sort === "recent" || query.sort === "added" || query.sort === "favorites" ? query.sort : "name";
   const [result, groupsRows, companyRows, usage] = await Promise.all([
-    listContacts({ ownerId: member.id, search: query.q, favorite: query.favorite === "true" ? true : undefined, groupId: query.groupId, sort, page, pageSize: 30 }),
+    listContacts({ ownerId: member.id, search: query.q, favorite: query.favorite === "true" ? true : undefined, groupId: query.groupId, companyId: query.companyId, sort, page, pageSize: 30 }),
     db.select({ id: groups.id, name: groups.name }).from(groups).where(eq(groups.ownerId, member.id)).orderBy(asc(groups.name)),
     db.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.ownerId, member.id)).orderBy(asc(companies.name)),
     getMemberUsage(member.id),
@@ -36,6 +36,7 @@ export default async function ContactsPage({
     params.set("page", String(target));
     if (query.q) params.set("q", query.q);
     if (query.groupId) params.set("groupId", query.groupId);
+    if (query.companyId) params.set("companyId", query.companyId);
     if (query.favorite === "true") params.set("favorite", "true");
     if (sort !== "name") params.set("sort", sort);
     return `/contacts?${params.toString()}`;
@@ -43,6 +44,7 @@ export default async function ContactsPage({
   const exportParams = new URLSearchParams();
   if (query.q) exportParams.set("q", query.q);
   if (query.groupId) exportParams.set("groupId", query.groupId);
+  if (query.companyId) exportParams.set("companyId", query.companyId);
   if (query.favorite === "true") exportParams.set("favorite", "true");
   const exportHref = `/api/export?format=csv${exportParams.size ? `&${exportParams.toString()}` : ""}`;
   const atLimit = usage.contacts >= FREE_PLAN_LIMITS.contacts;
@@ -68,7 +70,7 @@ export default async function ContactsPage({
       {atLimit ? <div className="mb-4"><ResourceLimitNotice resource="contacts" current={usage.contacts} limit={FREE_PLAN_LIMITS.contacts} /></div> : null}
 
       <Card className="mb-4 p-2.5">
-        <form className="grid gap-2 md:grid-cols-[minmax(0,1fr)_180px_160px_auto]" action="/contacts" method="get">
+        <form className="grid gap-2 md:grid-cols-[minmax(0,1fr)_150px_150px_150px_auto]" action="/contacts" method="get">
           <div className="relative">
             <Search size={15} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted" />
             <Input name="q" defaultValue={query.q} placeholder="Search names, phones, or emails" className="pl-8" aria-label="Search contacts" />
@@ -77,13 +79,18 @@ export default async function ContactsPage({
             <option value="">All groups</option>
             {groupsRows.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
           </Select>
+          <Select name="companyId" defaultValue={query.companyId ?? ""} aria-label="Filter by company">
+            <option value="">All companies</option>
+            {companyRows.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </Select>
           <Select name="sort" defaultValue={sort} aria-label="Sort contacts">
             <option value="name">Name A–Z</option>
             <option value="recent">Recently updated</option>
+            <option value="added">Recently added</option>
             <option value="favorites">Favorites first</option>
           </Select>
           <div className="flex gap-2">
-            <label className="flex h-9 flex-1 items-center gap-2 rounded-md border border-line bg-surface px-2.5 text-[11.5px] text-ink-muted md:flex-none">
+            <label className="flex h-9 flex-1 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 text-[11.5px] text-ink-muted md:flex-none">
               <input name="favorite" type="checkbox" value="true" defaultChecked={query.favorite === "true"} className="size-3.5 accent-[var(--brand)]" />
               Favorites
             </label>

@@ -46,7 +46,7 @@ export default function PricingPage() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[10.5px] font-medium text-ink-muted shadow-xs">
               <Sparkles size={11} className="text-brand" /> Free available now · Paid tiers coming soon
             </span>
-            <h1 className="type-display mx-auto mt-4 max-w-3xl text-balance text-ink">Simple pricing. Honest limits.</h1>
+            <h1 className="type-display mx-auto mt-4 max-w-3xl text-balance text-ink">Simple pricing. <span className="font-serif font-normal italic text-brand">Honest</span> limits.</h1>
             <p className="mx-auto mt-4 max-w-xl text-[14px] leading-6 text-ink-muted">
               Start with a plan that is genuinely useful. Paid tiers are still in design, so their quotas are clearly marked as
               indicative and cannot be purchased or activated.
@@ -84,7 +84,7 @@ export default function PricingPage() {
           <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.7fr_1.3fr] lg:py-16">
             <div>
               <p className="eyebrow">FAQ</p>
-              <h2 className="type-h2 mt-1.5 text-ink">Questions, answered plainly.</h2>
+              <h2 className="type-h2 mt-1.5 text-ink">Questions, answered <span className="font-serif font-normal italic">plainly</span>.</h2>
               <p className="mt-2 text-[12.5px] leading-5 text-ink-muted">Still deciding? The Free plan is the whole product, not a teaser.</p>
               <Button asChild variant="secondary" size="sm" className="mt-4"><Link href="/register">Create a free account</Link></Button>
             </div>

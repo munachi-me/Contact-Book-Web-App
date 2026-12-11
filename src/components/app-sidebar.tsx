@@ -106,7 +106,7 @@ function NavLink({ item, pathname, admin = false }: { item: Item; pathname: stri
         admin
           ? active
             ? "bg-white/10 text-white"
-            : "text-white/55 hover:bg-[#1a202b] hover:text-white/90"
+            : "text-white/55 hover:bg-white/[0.08] hover:text-white/90"
           : active
             ? "bg-surface-2 text-ink"
             : "text-ink-muted hover:bg-surface-2/70 hover:text-ink",
@@ -117,7 +117,7 @@ function NavLink({ item, pathname, admin = false }: { item: Item; pathname: stri
       <span className="sidebar-label truncate" data-mobile={item.mobileHide ? "hide" : undefined}>
         {item.label}
       </span>
-      {admin && active ? <span className="ml-auto size-1 rounded-full bg-[#8aa4ff]" /> : null}
+      {admin && active ? <span className="ml-auto size-1 rounded-full bg-[#3ad4a7]" /> : null}
     </Link>
   );
 }
@@ -168,15 +168,15 @@ export function AdminSidebar({ username }: { username: string }) {
   const pathname = usePathname();
   return (
     <aside className="sidebar admin-sidebar">
-      <Link href="/admin" className="sidebar-brand flex h-16 shrink-0 items-center border-b border-[#232936] px-5">
+      <Link href="/admin" className="sidebar-brand flex h-16 shrink-0 items-center border-b border-white/10 px-5">
         <Logo size={27} tone="inverse" subtitle="Platform console" />
       </Link>
-      <div className="mx-3 mt-4 flex items-center gap-2 rounded-md border border-[#232936] bg-[#141922] px-2.5 py-2">
-        <ShieldCheck size={14} className="shrink-0 text-[#8aa4ff]" />
+      <div className="mx-3 mt-4 flex items-center gap-2 rounded-md border border-white/10 bg-white/[0.04] px-2.5 py-2">
+        <ShieldCheck size={14} className="shrink-0 text-[#3ad4a7]" />
         <span className="sidebar-wordmark text-[10.5px] font-medium tracking-[0.02em] text-white/60">Administrator environment</span>
       </div>
       <NavGroups groups={adminGroups} pathname={pathname} admin />
-      <div className="sidebar-footer border-t border-[#232936] p-3">
+      <div className="sidebar-footer border-t border-white/10 p-3">
         <div className="flex items-center gap-2.5 rounded-md px-1 py-1">
           <span className="flex size-7 items-center justify-center rounded-md bg-white/10 text-[10px] font-semibold text-white/80">
             {username.slice(0, 2).toUpperCase()}
