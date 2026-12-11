@@ -5,11 +5,12 @@ import { db } from "@/db";
 import { companies, contacts, users } from "@/db/schema";
 import { requireAdminApi } from "@/lib/admin-guard";
 import { recordAdminAction } from "@/lib/admin-audit";
-import { displayName } from "@/lib/contacts/normalize";
+import { displayName, normalizeBirthday } from "@/lib/contacts/normalize";
 import { findContactDuplicates, listContacts, replaceContactCollections } from "@/lib/contacts/repository";
 import { apiError, toApiError } from "@/lib/http";
 import { contactInputSchema, paginationSchema } from "@/lib/validation";
 import { assertMemberQuota } from "@/lib/subscriptions/quota";
+import { setContactCustomValues } from "@/lib/contacts/custom-fields";
 
 const schema = contactInputSchema.extend({ allowDuplicates: z.boolean().optional() });
 
@@ -41,6 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       const [company] = await db.select({ id: companies.id }).from(companies).where(and(eq(companies.id, input.companyId), eq(companies.ownerId, memberId))).limit(1);
       if (!company) return apiError("Select a company owned by this member.", 422);
     }
+    const birthday = normalizeBirthday(input.birthday, input.birthdayHasYear);
     const duplicateMatches = await findContactDuplicates(memberId, input);
     if (duplicateMatches.length && !allowDuplicates) return NextResponse.json({ error: "Possible duplicate contact found.", duplicates: duplicateMatches }, { status: 409 });
     const [contact] = await db.transaction(async (tx) => {
@@ -53,12 +55,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         displayName: displayName(input),
         jobTitle: input.jobTitle,
         website: input.website,
-        birthday: input.birthday,
+        birthday: birthday.birthday,
+        birthdayHasYear: birthday.birthdayHasYear,
         companyId: input.companyId ?? null,
         isFavorite: input.isFavorite,
       }).returning();
       if (!created) throw new Error("Contact insert did not return a row");
       await replaceContactCollections(created.id, input, tx);
+      await setContactCustomValues(created.id, memberId, input.customFields, tx);
       return [created];
     });
     await recordAdminAction({ adminUsername: access.admin.username, action: "contact.created_for_member", resourceType: "contact", resourceId: contact.id, affectedMemberId: memberId });

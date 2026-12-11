@@ -30,6 +30,7 @@ export type ContactFormValue = {
   jobTitle: string | null;
   website: string | null;
   birthday: string | null;
+  birthdayHasYear: boolean;
   companyId: string | null;
   isFavorite: boolean;
   phones: Phone[];
@@ -38,10 +39,12 @@ export type ContactFormValue = {
   socialLinks: Social[];
   labels: string[];
   hasImage: boolean;
+  customValues?: Record<string, string>;
 };
 
 type FieldName = "firstName" | "middleName" | "lastName" | "displayName" | "jobTitle" | "website" | "birthday" | "companyId";
 type CompanyOption = { id: string; name: string };
+export type CustomFieldOption = { id: string; label: string; fieldType: "text" | "number" | "date" | "dropdown" | "checkbox" | "url"; options: string[]; required: boolean };
 
 export function ContactForm({
   initial,
@@ -52,6 +55,7 @@ export function ContactForm({
   imageStorageEnabled = false,
   imageUploadLimitBytes = IMAGE_UPLOAD_LIMIT_BYTES,
   imageUploadsAllowed = true,
+  customFields = [],
 }: {
   initial?: ContactFormValue;
   companyOptions?: CompanyOption[];
@@ -61,6 +65,7 @@ export function ContactForm({
   imageStorageEnabled?: boolean;
   imageUploadLimitBytes?: number;
   imageUploadsAllowed?: boolean;
+  customFields?: CustomFieldOption[];
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -70,7 +75,8 @@ export function ContactForm({
     displayName: initial?.displayName ?? "",
     jobTitle: initial?.jobTitle ?? "",
     website: initial?.website ?? "",
-    birthday: initial?.birthday ?? "",
+    birthday: initial?.birthday ? (initial.birthdayHasYear === false ? initial.birthday.slice(5) : initial.birthday) : "",
+    birthdayHasYear: initial?.birthdayHasYear ?? true,
     companyId: initial?.companyId ?? "",
     isFavorite: initial?.isFavorite ?? false,
   });
@@ -79,6 +85,7 @@ export function ContactForm({
   const [addresses, setAddresses] = useState<Address[]>(initial?.addresses.map((address) => ({ ...address })) ?? []);
   const [socialLinks, setSocialLinks] = useState<Social[]>(initial?.socialLinks.map(({ platform, url }) => ({ platform, url })) ?? []);
   const [labels, setLabels] = useState(initial?.labels.join(", ") ?? "");
+  const [customValues, setCustomValues] = useState<Record<string, string>>(initial?.customValues ?? {});
   const [hasImage, setHasImage] = useState(initial?.hasImage ?? false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [removeImage, setRemoveImage] = useState(false);
@@ -103,6 +110,7 @@ export function ContactForm({
     const data = {
       ...form,
       companyId: form.companyId || null,
+      customFields: customValues,
       phones: phones.filter((entry) => entry.value.trim()),
       emails: emails.filter((entry) => entry.value.trim()),
       addresses: addresses.filter((entry) => [entry.line1, entry.city, entry.country].some(Boolean)),
@@ -169,7 +177,18 @@ export function ContactForm({
               </Select>
             </Field>
             <Field label="Website" htmlFor="website"><Input id="website" type="url" value={form.website} onChange={(event) => setField("website", event.target.value)} placeholder="https://example.com" maxLength={2048} /></Field>
-            <Field label="Birthday" htmlFor="birthday"><Input id="birthday" type="date" value={form.birthday} onChange={(event) => setField("birthday", event.target.value)} /></Field>
+            <Field label="Birthday" htmlFor="birthday">
+              <div className="flex gap-2">
+                <Input id="birthday" type={form.birthdayHasYear ? "date" : "text"} placeholder={form.birthdayHasYear ? undefined : "MM-DD"} value={form.birthday} onChange={(event) => setField("birthday", event.target.value)} />
+                <label className="flex shrink-0 items-center gap-1.5 text-[10.5px] text-ink-muted"><input type="checkbox" checked={form.birthdayHasYear} onChange={(event) => setForm((previous) => ({
+                  ...previous,
+                  birthdayHasYear: event.target.checked,
+                  birthday: !event.target.checked && /^\d{4}-\d{2}-\d{2}$/.test(previous.birthday)
+                    ? previous.birthday.slice(5)
+                    : event.target.checked && /^\d{2}-\d{2}$/.test(previous.birthday) ? "" : previous.birthday,
+                }))} className="size-3.5 accent-[var(--brand-ink)]" />Year known</label>
+              </div>
+            </Field>
           </div>
           <label className="mt-4 flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface-2/50 px-3 py-2.5">
             <input type="checkbox" checked={form.isFavorite} onChange={(event) => setForm((previous) => ({ ...previous, isFavorite: event.target.checked }))} className="size-4 accent-[var(--brand-ink)]" />
@@ -222,6 +241,31 @@ export function ContactForm({
                 <p className="mt-2 text-[10.5px] text-warning">Optional image storage is not configured.</p>
               )}
             </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {customFields.length ? (
+        <Card>
+          <CardHeader><CardTitle>Custom fields</CardTitle></CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            {customFields.map((field) => (
+              <Field key={field.id} label={`${field.label}${field.required ? " *" : ""}`} htmlFor={`custom-${field.id}`}>
+                {field.fieldType === "dropdown" ? (
+                  <Select id={`custom-${field.id}`} value={customValues[field.id] ?? ""} onChange={(event) => setCustomValues((previous) => ({ ...previous, [field.id]: event.target.value }))} required={field.required}>
+                    <option value="">Choose…</option>
+                    {field.options.map((option) => <option key={option} value={option}>{option}</option>)}
+                  </Select>
+                ) : field.fieldType === "checkbox" ? (
+                  <Select id={`custom-${field.id}`} value={customValues[field.id] ?? "false"} onChange={(event) => setCustomValues((previous) => ({ ...previous, [field.id]: event.target.value }))}>
+                    <option value="false">No</option>
+                    <option value="true">Yes</option>
+                  </Select>
+                ) : (
+                  <Input id={`custom-${field.id}`} type={field.fieldType === "number" ? "number" : field.fieldType === "date" ? "date" : field.fieldType === "url" ? "url" : "text"} value={customValues[field.id] ?? ""} onChange={(event) => setCustomValues((previous) => ({ ...previous, [field.id]: event.target.value }))} required={field.required} />
+                )}
+              </Field>
+            ))}
           </CardContent>
         </Card>
       ) : null}

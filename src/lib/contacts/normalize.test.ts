@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { displayName, escapeCsvCell, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
+import { displayName, escapeCsvCell, normalizeBirthday, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
 
 describe("contact normalization", () => {
   it("normalizes email casing and surrounding whitespace", () => {
@@ -14,6 +14,13 @@ describe("contact normalization", () => {
   it("prefers an explicit display name and otherwise joins name parts", () => {
     expect(displayName({ firstName: "Ada", middleName: "M.", lastName: "Lovelace" })).toBe("Ada M. Lovelace");
     expect(displayName({ firstName: "Ada", displayName: "  Countess Ada  " })).toBe("Countess Ada");
+  });
+
+  it("stores month-day birthdays without inventing a visible birth year", () => {
+    expect(normalizeBirthday("12-10", true)).toEqual({ birthday: "2000-12-10", birthdayHasYear: false });
+    expect(normalizeBirthday("1990-12-10", true)).toEqual({ birthday: "1990-12-10", birthdayHasYear: true });
+    expect(normalizeBirthday("1990-12-10", false)).toEqual({ birthday: "1990-12-10", birthdayHasYear: false });
+    expect(normalizeBirthday(null)).toEqual({ birthday: null, birthdayHasYear: true });
   });
 
   it("quotes CSV cells and neutralizes formula-like values", () => {

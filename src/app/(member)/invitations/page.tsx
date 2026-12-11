@@ -1,4 +1,4 @@
-import { eq, sql, and } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { ArrowLeftRight } from "lucide-react";
 import { db } from "@/db";
 import { contacts, groups, shareInvitations, users } from "@/db/schema";
@@ -15,8 +15,8 @@ export default async function InvitationsPage() {
   const [usage, plan] = await Promise.all([getMemberUsage(member.id), getPlanDefinition(member.subscriptionPlan)]);
   const [incomingRows, outgoingRows] = await Promise.all([
     db.select({ invitation: shareInvitations, ownerName: users.name }).from(shareInvitations).leftJoin(users, eq(users.id, shareInvitations.ownerId))
-      .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${member.email.toLowerCase()}`)).orderBy(shareInvitations.createdAt),
-    db.select({ invitation: shareInvitations }).from(shareInvitations).where(and(eq(shareInvitations.ownerId, member.id), eq(shareInvitations.status, "pending"))).orderBy(shareInvitations.createdAt),
+      .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${member.email.toLowerCase()}`, or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date())))).orderBy(shareInvitations.createdAt),
+    db.select({ invitation: shareInvitations }).from(shareInvitations).where(and(eq(shareInvitations.ownerId, member.id), eq(shareInvitations.status, "pending"), or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date())))).orderBy(shareInvitations.createdAt),
   ]);
   async function resourceName(row: typeof incomingRows[number] | typeof outgoingRows[number]) {
     const invitation = row.invitation;

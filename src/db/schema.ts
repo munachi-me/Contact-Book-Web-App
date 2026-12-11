@@ -26,7 +26,9 @@ export const noteVisibilityEnum = pgEnum("note_visibility", ["private", "shared"
 export const sharePermissionEnum = pgEnum("share_permission", ["viewer", "editor"]);
 export const shareResourceEnum = pgEnum("share_resource", ["contact", "group"]);
 export const invitationStatusEnum = pgEnum("invitation_status", ["pending", "accepted", "declined", "cancelled"]);
-export const notificationTypeEnum = pgEnum("notification_type", ["birthday", "share_invitation", "system"]);
+export const notificationTypeEnum = pgEnum("notification_type", ["birthday", "share_invitation", "reminder", "system"]);
+export const reminderStatusEnum = pgEnum("reminder_status", ["pending", "completed", "cancelled"]);
+export const customFieldTypeEnum = pgEnum("custom_field_type", ["text", "number", "date", "dropdown", "checkbox", "url"]);
 
 export const plans = pgTable("plans", {
   id: text("id").$type<SubscriptionPlanId>().primaryKey(),
@@ -142,6 +144,7 @@ export const contacts = pgTable("contacts", {
   website: varchar("website", { length: 2048 }),
   imageKey: varchar("image_key", { length: 512 }),
   birthday: date("birthday", { mode: "string" }),
+  birthdayHasYear: boolean("birthday_has_year").notNull().default(true),
   isFavorite: boolean("is_favorite").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -224,6 +227,7 @@ export const contactShares = pgTable("contact_shares", {
   ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   recipientId: text("recipient_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   permission: sharePermissionEnum("permission").notNull().default("viewer"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("contact_share_unique_idx").on(table.contactId, table.recipientId), index("contact_share_recipient_idx").on(table.recipientId), index("contact_share_owner_idx").on(table.ownerId)]);
 
@@ -233,6 +237,7 @@ export const groupShares = pgTable("group_shares", {
   ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   recipientId: text("recipient_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   permission: sharePermissionEnum("permission").notNull().default("viewer"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [uniqueIndex("group_share_unique_idx").on(table.groupId, table.recipientId), index("group_share_recipient_idx").on(table.recipientId), index("group_share_owner_idx").on(table.ownerId)]);
 
@@ -245,6 +250,7 @@ export const shareInvitations = pgTable("share_invitations", {
   resourceId: uuid("resource_id").notNull(),
   permission: sharePermissionEnum("permission").notNull().default("viewer"),
   status: invitationStatusEnum("status").notNull().default("pending"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("share_invitation_recipient_idx").on(table.recipientEmail, table.status), index("share_invitation_owner_idx").on(table.ownerId, table.status)]);
@@ -256,6 +262,10 @@ export const contactImportEvents = pgTable("contact_import_events", {
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   format: contactImportFormatEnum("format").notNull(),
   importedCount: integer("imported_count").notNull(),
+  fileName: varchar("file_name", { length: 255 }),
+  status: varchar("status", { length: 20 }).notNull().default("completed"),
+  invalidCount: integer("invalid_count").notNull().default(0),
+  skippedCount: integer("skipped_count").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("contact_import_events_user_created_idx").on(table.userId, table.createdAt),
@@ -292,6 +302,96 @@ export const userPreferences = pgTable("user_preferences", {
   inAppNotifications: boolean("in_app_notifications").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const contactTimelineEntries = pgTable("contact_timeline_entries", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  kind: varchar("kind", { length: 40 }).notNull().default("interaction"),
+  title: varchar("title", { length: 160 }).notNull(),
+  content: text("content"),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  visibility: noteVisibilityEnum("visibility").notNull().default("shared"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("contact_timeline_contact_occurred_idx").on(table.contactId, table.occurredAt),
+  index("contact_timeline_owner_created_idx").on(table.ownerId, table.createdAt),
+]);
+
+export const contactReminders = pgTable("contact_reminders", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 160 }).notNull(),
+  description: text("description"),
+  dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+  timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
+  status: reminderStatusEnum("status").notNull().default("pending"),
+  completedAt: timestamp("completed_at", { withTimezone: true }),
+  notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("contact_reminders_owner_due_idx").on(table.ownerId, table.status, table.dueAt),
+  index("contact_reminders_contact_due_idx").on(table.contactId, table.dueAt),
+]);
+
+export const savedContactViews = pgTable("saved_contact_views", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 80 }).notNull(),
+  filters: jsonb("filters").$type<Record<string, string | boolean | number | null>>().notNull().default({}),
+  isPinned: boolean("is_pinned").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("saved_views_owner_name_idx").on(table.ownerId, table.name),
+  index("saved_views_owner_updated_idx").on(table.ownerId, table.updatedAt),
+]);
+
+export const customFieldDefinitions = pgTable("custom_field_definitions", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  key: varchar("key", { length: 40 }).notNull(),
+  label: varchar("label", { length: 80 }).notNull(),
+  fieldType: customFieldTypeEnum("field_type").notNull().default("text"),
+  options: jsonb("options").$type<string[]>().notNull().default([]),
+  required: boolean("required").notNull().default(false),
+  displayOrder: integer("display_order").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("custom_field_owner_key_idx").on(table.ownerId, table.key),
+  index("custom_field_owner_order_idx").on(table.ownerId, table.displayOrder),
+]);
+
+export const contactCustomFieldValues = pgTable("contact_custom_field_values", {
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  fieldId: uuid("field_id").notNull().references(() => customFieldDefinitions.id, { onDelete: "cascade" }),
+  value: text("value"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.contactId, table.fieldId] }), index("contact_custom_values_field_idx").on(table.fieldId)]);
+
+export const duplicateIgnores = pgTable("duplicate_ignores", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  contactAId: uuid("contact_a_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  contactBId: uuid("contact_b_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("duplicate_ignores_pair_idx").on(table.ownerId, table.contactAId, table.contactBId),
+  index("duplicate_ignores_owner_idx").on(table.ownerId),
+]);
+
+export const contactMergeEvents = pgTable("contact_merge_events", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  ownerId: text("owner_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  primaryContactId: uuid("primary_contact_id").notNull(),
+  secondaryContactId: uuid("secondary_contact_id").notNull(),
+  snapshot: jsonb("snapshot").$type<Record<string, unknown>>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  undoneAt: timestamp("undone_at", { withTimezone: true }),
+}, (table) => [index("contact_merge_owner_created_idx").on(table.ownerId, table.createdAt)]);
 
 export const adminSessions = pgTable("admin_sessions", {
   id: uuid("id").defaultRandom().primaryKey(),

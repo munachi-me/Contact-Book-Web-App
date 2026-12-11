@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 
-export type InvitationRow = { id: string; ownerId: string; ownerName?: string | null; recipientEmail: string; resourceType: "contact" | "group"; resourceId: string; resourceName: string; permission: "viewer" | "editor"; status: string; createdAt: Date };
+export type InvitationRow = { id: string; ownerId: string; ownerName?: string | null; recipientEmail: string; resourceType: "contact" | "group"; resourceId: string; resourceName: string; permission: "viewer" | "editor"; status: string; createdAt: Date; expiresAt: Date | null };
 
 export function InvitationList({ incoming, outgoing }: { incoming: InvitationRow[]; outgoing: InvitationRow[] }) {
   const router = useRouter();
@@ -49,7 +49,7 @@ export function InvitationList({ incoming, outgoing }: { incoming: InvitationRow
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12.5px] font-medium text-ink">{item.resourceName}</p>
                   <p className="mt-0.5 text-[10.5px] text-ink-muted">Shared by {item.ownerName || "a Contact Book member"} · {item.resourceType} · {item.permission}</p>
-                  <p className="mt-0.5 text-[10px] text-ink-muted">{new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(item.createdAt))}</p>
+                  <p className="mt-0.5 text-[10px] text-ink-muted">Received {new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(item.createdAt))}{item.expiresAt ? ` · expires ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(item.expiresAt))}` : ""}</p>
                 </div>
                 <div className="flex gap-1.5">
                   <Button size="sm" variant="secondary" onClick={() => update(item.id, "decline")} disabled={busyId === item.id}><X size={13} /> Decline</Button>
@@ -74,7 +74,7 @@ export function InvitationList({ incoming, outgoing }: { incoming: InvitationRow
                   <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted"><Clock3 size={14} /></span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[12px] font-medium text-ink">{item.resourceName}</p>
-                    <p className="mt-0.5 text-[10.5px] text-ink-muted">To {item.recipientEmail} · {item.resourceType} · {item.permission}</p>
+                    <p className="mt-0.5 text-[10.5px] text-ink-muted">To {item.recipientEmail} · {item.resourceType} · {item.permission}{item.expiresAt ? ` · expires ${new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(item.expiresAt))}` : ""}</p>
                   </div>
                   <Badge variant="warning">Pending</Badge>
                   <Button size="sm" variant="ghost" onClick={() => update(item.id, "cancel")} disabled={busyId === item.id}>Cancel</Button>

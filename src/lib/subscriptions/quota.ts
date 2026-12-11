@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, gte, lt } from "drizzle-orm";
+import { and, count, eq, gt, gte, isNull, lt, or } from "drizzle-orm";
 import {
   companies,
   contactImportEvents,
@@ -80,8 +80,8 @@ export async function assertQuotaForPlan(
     }
     case "activeSharingRelationships": {
       const [contactRows, groupRows] = await Promise.all([
-        executor.select({ value: count() }).from(contactShares).where(eq(contactShares.ownerId, memberId)),
-        executor.select({ value: count() }).from(groupShares).where(eq(groupShares.ownerId, memberId)),
+        executor.select({ value: count() }).from(contactShares).where(and(eq(contactShares.ownerId, memberId), or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, now)))),
+        executor.select({ value: count() }).from(groupShares).where(and(eq(groupShares.ownerId, memberId), or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, now)))),
       ]);
       current = Number(contactRows[0]?.value ?? 0) + Number(groupRows[0]?.value ?? 0);
       break;
@@ -90,6 +90,7 @@ export async function assertQuotaForPlan(
       const [row] = await executor.select({ value: count() }).from(shareInvitations).where(and(
         eq(shareInvitations.ownerId, memberId),
         eq(shareInvitations.status, "pending"),
+        or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, now)),
       ));
       current = Number(row?.value ?? 0);
       break;

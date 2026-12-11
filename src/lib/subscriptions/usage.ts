@@ -1,7 +1,8 @@
 import "server-only";
-import { and, asc, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  activityLogs,
   companies,
   contactImportEvents,
   contactShares,
@@ -77,10 +78,10 @@ export async function getMemberUsageByIds(memberIds: string[], now = new Date())
     db.select({ ownerId: contacts.ownerId, value: count() }).from(contacts).where(inArray(contacts.ownerId, uniqueIds)).groupBy(contacts.ownerId),
     db.select({ ownerId: groups.ownerId, value: count() }).from(groups).where(inArray(groups.ownerId, uniqueIds)).groupBy(groups.ownerId),
     db.select({ ownerId: companies.ownerId, value: count() }).from(companies).where(inArray(companies.ownerId, uniqueIds)).groupBy(companies.ownerId),
-    db.select({ ownerId: contactShares.ownerId, value: count() }).from(contactShares).where(inArray(contactShares.ownerId, uniqueIds)).groupBy(contactShares.ownerId),
-    db.select({ ownerId: groupShares.ownerId, value: count() }).from(groupShares).where(inArray(groupShares.ownerId, uniqueIds)).groupBy(groupShares.ownerId),
+    db.select({ ownerId: contactShares.ownerId, value: count() }).from(contactShares).where(and(inArray(contactShares.ownerId, uniqueIds), or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, now)))).groupBy(contactShares.ownerId),
+    db.select({ ownerId: groupShares.ownerId, value: count() }).from(groupShares).where(and(inArray(groupShares.ownerId, uniqueIds), or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, now)))).groupBy(groupShares.ownerId),
     db.select({ ownerId: shareInvitations.ownerId, value: count() }).from(shareInvitations)
-      .where(and(inArray(shareInvitations.ownerId, uniqueIds), eq(shareInvitations.status, "pending"))).groupBy(shareInvitations.ownerId),
+      .where(and(inArray(shareInvitations.ownerId, uniqueIds), eq(shareInvitations.status, "pending"), or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, now)))).groupBy(shareInvitations.ownerId),
     db.select({ userId: contactImportEvents.userId, format: contactImportEvents.format, value: count() }).from(contactImportEvents)
       .where(and(inArray(contactImportEvents.userId, uniqueIds), gte(contactImportEvents.createdAt, start), lt(contactImportEvents.createdAt, end)))
       .groupBy(contactImportEvents.userId, contactImportEvents.format),
@@ -149,19 +150,22 @@ function usageFlags(usage: MemberUsage, plan: PlanDefinition) {
 
 export async function getAdminSubscriptionOverview(now = new Date()) {
   const { start, end } = getUtcMonthWindow(now);
-  const [planDefinitions, memberRows, contactTotal, groupTotal, companyTotal, contactShareTotal, groupShareTotal, invitationTotal, csvImportTotal, vcardImportTotal, profileImages, contactImages] = await Promise.all([
+  const [planDefinitions, memberRows, contactTotal, groupTotal, companyTotal, contactShareTotal, groupShareTotal, invitationTotal, csvImportTotal, vcardImportTotal, profileImages, contactImages, importedContactsTotal, exportTotal, backupTotal] = await Promise.all([
     getPlanDefinitions(),
     db.select({ id: users.id, plan: users.subscriptionPlan, status: users.status, avatarKey: users.avatarKey }).from(users),
     db.select({ value: count() }).from(contacts),
     db.select({ value: count() }).from(groups),
     db.select({ value: count() }).from(companies),
-    db.select({ value: count() }).from(contactShares),
-    db.select({ value: count() }).from(groupShares),
-    db.select({ value: count() }).from(shareInvitations).where(eq(shareInvitations.status, "pending")),
+    db.select({ value: count() }).from(contactShares).where(or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, now))),
+    db.select({ value: count() }).from(groupShares).where(or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, now))),
+    db.select({ value: count() }).from(shareInvitations).where(and(eq(shareInvitations.status, "pending"), or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, now)))),
     db.select({ value: count() }).from(contactImportEvents).where(and(eq(contactImportEvents.format, "csv"), gte(contactImportEvents.createdAt, start), lt(contactImportEvents.createdAt, end))),
     db.select({ value: count() }).from(contactImportEvents).where(and(eq(contactImportEvents.format, "vcard"), gte(contactImportEvents.createdAt, start), lt(contactImportEvents.createdAt, end))),
     db.select({ value: count() }).from(users).where(sql`${users.avatarKey} is not null`),
     db.select({ value: count() }).from(contacts).where(sql`${contacts.imageKey} is not null`),
+    db.select({ value: sql<number>`coalesce(sum(${contactImportEvents.importedCount}), 0)` }).from(contactImportEvents).where(and(gte(contactImportEvents.createdAt, start), lt(contactImportEvents.createdAt, end))),
+    db.select({ value: count() }).from(activityLogs).where(and(eq(activityLogs.action, "contacts.exported"), gte(activityLogs.createdAt, start), lt(activityLogs.createdAt, end))),
+    db.select({ value: count() }).from(activityLogs).where(and(inArray(activityLogs.action, ["backup.exported", "backup.restored"]), gte(activityLogs.createdAt, start), lt(activityLogs.createdAt, end))),
   ]);
 
   const usageByMember = await getMemberUsageByIds(memberRows.map((member) => member.id), now);
@@ -239,6 +243,9 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
       pendingInvitations: Number(invitationTotal[0]?.value ?? 0),
       csvImportsThisMonth: Number(csvImportTotal[0]?.value ?? 0),
       vcardImportsThisMonth: Number(vcardImportTotal[0]?.value ?? 0),
+      importedContactsThisMonth: Number(importedContactsTotal[0]?.value ?? 0),
+      exportsThisMonth: Number(exportTotal[0]?.value ?? 0),
+      backupsThisMonth: Number(backupTotal[0]?.value ?? 0),
       storedImages: Number(profileImages[0]?.value ?? 0) + Number(contactImages[0]?.value ?? 0),
     },
     nearLimits,

@@ -10,6 +10,7 @@ import {
   BriefcaseBusiness,
   Cake,
   ContactRound,
+  GitMerge,
   FileInput,
   LayoutDashboard,
   LifeBuoy,
@@ -37,6 +38,7 @@ const NAV: { group: string; items: Item[] }[] = [
   { group: "Workspace", items: [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/contacts", label: "Contacts", icon: ContactRound },
+    { href: "/contacts/duplicates", label: "Duplicates", icon: GitMerge },
     { href: "/groups", label: "Groups", icon: UsersRound },
     { href: "/companies", label: "Companies", icon: BriefcaseBusiness },
   ] },

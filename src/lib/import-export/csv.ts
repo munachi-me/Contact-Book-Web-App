@@ -30,6 +30,8 @@ function normalizeDate(value: string) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
   const us = date.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/);
   if (us) return `${us[3]}-${us[1]!.padStart(2, "0")}-${us[2]!.padStart(2, "0")}`;
+  const monthDay = date.match(/^(\d{1,2})[/.\-](\d{1,2})$/);
+  if (monthDay) return `${monthDay[1]!.padStart(2, "0")}-${monthDay[2]!.padStart(2, "0")}`;
   return "";
 }
 
@@ -57,7 +59,7 @@ export function parseContactCsv(text: string) {
   return { headers, rows, mapping, warnings };
 }
 
-export function mapCsvContacts(rows: CsvSourceRow[], mapping: CsvMapping, companyOptions: CsvCompanyOption[]): CsvContactInput[] {
+export function mapCsvContacts(rows: CsvSourceRow[], mapping: CsvMapping, companyOptions: CsvCompanyOption[], customFields: { id: string; label: string; key: string }[] = []): CsvContactInput[] {
   return rows.map((row) => {
     const read = (key: CsvMappingField) => mapping[key] ? String(row[mapping[key]] ?? "").trim() : "";
     const fullName = read("firstName");
@@ -71,6 +73,12 @@ export function mapCsvContacts(rows: CsvSourceRow[], mapping: CsvMapping, compan
     const emails = splitCsvValues(read("email")).map((value) => ({ value, label: "work" }));
     const address = read("address");
     const website = read("website");
+    const birthday = normalizeDate(read("birthday"));
+    const customValues: Record<string, string> = {};
+    for (const field of customFields) {
+      const header = Object.keys(row).find((key) => key.trim().toLowerCase() === field.label.toLowerCase() || key.trim().toLowerCase() === field.key.toLowerCase());
+      if (header && String(row[header] ?? "").trim()) customValues[field.id] = String(row[header]).trim();
+    }
     return {
       firstName: firstValue || "Imported contact",
       middleName: read("middleName") || null,
@@ -78,14 +86,16 @@ export function mapCsvContacts(rows: CsvSourceRow[], mapping: CsvMapping, compan
       displayName: null,
       jobTitle: read("jobTitle") || null,
       website: website ? normalizeContactUrl(website) : null,
-      birthday: normalizeDate(read("birthday")) || null,
+      birthday: birthday || null,
       companyId,
+      birthdayHasYear: birthday.length !== 5,
       isFavorite: false,
       phones,
       emails,
       addresses: address ? [{ label: "home", line1: address, line2: null, city: null, region: null, postalCode: null, country: null }] : [],
       socialLinks: [],
       labels: splitCsvValues(read("labels")),
+      customFields: customValues,
     } as CsvContactInput;
   });
 }

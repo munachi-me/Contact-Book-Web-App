@@ -38,6 +38,12 @@ describe("vCard import parser", () => {
     expect(cards.map((card) => card.firstName)).toEqual(["First", "Second"]);
   });
 
+  it("keeps vCard month-day birthdays without a year", () => {
+    const cards = parseVCard("BEGIN:VCARD\nFN:No Year\nBDAY:--0214\nEND:VCARD");
+    expect(cards[0]?.birthday).toBe("02-14");
+    expect(cards[0]?.birthdayHasYear).toBe(false);
+  });
+
   it("filters unsafe or unsupported birthday values instead of inventing dates", () => {
     const cards = parseVCard("BEGIN:VCARD\nFN:Only Name\nBDAY:not-a-date\nEND:VCARD");
     expect(cards[0]?.birthday).toBeNull();

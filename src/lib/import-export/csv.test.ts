@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { csvFields, mapCsvContacts, normalizeContactUrl, parseContactCsv, splitCsvValues } from "@/lib/import-export/csv";
 
 describe("CSV import mapping", () => {
+  it("maps month-day birthdays without inventing a year", () => {
+    const parsed = parseContactCsv("Name,Birthday\nAda Lovelace,12-10");
+    const [contact] = mapCsvContacts(parsed.rows, parsed.mapping, []);
+    expect(contact).toMatchObject({ birthday: "12-10", birthdayHasYear: false });
+  });
+
   it("detects columns and maps names, companies, dates, URLs, and multiple labels", () => {
     const parsed = parseContactCsv([
       "First_Name,Last Name,Email Address,Phone,Company,Birthday,Website,Labels / Tags",

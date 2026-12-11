@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       eq(shareInvitations.id, invitationId),
       eq(shareInvitations.status, "pending"),
       sql`lower(${shareInvitations.recipientEmail}) = ${access.member.email.toLowerCase()}`,
+      or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date())),
     )).limit(1);
     if (!invitation || (invitation.recipientId && invitation.recipientId !== access.member.id)) return apiError("Invitation not found.", 404);
     if (action === "decline") {
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         eq(shareInvitations.id, invitationId),
         eq(shareInvitations.status, "pending"),
         sql`lower(${shareInvitations.recipientEmail}) = ${access.member!.email.toLowerCase()}`,
+        or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date())),
       )).limit(1);
       if (!pendingInvitation) throw new InvitationStateError("Invitation has already been handled.", 409);
 
@@ -53,20 +55,22 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         const [existingShare] = await tx.select({ id: contactShares.id }).from(contactShares).where(and(
           eq(contactShares.contactId, invitation.resourceId),
           eq(contactShares.recipientId, access.member!.id),
+          or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, new Date())),
         )).limit(1);
         if (!existingShare) await assertQuotaForPlan(tx, invitation.ownerId, plan, "activeSharingRelationships", 1);
         await tx.insert(contactShares).values({ contactId: invitation.resourceId, ownerId: invitation.ownerId, recipientId: access.member!.id, permission: invitation.permission })
-          .onConflictDoUpdate({ target: [contactShares.contactId, contactShares.recipientId], set: { permission: invitation.permission } });
+          .onConflictDoUpdate({ target: [contactShares.contactId, contactShares.recipientId], set: { permission: invitation.permission, expiresAt: invitation.expiresAt } });
       } else {
         const [resource] = await tx.select({ id: groups.id }).from(groups).where(and(eq(groups.id, invitation.resourceId), eq(groups.ownerId, invitation.ownerId))).limit(1);
         if (!resource) throw new InvitationStateError("Shared group is no longer available.", 409);
         const [existingShare] = await tx.select({ id: groupShares.id }).from(groupShares).where(and(
           eq(groupShares.groupId, invitation.resourceId),
           eq(groupShares.recipientId, access.member!.id),
+          or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, new Date())),
         )).limit(1);
         if (!existingShare) await assertQuotaForPlan(tx, invitation.ownerId, plan, "activeSharingRelationships", 1);
         await tx.insert(groupShares).values({ groupId: invitation.resourceId, ownerId: invitation.ownerId, recipientId: access.member!.id, permission: invitation.permission })
-          .onConflictDoUpdate({ target: [groupShares.groupId, groupShares.recipientId], set: { permission: invitation.permission } });
+          .onConflictDoUpdate({ target: [groupShares.groupId, groupShares.recipientId], set: { permission: invitation.permission, expiresAt: invitation.expiresAt } });
       }
       const [updated] = await tx.update(shareInvitations).set({ status: "accepted", recipientId: access.member!.id, updatedAt: new Date() })
         .where(and(eq(shareInvitations.id, invitationId), eq(shareInvitations.status, "pending"))).returning({ id: shareInvitations.id });

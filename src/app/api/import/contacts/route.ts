@@ -5,16 +5,18 @@ import { activityLogs, contactAddresses, contactEmails, contactImportEvents, con
 import { requireMemberApi } from "@/lib/member-session";
 import { contactInputSchema } from "@/lib/validation";
 import { apiError, readJsonLimited, toApiError } from "@/lib/http";
-import { displayName, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
+import { displayName, normalizeBirthday, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
 import { analyzeImportDuplicates, validateImportCompanies } from "@/lib/import-export/analysis";
 import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
 import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
+import { setContactCustomValues } from "@/lib/contacts/custom-fields";
 
 const MAX_IMPORT_BODY_BYTES = 12_000_000;
 const requestSchema = z.object({
   rows: z.array(z.unknown()).min(1).max(500),
   format: z.enum(["csv", "vcard"]),
   allowDuplicates: z.boolean().optional().default(false),
+  fileName: z.string().trim().max(255).optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -43,18 +45,22 @@ export async function POST(request: NextRequest) {
         await assertQuotaForPlan(tx, access.member!.id, plan, "contacts", toSave.length);
         await assertQuotaForPlan(tx, access.member!.id, plan, payload.format === "csv" ? "csvImportsPerMonth" : "vcardImportsPerMonth", 1);
         const rows = toSave.map(({ data }) => data);
-        const inserted = await tx.insert(contacts).values(rows.map((data) => ({
-          ownerId: access.member!.id,
-          firstName: data.firstName,
-          middleName: data.middleName,
-          lastName: data.lastName,
-          displayName: displayName(data),
-          jobTitle: data.jobTitle,
-          website: data.website,
-          birthday: data.birthday,
-          companyId: data.companyId ?? null,
-          isFavorite: data.isFavorite,
-        }))).returning({ id: contacts.id });
+        const inserted = await tx.insert(contacts).values(rows.map((data) => {
+          const birthday = normalizeBirthday(data.birthday, data.birthdayHasYear);
+          return {
+            ownerId: access.member!.id,
+            firstName: data.firstName,
+            middleName: data.middleName,
+            lastName: data.lastName,
+            displayName: displayName(data),
+            jobTitle: data.jobTitle,
+            website: data.website,
+            birthday: birthday.birthday,
+            birthdayHasYear: birthday.birthdayHasYear,
+            companyId: data.companyId ?? null,
+            isFavorite: data.isFavorite,
+          };
+        })).returning({ id: contacts.id });
         const phoneRows = inserted.flatMap(({ id }, index) => rows[index]!.phones.map((entry) => ({ contactId: id, ...entry, normalized: normalizePhone(entry.value) })));
         const emailRows = inserted.flatMap(({ id }, index) => rows[index]!.emails.map((entry) => ({ contactId: id, ...entry, normalized: normalizeEmail(entry.value) })));
         const addressRows = inserted.flatMap(({ id }, index) => rows[index]!.addresses.map((entry) => ({ contactId: id, ...entry })));
@@ -65,11 +71,17 @@ export async function POST(request: NextRequest) {
         if (addressRows.length) await tx.insert(contactAddresses).values(addressRows);
         if (socialRows.length) await tx.insert(contactSocialLinks).values(socialRows);
         if (labelRows.length) await tx.insert(contactLabels).values(labelRows);
+        for (const [index, { id }] of inserted.entries()) {
+          await setContactCustomValues(id, access.member!.id, rows[index]!.customFields ?? {}, tx);
+        }
         if (inserted.length) {
           await tx.insert(contactImportEvents).values({
             userId: access.member!.id,
             format: payload.format,
             importedCount: inserted.length,
+            fileName: payload.fileName ?? null,
+            invalidCount: invalidRows.length,
+            skippedCount: payload.allowDuplicates ? 0 : analysis.duplicates.length,
           });
           await tx.insert(activityLogs).values({ userId: access.member!.id, action: "contacts.imported", resourceType: "contact_import", metadata: { importedCount: inserted.length, duplicateCount: analysis.duplicates.length, invalidCount: invalidRows.length, format: payload.format } });
         }
