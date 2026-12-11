@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Contact Book mark">
-  <rect width="32" height="32" rx="9" fill="#0E7A5F"/>
-  <path d="M21.8 9.7a8.1 8.1 0 1 0 0 12.6" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="22.6" cy="16" r="2.35" fill="#D9EF7C"/>
+  <rect width="32" height="32" rx="9" fill="#E0A800"/>
+  <path d="M21.8 9.7a8.1 8.1 0 1 0 0 12.6" fill="none" stroke="#1F1A0B" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="22.6" cy="16" r="2.35" fill="#6F4E00"/>
 </svg>

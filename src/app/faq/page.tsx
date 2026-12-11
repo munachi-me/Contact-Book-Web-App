@@ -31,7 +31,7 @@ export default function FaqPage() {
     <MarketingPage>
       <PageHero
         eyebrow="FAQ"
-        title={<>Questions, answered <span className="font-serif font-normal italic text-brand">plainly</span>.</>}
+        title={<>Questions, answered <span className="font-serif font-normal italic text-brand-ink">plainly</span>.</>}
         description="The details about accounts, limits, imports, sharing and privacy. If something is not available yet, this page says so."
         actions={<><Button asChild size="lg"><Link href="/register">Start free <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/contact">Get help</Link></Button></>}
       />
@@ -40,9 +40,9 @@ export default function FaqPage() {
           <div>
             <SectionHeading eyebrow="Good to know" title="Before you start." />
             <div className="mt-4 space-y-2 text-[12px] text-ink-muted">
-              <p><Link href="/pricing" className="font-medium text-brand hover:underline">Compare plan limits</Link></p>
-              <p><Link href="/security" className="font-medium text-brand hover:underline">Read the security overview</Link></p>
-              <p><Link href="/contact" className="font-medium text-brand hover:underline">Find troubleshooting help</Link></p>
+              <p><Link href="/pricing" className="font-medium text-brand-ink hover:underline">Compare plan limits</Link></p>
+              <p><Link href="/security" className="font-medium text-brand-ink hover:underline">Read the security overview</Link></p>
+              <p><Link href="/contact" className="font-medium text-brand-ink hover:underline">Find troubleshooting help</Link></p>
             </div>
           </div>
           <FaqList items={faqs} />

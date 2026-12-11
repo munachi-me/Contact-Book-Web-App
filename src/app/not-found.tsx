@@ -10,7 +10,7 @@ export default function NotFound() {
       <div className="relative w-full max-w-lg">
         <Link href="/" aria-label="Contact Book home" className="inline-flex"><Logo size={30} /></Link>
         <div className="mt-10 flex justify-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-surface text-brand shadow-md"><Compass size={25} /></span>
+          <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-line bg-surface text-brand-ink shadow-md"><Compass size={25} /></span>
         </div>
         <p className="mt-6 font-mono text-[11px] font-medium tracking-[0.14em] text-faint">404 / PAGE NOT FOUND</p>
         <h1 className="mt-3 text-balance text-[32px] font-semibold leading-[1.06] tracking-[-0.04em] text-ink">This page is not in the book.</h1>

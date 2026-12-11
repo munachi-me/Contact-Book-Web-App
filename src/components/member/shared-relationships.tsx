@@ -48,11 +48,11 @@ export function SharedRelationshipList({ relationships, direction }: { relations
       <div className="divide-y divide-line">
         {relationships.map((item) => (
           <div key={item.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand-ink">
               {item.type === "contact" ? <ContactRound size={14} /> : <UsersRound size={14} />}
             </span>
             <div className="min-w-0 flex-1">
-              <Link href={item.type === "contact" ? `/contacts/${item.resourceId}` : `/groups/${item.resourceId}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand">{item.resourceName}</Link>
+              <Link href={item.type === "contact" ? `/contacts/${item.resourceId}` : `/groups/${item.resourceId}`} className="block truncate text-[12.5px] font-medium text-ink hover:text-brand-ink">{item.resourceName}</Link>
               <p className="mt-0.5 truncate text-[10.5px] text-ink-muted">{direction === "incoming" ? `Shared by ${item.memberName} · ${item.memberEmail}` : `Shared with ${item.memberName} · ${item.memberEmail}`}</p>
             </div>
             <Badge variant="outline">{item.type}</Badge>

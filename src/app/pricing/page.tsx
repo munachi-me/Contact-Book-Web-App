@@ -44,17 +44,17 @@ export default function PricingPage() {
           <div className="pointer-events-none absolute inset-0 -z-10 surface-grid mask-fade-b opacity-30" />
           <div className="mx-auto max-w-6xl px-4 py-14 text-center sm:px-6 lg:py-20">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[10.5px] font-medium text-ink-muted shadow-xs">
-              <Sparkles size={11} className="text-brand" /> Free available now · Paid tiers coming soon
+              <Sparkles size={11} className="text-brand-ink" /> Free available now · Paid tiers coming soon
             </span>
-            <h1 className="type-display mx-auto mt-4 max-w-3xl text-balance text-ink">Simple pricing. <span className="font-serif font-normal italic text-brand">Honest</span> limits.</h1>
+            <h1 className="type-display mx-auto mt-4 max-w-3xl text-balance text-ink">Simple pricing. <span className="font-serif font-normal italic text-brand-ink">Honest</span> limits.</h1>
             <p className="mx-auto mt-4 max-w-xl text-[14px] leading-6 text-ink-muted">
               Start with a plan that is genuinely useful. Paid tiers are still in design, so their quotas are clearly marked as
               indicative and cannot be purchased or activated.
             </p>
             <div className="mt-5 flex flex-wrap justify-center gap-2 text-[11px] text-ink-muted">
-              <span className="flex items-center gap-1.5"><Check size={12} className="text-success" /> No card required</span>
-              <span className="flex items-center gap-1.5"><Check size={12} className="text-success" /> Cancel-free by design</span>
-              <span className="flex items-center gap-1.5"><ShieldCheck size={12} className="text-success" /> Server-enforced quotas</span>
+              <span className="flex items-center gap-1.5"><Check size={12} className="text-brand-ink" /> No card required</span>
+              <span className="flex items-center gap-1.5"><Check size={12} className="text-brand-ink" /> Cancel-free by design</span>
+              <span className="flex items-center gap-1.5"><ShieldCheck size={12} className="text-brand-ink" /> Server-enforced quotas</span>
             </div>
           </div>
         </section>

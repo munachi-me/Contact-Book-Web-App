@@ -26,7 +26,7 @@ export function MemberSearch() {
         name="q"
         placeholder="Search contacts…"
         aria-label="Search contacts"
-        className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-12 text-[12.5px] text-ink shadow-xs outline-none transition placeholder:text-ink-muted/80 hover:border-line-strong focus:border-brand focus:ring-4 focus:ring-brand/10"
+        className="h-8 w-full rounded-md border border-line bg-surface pl-8 pr-12 text-[12.5px] text-ink shadow-xs outline-none transition placeholder:text-ink-muted/80 hover:border-line-strong focus:border-brand-ink focus:ring-4 focus:ring-brand/15"
       />
       <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-line bg-surface-2 px-1.5 py-0.5 font-mono text-[9.5px] text-ink-muted">⌘K</kbd>
     </form>

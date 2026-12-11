@@ -2,7 +2,7 @@ import { forwardRef } from "react";
 import { cn } from "@/lib/cn";
 
 const fieldBase =
-  "w-full rounded-md border border-line bg-surface text-ink shadow-xs transition-[border,box-shadow] placeholder:text-ink-muted/80 hover:border-line-strong focus-visible:border-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/10 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-60";
+  "w-full rounded-md border border-line bg-surface text-ink shadow-xs transition-[border,box-shadow] placeholder:text-ink-muted/80 hover:border-line-strong focus-visible:border-brand-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-60";
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => <input ref={ref} className={cn(fieldBase, "h-9 px-3 text-[13px]", className)} {...props} />,
@@ -43,7 +43,7 @@ export const Checkbox = forwardRef<HTMLInputElement, React.InputHTMLAttributes<H
       ref={ref}
       type="checkbox"
       className={cn(
-        "size-4 cursor-pointer rounded-[4px] border-line text-brand accent-[var(--brand)] focus-visible:ring-2 focus-visible:ring-brand/30",
+        "size-4 cursor-pointer rounded-[4px] border-line text-brand-ink accent-[var(--brand-ink)] focus-visible:ring-2 focus-visible:ring-brand/30",
         className,
       )}
       {...props}

@@ -10,14 +10,14 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 type Member = { id: string; name: string; email: string };
-const colors = ["blue", "violet", "emerald", "amber", "rose", "slate"];
+const colors = ["gold", "blue", "violet", "amber", "rose", "slate"];
 
 export function AdminGroupCreateForm({ members, initialMemberId = "" }: { members: Member[]; initialMemberId?: string }) {
   const router = useRouter();
   const [memberId, setMemberId] = useState(initialMemberId);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [color, setColor] = useState("blue");
+  const [color, setColor] = useState("gold");
   const [busy, setBusy] = useState(false);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

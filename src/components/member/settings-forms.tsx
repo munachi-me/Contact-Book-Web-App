@@ -89,8 +89,8 @@ export function PreferencesSettingsForm({ initial }: { initial: Preference }) {
         <CardContent>
           <div className="grid gap-2 sm:grid-cols-3">
             {themeOptions.map(({ value, label, icon: Icon }) => (
-              <label key={value} className={`flex cursor-pointer items-center gap-2.5 rounded-md border p-2.5 text-[11.5px] font-medium transition ${theme === value ? "border-brand/40 bg-brand-soft text-brand" : "border-line text-ink-soft hover:bg-surface-2"}`}>
-                <input type="radio" name="theme" value={value} checked={theme === value} onChange={() => setTheme(value)} className="size-3.5 accent-[var(--brand)]" />
+              <label key={value} className={`flex cursor-pointer items-center gap-2.5 rounded-md border p-2.5 text-[11.5px] font-medium transition ${theme === value ? "border-brand/40 bg-brand-soft text-brand-ink" : "border-line text-ink-soft hover:bg-surface-2"}`}>
+                <input type="radio" name="theme" value={value} checked={theme === value} onChange={() => setTheme(value)} className="size-3.5 accent-[var(--brand-ink)]" />
                 <Icon size={14} /> {label}
                 {theme === value ? <Check size={12} className="ml-auto" /> : null}
               </label>
@@ -123,14 +123,14 @@ export function PreferencesSettingsForm({ initial }: { initial: Preference }) {
           <p className="mb-2.5 text-[11.5px] text-ink-muted">Show an in-app reminder on these days before a contact&apos;s birthday.</p>
           <div className="flex flex-wrap gap-1.5">
             {[{ day: 0, label: "On the day" }, { day: 1, label: "1 day before" }, { day: 3, label: "3 days before" }, { day: 7, label: "7 days before" }].map(({ day, label }) => (
-              <label key={day} className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition ${days.includes(day) ? "border-brand/40 bg-brand-soft text-brand" : "border-line text-ink-muted hover:bg-surface-2"}`}>
-                <input type="checkbox" checked={days.includes(day)} onChange={() => toggleDay(day)} className="size-3.5 accent-[var(--brand)]" />
+              <label key={day} className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition ${days.includes(day) ? "border-brand/40 bg-brand-soft text-brand-ink" : "border-line text-ink-muted hover:bg-surface-2"}`}>
+                <input type="checkbox" checked={days.includes(day)} onChange={() => toggleDay(day)} className="size-3.5 accent-[var(--brand-ink)]" />
                 {label}
               </label>
             ))}
           </div>
           <label className="mt-3.5 flex cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface-2/50 px-3 py-2.5 text-[11.5px]">
-            <input type="checkbox" checked={inAppNotifications} onChange={(event) => setInAppNotifications(event.target.checked)} className="size-3.5 accent-[var(--brand)]" />
+            <input type="checkbox" checked={inAppNotifications} onChange={(event) => setInAppNotifications(event.target.checked)} className="size-3.5 accent-[var(--brand-ink)]" />
             <span><strong className="block font-medium text-ink">In-app notifications</strong><small className="mt-0.5 block text-[10px] text-ink-muted">No email or push notifications are sent.</small></span>
           </label>
         </CardContent>

@@ -64,7 +64,7 @@ export default async function AdminDashboardPage() {
             <Card className="h-full p-4 transition-colors group-hover:border-line-strong">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-medium text-ink-muted">{label}</span>
-                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition group-hover:text-brand"><Icon size={13} /></span>
+                <span className="flex size-7 items-center justify-center rounded-md border border-line bg-surface-2 text-ink-muted transition group-hover:text-brand-ink"><Icon size={13} /></span>
               </div>
               <p className="mt-2.5 tabular text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">{numberFormat.format(value)}</p>
               <p className="mt-1.5 truncate text-[10px] text-ink-muted">{hint}</p>
@@ -118,7 +118,7 @@ export default async function AdminDashboardPage() {
             <div key={member.id} className="flex items-center gap-2.5 px-4 py-2.5">
               <Avatar name={member.name} size="sm" />
               <div className="min-w-0 flex-1">
-                <Link href={`/admin/members/${member.id}`} className="block truncate text-[11.5px] font-medium text-ink hover:text-brand">{member.name}</Link>
+                <Link href={`/admin/members/${member.id}`} className="block truncate text-[11.5px] font-medium text-ink hover:text-brand-ink">{member.name}</Link>
                 <p className="truncate text-[10px] text-ink-muted">{member.email}</p>
               </div>
               <Badge variant={member.status === "active" ? "success" : "danger"} className="capitalize">{member.status}</Badge>

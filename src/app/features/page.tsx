@@ -43,7 +43,7 @@ export default function FeaturesPage() {
     <MarketingPage>
       <PageHero
         eyebrow="Features"
-        title={<>The details that make people, <span className="font-serif font-normal italic text-brand">people</span>.</>}
+        title={<>The details that make people, <span className="font-serif font-normal italic text-brand-ink">people</span>.</>}
         description="Contact Book is intentionally focused. These are the capabilities that exist today — no imaginary roadmap, no features that only appear in a screenshot."
         actions={<><Button asChild size="lg"><Link href="/register">Start free <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/product-tour">See the tour</Link></Button></>}
         aside={<AppPreview />}
@@ -54,7 +54,7 @@ export default function FeaturesPage() {
         <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {features.map(({ icon: Icon, title, text }) => (
             <article key={title} className="lift rounded-xl border border-line bg-surface p-4 shadow-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={15} /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><Icon size={15} /></span>
               <h2 className="mt-3.5 text-[13px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
               <p className="mt-1.5 text-[12px] leading-5 text-ink-muted">{text}</p>
             </article>

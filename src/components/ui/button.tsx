@@ -13,9 +13,9 @@ export const buttonVariants = cva(
         secondary: "border border-line bg-surface text-ink shadow-xs hover:border-line-strong hover:bg-surface-2",
         outline: "border border-line-strong bg-transparent text-ink hover:bg-surface-2",
         ghost: "text-ink-soft hover:bg-surface-2 hover:text-ink",
-        subtle: "bg-brand-soft text-brand hover:bg-[color-mix(in_srgb,var(--brand)_13%,var(--surface))]",
+        subtle: "bg-brand-soft text-brand-ink hover:bg-[color-mix(in_srgb,var(--brand)_13%,var(--surface))]",
         destructive: "border border-danger/25 bg-danger-soft text-danger hover:bg-[color-mix(in_srgb,var(--danger)_16%,var(--surface))]",
-        link: "h-auto p-0 text-brand underline-offset-4 hover:underline",
+        link: "h-auto p-0 text-brand-ink underline-offset-4 hover:underline",
       },
       size: {
         xs: "h-7 rounded-md px-2.5 text-[11.5px]",

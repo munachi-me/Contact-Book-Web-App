@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { AppToaster } from "@/components/ui/toaster";
 import { validateEnvironment } from "@/lib/server-config";
 import "./globals.css";
 
@@ -33,8 +33,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f6f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#090b0a" },
+    { media: "(prefers-color-scheme: light)", color: "#faf7f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#12100c" },
   ],
 };
 
@@ -53,19 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <ThemeProvider>
           {children}
-          <Toaster
-            position="top-right"
-            closeButton
-            theme="system"
-            toastOptions={{
-              classNames: {
-                toast: "!rounded-xl !border !border-line !bg-surface !text-ink !shadow-md !text-[13px]",
-                description: "!text-ink-muted",
-                actionButton: "!bg-brand !text-[var(--brand-contrast)]",
-                cancelButton: "!bg-surface-2 !text-ink",
-              },
-            }}
-          />
+          <AppToaster />
         </ThemeProvider>
       </body>
     </html>

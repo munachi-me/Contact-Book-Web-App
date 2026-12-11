@@ -54,7 +54,7 @@ export function AdminShell({ children, username }: { children: React.ReactNode; 
     (path.includes("/members/") ? "Member workspace" : path.includes("/contacts/") ? "Contact record" : path.includes("/groups/") ? "Group record" : path.includes("/companies/") ? "Company record" : "Control center");
 
   const sidebar = (
-    <div className="flex h-full flex-col bg-[#0a100d] text-white">
+    <div className="flex h-full flex-col bg-inverse-canvas text-white">
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 px-4">
         <Link href="/admin" className="flex items-center gap-2.5" aria-label="Contact Book administration">
           <LogoMark size={26} tone="inverse" />
@@ -70,9 +70,9 @@ export function AdminShell({ children, username }: { children: React.ReactNode; 
 
       <div className="px-3 py-3">
         <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2">
-          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#3ad4a7]" />
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand" />
           <span className="text-[10px] font-medium uppercase tracking-[0.1em] text-white/45">Administrator</span>
-          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#3ad4a7]" />
+          <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brand" />
         </div>
       </div>
 
@@ -94,8 +94,8 @@ export function AdminShell({ children, username }: { children: React.ReactNode; 
                       active ? "bg-white/[0.08] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white",
                     )}
                   >
-                    {active ? <span className="absolute -left-2.5 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-[#3ad4a7]" /> : null}
-                    <item.icon className={cn("h-3.5 w-3.5 shrink-0", active ? "text-[#3ad4a7]" : "text-white/40")} />
+                    {active ? <span className="absolute -left-2.5 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full bg-brand" /> : null}
+                    <item.icon className={cn("h-3.5 w-3.5 shrink-0", active ? "text-brand" : "text-white/40")} />
                     {item.label}
                   </Link>
                 );
@@ -107,7 +107,7 @@ export function AdminShell({ children, username }: { children: React.ReactNode; 
 
       <div className="shrink-0 border-t border-white/10 p-3">
         <div className="mb-2 flex items-center gap-2 rounded-lg bg-white/[0.04] px-2.5 py-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#3ad4a7] text-[9px] font-bold text-[#04140f]">{username.slice(0, 2).toUpperCase()}</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand text-[9px] font-bold text-brand-contrast">{username.slice(0, 2).toUpperCase()}</span>
           <div className="min-w-0">
             <p className="text-[8.5px] uppercase tracking-[0.12em] text-white/35">Signed in</p>
             <p className="truncate text-[11px] font-medium text-white">{username}</p>

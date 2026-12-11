@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 const tones = {
-  info: "border-brand/20 bg-brand-soft text-brand",
+  info: "border-brand/20 bg-brand-soft text-brand-ink",
   neutral: "border-line bg-surface-2 text-ink-soft",
   success: "border-success/20 bg-success-soft text-success",
   warning: "border-warning/25 bg-warning-soft text-warning",

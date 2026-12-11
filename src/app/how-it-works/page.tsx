@@ -23,7 +23,7 @@ export default function HowItWorksPage() {
     <MarketingPage>
       <PageHero
         eyebrow="How it works"
-        title={<>From a blank book to a <span className="font-serif font-normal italic text-brand">useful</span> directory.</>}
+        title={<>From a blank book to a <span className="font-serif font-normal italic text-brand-ink">useful</span> directory.</>}
         description="Five direct steps. No onboarding maze, no mandatory integrations, and no features hidden behind a plan you cannot buy yet."
         actions={<><Button asChild size="lg"><Link href="/register">Create free account <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/product-tour">Tour the workspace</Link></Button></>}
         aside={<DirectoryPreview />}
@@ -36,11 +36,11 @@ export default function HowItWorksPage() {
             <article key={number} className="relative rounded-xl border border-line bg-surface p-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <span className="font-mono text-[10px] font-medium text-faint">{number}</span>
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={14} /></span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><Icon size={14} /></span>
               </div>
               <h2 className="mt-4 text-[13px] font-semibold leading-snug text-ink">{title}</h2>
               <p className="mt-1.5 text-[11.5px] leading-5 text-ink-muted">{text}</p>
-              <p className="mt-3 border-t border-line pt-2.5 text-[10px] font-medium text-brand">{detail}</p>
+              <p className="mt-3 border-t border-line pt-2.5 text-[10px] font-medium text-brand-ink">{detail}</p>
             </article>
           ))}
         </div>

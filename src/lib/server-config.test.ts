@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { getAppOrigin, validateEnvironment } from "@/lib/server-config";
+import { getAppOrigin, getRuntimeDatabaseUrl, validateEnvironment } from "@/lib/server-config";
 
 function resetEnvironment() {
   for (const name of [
@@ -64,5 +64,15 @@ describe("application origin configuration", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "http://localhost:3000");
 
     expect(getAppOrigin()).toBe("http://localhost:3000");
+  });
+
+  it("normalizes the runtime pooled database URL to verify-full", () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://user:pass@direct.example.test/contacts?sslmode=require");
+    vi.stubEnv("DATABASE_URL_POOLED", "postgresql://user:pass@pooled.example.test/contacts?sslmode=require&channel_binding=require");
+
+    const url = new URL(getRuntimeDatabaseUrl());
+    expect(url.hostname).toBe("pooled.example.test");
+    expect(url.searchParams.get("sslmode")).toBe("verify-full");
+    expect(url.searchParams.get("channel_binding")).toBe("require");
   });
 });

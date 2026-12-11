@@ -15,7 +15,7 @@ export default function AboutPage() {
     <MarketingPage>
       <PageHero
         eyebrow="About"
-        title={<>A quieter place for your <span className="font-serif font-normal italic text-brand">people</span>.</>}
+        title={<>A quieter place for your <span className="font-serif font-normal italic text-brand-ink">people</span>.</>}
         description="Contact Book is a focused contact manager for personal and professional relationships. It exists because the details that make a relationship useful are often scattered across phones, spreadsheets and memory."
         actions={<><Button asChild size="lg"><Link href="/register">Start free <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/features">What is included</Link></Button></>}
         aside={<AppPreview />}
@@ -42,7 +42,7 @@ export default function AboutPage() {
             { icon: HeartHandshake, title: "No lock-in", text: "You can export your contacts, edit your data and delete records. Reaching a plan limit never locks you out of what you already own." },
           ].map(({ icon: Icon, title, text }) => (
             <article key={title} className="rounded-xl border border-line bg-surface p-5 shadow-xs">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand"><Icon size={15} /></span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-brand-ink"><Icon size={15} /></span>
               <h2 className="mt-4 text-[14px] font-semibold text-ink">{title}</h2>
               <p className="mt-1.5 text-[12px] leading-6 text-ink-muted">{text}</p>
             </article>

@@ -91,7 +91,7 @@ export default async function ContactsPage({
           </Select>
           <div className="flex gap-2">
             <label className="flex h-9 flex-1 items-center gap-2 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 text-[11.5px] text-ink-muted md:flex-none">
-              <input name="favorite" type="checkbox" value="true" defaultChecked={query.favorite === "true"} className="size-3.5 accent-[var(--brand)]" />
+              <input name="favorite" type="checkbox" value="true" defaultChecked={query.favorite === "true"} className="size-3.5 accent-[var(--brand-ink)]" />
               Favorites
             </label>
             <Button type="submit" variant="secondary"><SlidersHorizontal size={14} /> Filter</Button>

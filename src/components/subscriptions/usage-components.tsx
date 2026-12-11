@@ -93,13 +93,13 @@ export function MemberUsageCard({ usage, plan = "free", compact = false }: { usa
     <Card className="p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand"><ShieldCheck size={15} /></span>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-brand-ink"><ShieldCheck size={15} /></span>
           <div>
             <p className="text-[12px] font-semibold text-ink">{PLAN_CATALOG[plan].name} plan &amp; usage</p>
             <p className="mt-0.5 text-[10.5px] text-ink-muted">Limits reset monthly for imports.</p>
           </div>
         </div>
-        <Link href="/plans" className="inline-flex items-center gap-0.5 text-[11px] font-medium text-brand hover:underline">Plans <ArrowUpRight size={12} /></Link>
+        <Link href="/plans" className="inline-flex items-center gap-0.5 text-[11px] font-medium text-brand-ink hover:underline">Plans <ArrowUpRight size={12} /></Link>
       </div>
       <div className={cn("mt-3.5 grid gap-2.5", compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4")}>
         {primary.map((item) => {

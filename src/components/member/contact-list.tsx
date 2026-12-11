@@ -116,7 +116,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
     <div>
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 text-[11.5px] text-ink-muted">
-          <input type="checkbox" aria-label="Select all visible contacts" checked={allSelected} onChange={toggleAll} className="size-3.5 accent-[var(--brand)]" />
+          <input type="checkbox" aria-label="Select all visible contacts" checked={allSelected} onChange={toggleAll} className="size-3.5 accent-[var(--brand-ink)]" />
           {countSelected ? <strong className="font-medium text-ink">{countSelected} selected</strong> : <span>{contacts.length} on this page</span>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -174,7 +174,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
                   return (
                     <tr key={contact.id} className="group transition-colors hover:bg-surface-2/40">
                       <td className="px-3 py-2.5 align-middle">
-                        <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(contact.id)} onChange={() => toggle(contact.id)} className="size-3.5 accent-[var(--brand)]" />
+                        <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(contact.id)} onChange={() => toggle(contact.id)} className="size-3.5 accent-[var(--brand-ink)]" />
                       </td>
                       <td className="px-2 py-2.5">
                         <Link href={`/contacts/${contact.id}`} className="flex items-center gap-2.5">
@@ -232,7 +232,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
               return (
                 <div key={contact.id} className="rounded-lg border border-line bg-surface p-3 shadow-xs">
                   <div className="flex items-start gap-2.5">
-                    <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(contact.id)} onChange={() => toggle(contact.id)} className="mt-1.5 size-3.5 accent-[var(--brand)]" />
+                    <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(contact.id)} onChange={() => toggle(contact.id)} className="mt-1.5 size-3.5 accent-[var(--brand-ink)]" />
                     <Avatar name={name} size="md" />
                     <Link href={`/contacts/${contact.id}`} className="min-w-0 flex-1">
                       <p className="flex items-center gap-1.5 truncate text-[13px] font-medium text-ink">{name}{contact.isFavorite ? <Star size={10} className="fill-warning text-warning" /> : null}</p>
@@ -263,10 +263,10 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
             return (
               <article key={contact.id} className="rounded-lg border border-line bg-surface p-3.5 shadow-xs transition-colors hover:border-line-strong">
                 <div className="flex items-start gap-2.5">
-                  <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(contact.id)} onChange={() => toggle(contact.id)} className="mt-1.5 size-3.5 accent-[var(--brand)]" />
+                  <input type="checkbox" aria-label={`Select ${name}`} checked={selected.includes(contact.id)} onChange={() => toggle(contact.id)} className="mt-1.5 size-3.5 accent-[var(--brand-ink)]" />
                   <Avatar name={name} size="md" />
                   <div className="min-w-0 flex-1">
-                    <Link href={`/contacts/${contact.id}`} className="flex items-center gap-1.5 truncate text-[13px] font-medium text-ink hover:text-brand">
+                    <Link href={`/contacts/${contact.id}`} className="flex items-center gap-1.5 truncate text-[13px] font-medium text-ink hover:text-brand-ink">
                       {name}{contact.isFavorite ? <Star size={10} className="shrink-0 fill-warning text-warning" /> : null}
                     </Link>
                     <p className="truncate text-[10.5px] text-ink-muted">{contact.jobTitle || "Contact"}</p>
