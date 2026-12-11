@@ -108,7 +108,7 @@ describe("Free plan resource limits", () => {
 
       mocks.select.mockReset();
       configureSelect([{ table: contactImportEvents, rows: [{ value: 2 }] }]);
-      await expect(assertQuotaForPlan(executor, "member-1", "free", resource, 1, new Date("2026-12-10T12:00:00Z"))).resolves.toEqual({ current: 2, resetAt: end });
+      await expect(assertQuotaForPlan(executor, "member-1", "free", resource, 1, new Date("2026-12-10T12:00:00Z"))).resolves.toMatchObject({ current: 2, resetAt: end });
     }
   });
 

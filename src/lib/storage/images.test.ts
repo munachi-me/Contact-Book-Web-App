@@ -3,7 +3,7 @@ import sharp from "sharp";
 
 vi.mock("server-only", () => ({}));
 
-import { ImageValidationError, MAX_IMAGE_UPLOAD_BYTES, normalizeUploadedImage } from "@/lib/storage/images";
+import { ImageValidationError, MAX_IMAGE_UPLOAD_BYTES, imageLimitLabel, normalizeUploadedImage } from "@/lib/storage/images";
 
 describe("uploaded images", () => {
   it("decodes and re-encodes a valid JPEG as a bounded WebP", async () => {
@@ -28,5 +28,11 @@ describe("uploaded images", () => {
     const tooLarge = new Uint8Array(MAX_IMAGE_UPLOAD_BYTES + 1);
     await expect(normalizeUploadedImage(tooLarge))
       .rejects.toThrow("Images must be 2 MB or smaller.");
+  });
+
+  it("applies a plan-specific upload ceiling and formats its label", async () => {
+    await expect(normalizeUploadedImage(new Uint8Array(1024 ** 2 + 1), 1024 ** 2))
+      .rejects.toThrow("Images must be 1 MB or smaller.");
+    expect(imageLimitLabel(1.5 * 1024 ** 2)).toBe("1.5 MB");
   });
 });

@@ -7,10 +7,15 @@ import { ImagePlus, Trash2, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { IMAGE_UPLOAD_LIMIT_BYTES, IMAGE_UPLOAD_LIMIT_LABEL } from "@/lib/subscriptions/plans";
+import { IMAGE_UPLOAD_LIMIT_BYTES } from "@/lib/subscriptions/plans";
+
+function formatLimit(bytes: number) {
+  const mb = bytes / 1024 ** 2;
+  return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
+}
 import { Input } from "@/components/ui/input";
 
-export function ProfileImageManager({ hasImage: initialHasImage, storageEnabled }: { hasImage: boolean; storageEnabled: boolean }) {
+export function ProfileImageManager({ hasImage: initialHasImage, storageEnabled, imageUploadLimitBytes = IMAGE_UPLOAD_LIMIT_BYTES, uploadsAllowed = true }: { hasImage: boolean; storageEnabled: boolean; imageUploadLimitBytes?: number; uploadsAllowed?: boolean }) {
   const router = useRouter();
   const [hasImage, setHasImage] = useState(initialHasImage);
   const [version, setVersion] = useState(0);
@@ -18,7 +23,7 @@ export function ProfileImageManager({ hasImage: initialHasImage, storageEnabled 
 
   async function upload(file?: File) {
     if (!file) return;
-    if (file.size > IMAGE_UPLOAD_LIMIT_BYTES) return toast.error(`Images must be ${IMAGE_UPLOAD_LIMIT_LABEL} or smaller.`);
+    if (file.size > imageUploadLimitBytes) return toast.error(`Images must be ${formatLimit(imageUploadLimitBytes)} or smaller.`);
     const body = new FormData();
     body.append("file", file);
     setBusy(true);
@@ -60,8 +65,8 @@ export function ProfileImageManager({ hasImage: initialHasImage, storageEnabled 
       </div>
       <div className="min-w-0 flex-1">
         <h2 className="text-[12.5px] font-semibold text-ink">Profile photo</h2>
-        <p className="mt-0.5 text-[10.5px] leading-4 text-ink-muted">JPEG, PNG, or WebP up to {IMAGE_UPLOAD_LIMIT_LABEL}. One replaceable photo, stored privately and served only to your signed-in session.</p>
-        {storageEnabled ? (
+        <p className="mt-0.5 text-[10.5px] leading-4 text-ink-muted">JPEG, PNG, or WebP up to {formatLimit(imageUploadLimitBytes)}. One replaceable photo, stored privately and served only to your signed-in session.</p>
+        {!uploadsAllowed ? <p className="mt-2 text-[10.5px] text-warning"><ImagePlus size={12} className="mr-1 inline" />Profile photos are not available on your current plan.</p> : storageEnabled ? (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <Input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose a profile image" disabled={busy} onChange={(event) => { void upload(event.target.files?.[0]); event.currentTarget.value = ""; }} className="max-w-xs py-1.5 text-[11px]" />
             {hasImage ? <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={busy}><Trash2 size={13} /> Remove</Button> : null}

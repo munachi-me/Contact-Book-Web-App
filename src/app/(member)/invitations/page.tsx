@@ -6,9 +6,13 @@ import { requireMember } from "@/lib/member-session";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { InvitationList, type InvitationRow } from "@/components/member/invitation-list";
+import { UsageMeter } from "@/components/subscriptions/usage-components";
+import { getPlanDefinition } from "@/lib/subscriptions/plan-service";
+import { getMemberUsage } from "@/lib/subscriptions/usage";
 
 export default async function InvitationsPage() {
   const member = await requireMember();
+  const [usage, plan] = await Promise.all([getMemberUsage(member.id), getPlanDefinition(member.subscriptionPlan)]);
   const [incomingRows, outgoingRows] = await Promise.all([
     db.select({ invitation: shareInvitations, ownerName: users.name }).from(shareInvitations).leftJoin(users, eq(users.id, shareInvitations.ownerId))
       .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${member.email.toLowerCase()}`)).orderBy(shareInvitations.createdAt),
@@ -25,5 +29,5 @@ export default async function InvitationsPage() {
   }
   const incoming: InvitationRow[] = await Promise.all(incomingRows.map(async (row) => ({ ...row.invitation, ownerName: row.ownerName, resourceName: await resourceName(row) })));
   const outgoing: InvitationRow[] = await Promise.all(outgoingRows.map(async (row) => ({ ...row.invitation, ownerName: member.name, resourceName: await resourceName(row) })));
-  return <PageContainer><PageHeader eyebrow="Collaboration" title="Invitations" icon={ArrowLeftRight} description="Accept sharing invitations or keep track of the ones you sent." /><InvitationList incoming={incoming} outgoing={outgoing} /></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Collaboration" title="Invitations" icon={ArrowLeftRight} description="Accept sharing invitations or keep track of the ones you sent." /><div className="mb-4 max-w-sm"><UsageMeter label="Pending invitations" value={usage.pendingInvitations} limit={plan.limits.pendingInvitations} caption={`${plan.name} plan limit. Accepting or declining frees capacity.`} /></div><InvitationList incoming={incoming} outgoing={outgoing} /></PageContainer>;
 }

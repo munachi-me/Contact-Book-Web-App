@@ -29,7 +29,7 @@ const PAGES = [
   { label: "Shared contacts", href: "/shared/with-me", icon: Share2 },
   { label: "Invitations", href: "/invitations", icon: Share2 },
   { label: "Import & export", href: "/import-export", icon: FileInput },
-  { label: "Plan & usage", href: "/plans", icon: Plus },
+  { label: "Plan & usage", href: "/settings/plan", icon: Plus },
   { label: "Settings", href: "/settings", icon: Settings2 },
 ];
 

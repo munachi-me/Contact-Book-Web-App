@@ -7,6 +7,7 @@ import { requireAdminApi } from "@/lib/admin-guard";
 import { recordAdminAction } from "@/lib/admin-audit";
 import { noteInputSchema, paginationSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
+import { assertPlanFeature, getMemberPlanDefinition } from "@/lib/subscriptions/plan-service";
 
 const createSchema = noteInputSchema.extend({ contactId: z.string().uuid() });
 
@@ -51,6 +52,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!access.admin) return access.response;
   try {
     const { memberId } = await params;
+    const plan = await getMemberPlanDefinition(memberId);
+    assertPlanFeature(plan, "contactNotes");
     const input = createSchema.parse(await request.json());
     const [contact] = await db.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.id, input.contactId), eq(contacts.ownerId, memberId))).limit(1);
     if (!contact) return apiError("Contact does not belong to this member.", 404);

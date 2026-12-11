@@ -15,14 +15,14 @@ import { Field } from "@/components/ui/label";
 import { Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/alert";
 import { Panel } from "@/components/ui/panel";
-import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
+import type { PlanDefinition } from "@/lib/subscriptions/plans";
 import type { MemberUsage } from "@/lib/subscriptions/usage";
 
 type CompanyOption = { id: string; name: string };
 type ContactInput = ReturnType<typeof contactInputSchema.parse>;
 type PreviewResult = { validCount: number; invalidRows: { row: number; errors: string[] }[]; duplicates: { row: number; fields: string[] }[] };
 
-export function ImportExportPanel({ companyOptions, groups, usage }: { companyOptions: CompanyOption[]; groups: { id: string; name: string }[]; usage: MemberUsage }) {
+export function ImportExportPanel({ companyOptions, groups, usage, plan }: { companyOptions: CompanyOption[]; groups: { id: string; name: string }[]; usage: MemberUsage; plan: PlanDefinition }) {
   const router = useRouter();
   const [fileName, setFileName] = useState("");
   const [format, setFormat] = useState<"csv" | "vcard" | null>(null);
@@ -47,10 +47,11 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
   }, [companyOptions, format, mapping, sourceRows, vcardRows]);
 
   const importCount = format === "csv" ? usage.csvImportsPerMonth : format === "vcard" ? usage.vcardImportsPerMonth : 0;
-  const importLimit = format === "csv" ? FREE_PLAN_LIMITS.csvImportsPerMonth : FREE_PLAN_LIMITS.vcardImportsPerMonth;
+  const importLimit = format === "csv" ? plan.limits.csvImportsPerMonth : format === "vcard" ? plan.limits.vcardImportsPerMonth : 0;
   const plannedImportCount = preview ? Math.max(0, preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)) : 0;
-  const remainingContacts = Math.max(0, FREE_PLAN_LIMITS.contacts - usage.contacts);
-  const importLimitReached = Boolean(format && importCount >= importLimit);
+  const remainingContacts = Math.max(0, plan.limits.contacts - usage.contacts);
+  const importFeatureEnabled = format === "csv" ? plan.features.csvImport : format === "vcard" ? plan.features.vcardImport : true;
+  const importLimitReached = Boolean(format && (importCount >= importLimit || !importFeatureEnabled));
   const contactLimitReached = Boolean(format && plannedImportCount > remainingContacts);
 
   async function upload(file?: File) {
@@ -127,8 +128,8 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
         <CardHeader><CardTitle>Import contacts</CardTitle><p className="text-[11.5px] text-ink-muted">Upload CSV or vCard files. Preview and check before anything is saved.</p></CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-[11px]"><strong className="font-medium text-ink">CSV imports</strong><span className="ml-2 text-ink-muted">{usage.csvImportsPerMonth}/{FREE_PLAN_LIMITS.csvImportsPerMonth} this month</span></div>
-            <div className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-[11px]"><strong className="font-medium text-ink">vCard imports</strong><span className="ml-2 text-ink-muted">{usage.vcardImportsPerMonth}/{FREE_PLAN_LIMITS.vcardImportsPerMonth} this month</span></div>
+            <div className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-[11px]"><strong className="font-medium text-ink">CSV imports</strong><span className="ml-2 text-ink-muted">{usage.csvImportsPerMonth}/{plan.limits.csvImportsPerMonth} this month</span></div>
+            <div className="rounded-md border border-line bg-surface-2/50 px-3 py-2 text-[11px]"><strong className="font-medium text-ink">vCard imports</strong><span className="ml-2 text-ink-muted">{usage.vcardImportsPerMonth}/{plan.limits.vcardImportsPerMonth} this month</span></div>
           </div>
 
           <label htmlFor="import-file" className="flex h-[176px] cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-line-strong bg-surface-2/40 px-5 py-6 text-center transition hover:border-brand/40 hover:bg-brand-soft/40">
@@ -205,15 +206,15 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
               {preview?.invalidRows.length ? <Alert tone="danger" title="Invalid rows">{preview.invalidRows.slice(0, 5).map((row) => `Row ${row.row}: ${row.errors.join(", ")}`).join(" · ")}{preview.invalidRows.length > 5 ? ` · and ${preview.invalidRows.length - 5} more` : ""}</Alert> : null}
 
               {preview && (importLimitReached || contactLimitReached) ? (
-                <Alert tone="warning" title="Import limit reached" action={<Link href="/plans" className="text-[10.5px] font-medium underline underline-offset-2">Review plans <ArrowUpRight size={11} className="inline" /></Link>}>
-                  {importLimitReached ? `You have used all ${importLimit} ${format === "csv" ? "CSV" : "vCard"} imports available this month.` : `This batch would exceed your ${FREE_PLAN_LIMITS.contacts}-contact Free plan limit. You have room for ${remainingContacts} more contact${remainingContacts === 1 ? "" : "s"}.`}
+                <Alert tone="warning" title="Import limit reached" action={<Link href="/settings/plan" className="text-[10.5px] font-medium underline underline-offset-2">Review plans <ArrowUpRight size={11} className="inline" /></Link>}>
+                  {importLimitReached ? `You have used all ${importLimit} ${format === "csv" ? "CSV" : "vCard"} imports available this month, or this import type is disabled on your plan.` : `This batch would exceed your ${plan.limits.contacts}-contact ${plan.name} plan limit. You have room for ${remainingContacts} more contact${remainingContacts === 1 ? "" : "s"}.`}
                 </Alert>
               ) : null}
 
               {preview ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                   <label className="flex items-center gap-2 text-[11px] text-ink-muted"><input type="checkbox" checked={allowDuplicates} onChange={(event) => setAllowDuplicates(event.target.checked)} className="size-3.5 accent-[var(--brand-ink)]" />Allow possible duplicates</label>
-                  <Button type="button" size="sm" onClick={confirmImport} disabled={busy || preview.validCount === 0 || importLimitReached || contactLimitReached}>{busy ? "Importing…" : `Import ${preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)} contacts`}</Button>
+                  <Button type="button" size="sm" onClick={confirmImport} disabled={busy || preview.validCount === 0 || importLimitReached || contactLimitReached || !importFeatureEnabled}>{busy ? "Importing…" : `Import ${preview.validCount - (allowDuplicates ? 0 : preview.duplicates.length)} contacts`}</Button>
                 </div>
               ) : null}
             </>
@@ -231,9 +232,9 @@ export function ImportExportPanel({ companyOptions, groups, usage }: { companyOp
               {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
             </Select>
           </Field>
-          <a href={`/api/export?format=csv${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export CSV</a>
-          <a href={`/api/export?format=vcard&version=3.0${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export vCard 3.0</a>
-          <a href={`/api/export?format=vcard&version=4.0${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export vCard 4.0</a>
+          {plan.features.exports ? <a href={`/api/export?format=csv${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export CSV</a> : <p className="rounded-md border border-warning/20 bg-warning-soft px-3 py-2 text-[10.5px] text-warning">Exports are disabled on your current plan.</p>}
+          {plan.features.exports ? <a href={`/api/export?format=vcard&version=3.0${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export vCard 3.0</a> : null}
+          {plan.features.exports ? <a href={`/api/export?format=vcard&version=4.0${exportSuffix}`} className="flex h-9 items-center justify-center gap-2 rounded-md border border-line bg-surface text-[12px] font-medium text-ink transition hover:bg-surface-2"><Download size={13} /> Export vCard 4.0</a> : null}
         </Panel>
         <Alert tone="info" icon={ShieldCheck} title="Your data stays yours">
           Imports are size-limited and validated. CSV formulas are neutralized in exports. Shared contacts are not included in personal exports.

@@ -9,6 +9,7 @@ import { ContactForm, type ContactFormValue } from "@/components/member/contact-
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { isImageStorageConfigured } from "@/lib/server-config";
+import { effectiveImageUploadBytes, getMemberPlanDefinition, getPlatformSettings } from "@/lib/subscriptions/plan-service";
 
 export default async function EditContactPage({ params }: { params: Promise<{ contactId: string }> }) {
   const member = await requireMember();
@@ -16,6 +17,7 @@ export default async function EditContactPage({ params }: { params: Promise<{ co
   const [access, contact] = await Promise.all([getContactAccess(contactId, member.id), getContactDetails(contactId, member.id)]);
   if (!contact || !access) notFound();
   if (access.permission === "viewer") redirect(`/contacts/${contactId}`);
+  const [plan, settings] = await Promise.all([getMemberPlanDefinition(access.contact.ownerId), getPlatformSettings()]);
   const companyOptions = access.permission === "owner"
     ? await db.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.ownerId, access.contact.ownerId)).orderBy(asc(companies.name))
     : [];
@@ -37,5 +39,5 @@ export default async function EditContactPage({ params }: { params: Promise<{ co
     socialLinks: contact.socialLinks.map(({ platform, url }) => ({ platform, url })),
     labels: contact.labels,
   };
-  return <PageContainer><PageHeader eyebrow="Your directory" title="Edit contact" icon={ContactRound} description="Changes are saved to the contact owner's record." /><div className="mx-auto max-w-3xl"><ContactForm initial={formContact} companyOptions={companyOptions} imageStorageEnabled={isImageStorageConfigured()} /></div></PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Your directory" title="Edit contact" icon={ContactRound} description="Changes are saved to the contact owner's record." /><div className="mx-auto max-w-3xl"><ContactForm initial={formContact} companyOptions={companyOptions} imageStorageEnabled={isImageStorageConfigured()} imageUploadLimitBytes={effectiveImageUploadBytes(plan, settings)} imageUploadsAllowed={plan.features.contactPhotos} /></div></PageContainer>;
 }

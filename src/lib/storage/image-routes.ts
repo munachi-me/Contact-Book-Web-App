@@ -1,17 +1,21 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { MAX_IMAGE_UPLOAD_BYTES, ImageValidationError, normalizeUploadedImage } from "@/lib/storage/images";
-import { IMAGE_UPLOAD_LIMIT_LABEL } from "@/lib/subscriptions/plans";
+import { MAX_IMAGE_UPLOAD_BYTES, ImageValidationError, imageLimitLabel, normalizeUploadedImage } from "@/lib/storage/images";
+import { FeatureUnavailableError, QuotaExceededError } from "@/lib/subscriptions/plans";
+import { toApiError } from "@/lib/http";
 
 const MAX_MULTIPART_OVERHEAD_BYTES = 128 * 1024;
-const MAX_REQUEST_BODY_BYTES = MAX_IMAGE_UPLOAD_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
 
-export class ImageUploadTooLargeError extends Error {}
+export class ImageUploadTooLargeError extends Error {
+  constructor(readonly limitBytes: number) {
+    super("Image upload too large.");
+  }
+}
 
-async function readBoundedBody(request: Request) {
+async function readBoundedBody(request: Request, maxRequestBytes: number, limitBytes: number) {
   const declaredLength = request.headers.get("content-length");
-  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_REQUEST_BODY_BYTES) {
-    throw new ImageUploadTooLargeError();
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxRequestBytes) {
+    throw new ImageUploadTooLargeError(limitBytes);
   }
   if (!request.body) throw new ImageValidationError("Choose a JPEG, PNG, or WebP image.");
 
@@ -23,9 +27,9 @@ async function readBoundedBody(request: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > MAX_REQUEST_BODY_BYTES) {
+      if (length > maxRequestBytes) {
         await reader.cancel();
-        throw new ImageUploadTooLargeError();
+        throw new ImageUploadTooLargeError(limitBytes);
       }
       chunks.push(value);
     }
@@ -42,12 +46,13 @@ async function readBoundedBody(request: Request) {
   return body;
 }
 
-export async function readImageUpload(request: Request) {
+export async function readImageUpload(request: Request, maxUploadBytes = MAX_IMAGE_UPLOAD_BYTES) {
+  const maxRequestBytes = maxUploadBytes + MAX_MULTIPART_OVERHEAD_BYTES;
   const contentType = request.headers.get("content-type") ?? "";
   if (!/^multipart\/form-data\s*;/i.test(contentType)) {
     throw new ImageValidationError("Choose a JPEG, PNG, or WebP image.");
   }
-  const body = await readBoundedBody(request);
+  const body = await readBoundedBody(request, maxRequestBytes, maxUploadBytes);
   const boundedRequest = new Request(request.url, {
     method: "POST",
     headers: request.headers,
@@ -61,8 +66,8 @@ export async function readImageUpload(request: Request) {
   }
   const entry = form.get("file");
   if (!entry || typeof entry === "string") throw new ImageValidationError("Choose a JPEG, PNG, or WebP image.");
-  if (entry.size > MAX_IMAGE_UPLOAD_BYTES) throw new ImageUploadTooLargeError();
-  return normalizeUploadedImage(new Uint8Array(await entry.arrayBuffer()));
+  if (entry.size > maxUploadBytes) throw new ImageUploadTooLargeError(maxUploadBytes);
+  return normalizeUploadedImage(new Uint8Array(await entry.arrayBuffer()), maxUploadBytes);
 }
 
 export function imageResponse(bytes: Uint8Array) {
@@ -80,8 +85,9 @@ export function imageResponse(bytes: Uint8Array) {
 }
 
 export function imageRouteError(error: unknown) {
+  if (error instanceof FeatureUnavailableError || error instanceof QuotaExceededError) return toApiError(error);
   if (error instanceof ImageUploadTooLargeError) {
-    return NextResponse.json({ error: `Images must be ${IMAGE_UPLOAD_LIMIT_LABEL} or smaller.` }, { status: 413 });
+    return NextResponse.json({ error: `Images must be ${imageLimitLabel(error.limitBytes)} or smaller.` }, { status: 413 });
   }
   if (error instanceof ImageValidationError) {
     return NextResponse.json({ error: error.message }, { status: 422 });

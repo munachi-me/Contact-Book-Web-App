@@ -9,7 +9,7 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { MemberTable } from "@/components/admin/member-table";
 import { getMemberUsageByIds } from "@/lib/subscriptions/usage";
-import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
+import { getPlanDefinitions } from "@/lib/subscriptions/plan-service";
 
 export const metadata: Metadata = { title: "Members" };
 
@@ -25,17 +25,18 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
   const contactCount = sql`(select count(*) from contacts where contacts.owner_id = ${users.id})`;
   const groupCount = sql`(select count(*) from groups where groups.owner_id = ${users.id})`;
   const companyCount = sql`(select count(*) from companies where companies.owner_id = ${users.id})`;
+  const planLimit = (resource: string) => sql`coalesce((select (limits->>${resource})::int from plans where plans.id = ${users.subscriptionPlan}), 0)`;
   const atLimit = or(
-    sql`${contactCount} >= ${FREE_PLAN_LIMITS.contacts}`,
-    sql`${groupCount} >= ${FREE_PLAN_LIMITS.groups}`,
-    sql`${companyCount} >= ${FREE_PLAN_LIMITS.companies}`,
+    sql`${contactCount} >= ${planLimit("contacts")}`,
+    sql`${groupCount} >= ${planLimit("groups")}`,
+    sql`${companyCount} >= ${planLimit("companies")}`,
   );
   const nearLimit = and(
     sql`not (${atLimit})`,
     or(
-      sql`${contactCount} >= ${Math.ceil(FREE_PLAN_LIMITS.contacts * 0.8)}`,
-      sql`${groupCount} >= ${Math.ceil(FREE_PLAN_LIMITS.groups * 0.8)}`,
-      sql`${companyCount} >= ${Math.ceil(FREE_PLAN_LIMITS.companies * 0.8)}`,
+      sql`${contactCount} >= ceil(${planLimit("contacts")} * 0.8)`,
+      sql`${groupCount} >= ceil(${planLimit("groups")} * 0.8)`,
+      sql`${companyCount} >= ceil(${planLimit("companies")} * 0.8)`,
     ),
   );
   const usageFilter = usageLevel === "near" ? nearLimit : usageLevel === "at" ? atLimit : undefined;
@@ -44,14 +45,21 @@ export default async function AdminMembersPage({ searchParams }: { searchParams:
     search ? or(ilike(users.name, `%${search}%`), ilike(users.email, `%${search}%`)) : undefined,
     status ? eq(users.status, status) : undefined,
     plan ? eq(users.subscriptionPlan, plan) : undefined,
-    usageFilter ? and(eq(users.subscriptionPlan, "free"), usageFilter) : undefined,
+    usageFilter ?? undefined,
   );
   const [total, members] = await Promise.all([
     db.select({ value: count() }).from(users).where(where),
     db.select({ id: users.id, name: users.name, email: users.email, status: users.status, subscriptionPlan: users.subscriptionPlan, createdAt: users.createdAt, lastActiveAt: users.lastActiveAt, timezone: users.timezone })
       .from(users).where(where).orderBy(desc(users.createdAt)).limit(pageSize).offset((page - 1) * pageSize),
   ]);
-  const usageByMember = await getMemberUsageByIds(members.map((member) => member.id));
-  const membersWithUsage = members.map((member) => ({ ...member, usage: usageByMember[member.id] }));
+  const [usageByMember, planDefinitions] = await Promise.all([
+    getMemberUsageByIds(members.map((member) => member.id)),
+    getPlanDefinitions(),
+  ]);
+  const planById = new Map(planDefinitions.map((plan) => [plan.id, plan]));
+  const membersWithUsage = members.map((member) => {
+    const plan = planById.get(member.subscriptionPlan) ?? planById.get("free")!;
+    return { ...member, usage: usageByMember[member.id], limits: plan.limits, planName: plan.name };
+  });
   return <PageContainer><PageHeader eyebrow="Account operations" title="Members" icon={Users} description="Search accounts, manage access, review plan usage, and open the complete member workspace." /><MemberTable members={membersWithUsage} total={Number(total[0]?.value ?? 0)} page={page} pageSize={pageSize} search={search} status={status} plan={plan} usage={usageLevel} /></PageContainer>;
 }

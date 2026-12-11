@@ -116,7 +116,11 @@ Usage is calculated from current owned contact, group, and company rows; active 
 
 Quota checks run on the server. Creation and import checks lock the member profile row inside the same database transaction before counting and writing, so concurrent requests cannot spend the same remaining capacity. Admin-created contacts, groups, and companies use the target member’s limits too. Reaching a limit blocks only new creation/acceptance that would exceed that limit; existing records can still be viewed, edited, exported, or deleted, and existing sharing relationships/invitations can still be edited, cancelled, or revoked. Quota failures return `code: "QUOTA_EXCEEDED"` and usage details.
 
-Plus and Pro are displayed as **Coming Soon**. Their final prices and quotas have not been set; any future quota ideas are indicative only. Neither members nor admins can activate paid plans, and there is no checkout or payment processing. Admins can review platform/member usage and can reset an account to Free with an audit record.
+Plan definitions are stored in the PostgreSQL `plans` table. The checked-in defaults are seeded by migration `0004`; administrators can review and edit every quota and feature at **Admin → Plans**. The `src/lib/subscriptions/plans.ts` module remains the typed fallback and shared contract for plan IDs, limits, features, and structured quota errors. Platform settings such as registration open/closed, maintenance mode, support email, and the global image ceiling are stored in `platform_settings` and edited at **Admin → Settings**. New registrations always receive Free; paid plans are never auto-assigned.
+
+Plus and Pro are displayed as **Coming Soon**. Their final prices have not been set; their stored quotas are clearly labelled indicative. There is no checkout, payment provider, invoice, or fake subscription record. An administrator may apply a manual entitlement override to a specific member from that member's workspace. Overrides require a reason, are labelled as overrides, and are written to `admin_audit_logs`. No member or client request can activate a paid plan, and the API always returns `purchaseAvailable: false`.
+
+When payment integration is added later, keep plan definitions and entitlement checks server-side, verify entitlements from the payment provider, and write subscription history before changing `user.subscription_plan`. Do not trust a plan value supplied by a browser.
 
 ## Import and export notes
 

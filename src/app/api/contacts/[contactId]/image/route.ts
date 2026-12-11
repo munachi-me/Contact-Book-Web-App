@@ -5,6 +5,8 @@ import { activityLogs, contacts } from "@/db/schema";
 import { getContactAccess } from "@/lib/contacts/repository";
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError } from "@/lib/http";
+import { FeatureUnavailableError } from "@/lib/subscriptions/plans";
+import { effectiveImageUploadBytes, getMemberPlanDefinition, getPlatformSettings } from "@/lib/subscriptions/plan-service";
 import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import { getAppOrigin, isImageStorageConfigured } from "@/lib/server-config";
 import {
@@ -47,7 +49,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     if (!resource) return apiError("Contact not found.", 404);
     if (resource.permission === "viewer") return apiError("You only have view access to this contact.", 403);
     if (!isImageStorageConfigured()) return apiError("Image storage is not configured.", 503);
-    const image = await readImageUpload(request);
+    const [plan, settings] = await Promise.all([getMemberPlanDefinition(resource.contact.ownerId), getPlatformSettings()]);
+    if (!plan.features.contactPhotos) throw new FeatureUnavailableError({ feature: "contactPhotos", plan: plan.id, planName: plan.name });
+    const maxBytes = effectiveImageUploadBytes(plan, settings);
+    if (maxBytes <= 0) throw new FeatureUnavailableError({ feature: "contactPhotos", plan: plan.id, planName: plan.name });
+    const image = await readImageUpload(request, maxBytes);
     const prefix = contactImagePrefix(contactId);
     const nextKey = makeContactImageKey(contactId);
     let previousKey: string | null = null;

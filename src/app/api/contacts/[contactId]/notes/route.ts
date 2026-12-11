@@ -6,6 +6,7 @@ import { getContactAccess } from "@/lib/contacts/repository";
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError, toApiError } from "@/lib/http";
 import { noteInputSchema } from "@/lib/validation";
+import { assertPlanFeature, getMemberPlanDefinition } from "@/lib/subscriptions/plan-service";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
   const access = await requireMemberApi();
@@ -32,6 +33,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const resource = await getContactAccess(contactId, access.member.id);
     if (!resource) return apiError("Contact not found.", 404);
     if (resource.permission !== "owner") return apiError("Only the contact owner can add notes.", 403);
+    const plan = await getMemberPlanDefinition(access.member.id);
+    assertPlanFeature(plan, "contactNotes");
     const noteInput = noteInputSchema.parse(await request.json());
     const [note] = await db.insert(contactNotes).values({ contactId, ownerId: access.member.id, ...noteInput }).returning();
     await db.insert(activityLogs).values({ userId: access.member.id, action: "note.created", resourceType: "contact_note", resourceId: note?.id, metadata: { visibility: noteInput.visibility } });

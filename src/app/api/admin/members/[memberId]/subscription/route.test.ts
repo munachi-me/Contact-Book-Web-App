@@ -93,7 +93,7 @@ describe("administrator subscription reset", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual({ subscriptionPlan: "free", changed: true });
+    expect(body).toEqual({ subscriptionPlan: "free", changed: true, override: false });
     expect(transaction.state.updateValues).toEqual(expect.objectContaining({ subscriptionPlan: "free" }));
     expect(transaction.auditEntries).toEqual([{
       table: adminAuditLogs,
@@ -118,7 +118,7 @@ describe("administrator subscription reset", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body).toEqual({ subscriptionPlan: "free", changed: false });
+    expect(body).toEqual({ subscriptionPlan: "free", changed: false, override: false });
     expect(transaction.state.updateValues).toBeUndefined();
     expect(transaction.auditEntries).toEqual([]);
   });

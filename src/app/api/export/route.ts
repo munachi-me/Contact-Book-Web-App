@@ -7,6 +7,7 @@ import { getOwnedContactsByIds, listContacts } from "@/lib/contacts/repository";
 import { escapeCsvCell } from "@/lib/contacts/normalize";
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError, toApiError } from "@/lib/http";
+import { assertPlanFeature, getMemberPlanDefinition } from "@/lib/subscriptions/plan-service";
 
 function escapeVCard(value: unknown) {
   return String(value ?? "").replaceAll("\\", "\\\\").replaceAll("\n", "\\n").replaceAll(";", "\\;").replaceAll(",", "\\,");
@@ -29,6 +30,8 @@ export async function GET(request: NextRequest) {
   const access = await requireMemberApi();
   if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
   try {
+    const plan = await getMemberPlanDefinition(access.member.id);
+    assertPlanFeature(plan, "exports");
     const query = request.nextUrl.searchParams;
     const format = query.get("format") === "vcard" ? "vcard" : "csv";
     const rawIds = [...query.getAll("id"), ...query.getAll("ids")].flatMap((value) => value.split(",")).filter(Boolean);

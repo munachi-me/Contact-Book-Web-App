@@ -10,7 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import { Field } from "@/components/ui/label";
-import { IMAGE_UPLOAD_LIMIT_BYTES, IMAGE_UPLOAD_LIMIT_LABEL } from "@/lib/subscriptions/plans";
+import { IMAGE_UPLOAD_LIMIT_BYTES } from "@/lib/subscriptions/plans";
+
+function formatImageLimit(bytes: number) {
+  const mb = bytes / 1024 ** 2;
+  return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
+}
 
 type Phone = { value: string; label: string };
 type Email = { value: string; label: string };
@@ -45,6 +50,8 @@ export function ContactForm({
   memberId,
   adminReturnHref,
   imageStorageEnabled = false,
+  imageUploadLimitBytes = IMAGE_UPLOAD_LIMIT_BYTES,
+  imageUploadsAllowed = true,
 }: {
   initial?: ContactFormValue;
   companyOptions?: CompanyOption[];
@@ -52,6 +59,8 @@ export function ContactForm({
   memberId?: string;
   adminReturnHref?: string;
   imageStorageEnabled?: boolean;
+  imageUploadLimitBytes?: number;
+  imageUploadsAllowed?: boolean;
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
@@ -179,10 +188,10 @@ export function ContactForm({
               {preview ? <Image src={preview} alt="Contact photo preview" width={64} height={64} unoptimized className="size-full object-cover" /> : <ImagePlus size={22} />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[11.5px] text-ink-muted">JPEG, PNG, or WebP up to {IMAGE_UPLOAD_LIMIT_LABEL}. Stored privately and visible only to people who can view this contact.</p>
+              <p className="text-[11.5px] text-ink-muted">JPEG, PNG, or WebP up to {formatImageLimit(imageUploadLimitBytes)}. Stored privately and visible only to people who can view this contact.</p>
               {adminEndpoint ? (
-                <p className="mt-2 text-[10.5px] text-ink-muted">{imageStorageEnabled ? "Administrator image access is read-only." : "Image storage is not configured."}</p>
-              ) : imageStorageEnabled ? (
+                <p className="mt-2 text-[10.5px] text-ink-muted">{!imageUploadsAllowed ? "Contact photos are not available on the current plan." : imageStorageEnabled ? "Administrator image access is read-only." : "Image storage is not configured."}</p>
+              ) : imageStorageEnabled && imageUploadsAllowed ? (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <Input
                     type="file"
@@ -191,8 +200,8 @@ export function ContactForm({
                     disabled={busy}
                     onChange={(event) => {
                       const candidate = event.target.files?.[0] ?? null;
-                      if (candidate && candidate.size > IMAGE_UPLOAD_LIMIT_BYTES) {
-                        toast.error(`Images must be ${IMAGE_UPLOAD_LIMIT_LABEL} or smaller.`);
+                      if (candidate && candidate.size > imageUploadLimitBytes) {
+                        toast.error(`Images must be ${formatImageLimit(imageUploadLimitBytes)} or smaller.`);
                         event.currentTarget.value = "";
                         return;
                       }

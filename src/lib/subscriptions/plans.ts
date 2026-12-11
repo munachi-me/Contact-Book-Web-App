@@ -1,21 +1,35 @@
+import {
+  FEATURE_LABELS,
+  PLAN_FEATURES,
+  QUOTA_LABELS,
+  QUOTA_RESOURCES,
+  SUBSCRIPTION_PLAN_IDS,
+  type PlanFeature,
+  type PlanFeaturePermissions,
+  type PlanLimits,
+  type QuotaResource,
+  type SubscriptionPlanId,
+} from "@/lib/subscriptions/plan-types";
+
+export {
+  FEATURE_LABELS,
+  PLAN_FEATURES,
+  QUOTA_LABELS,
+  QUOTA_RESOURCES,
+  SUBSCRIPTION_PLAN_IDS,
+  type PlanFeature,
+  type PlanFeaturePermissions,
+  type PlanLimits,
+  type QuotaResource,
+  type SubscriptionPlanId,
+};
+
 export const FREE_PLAN_ID = "free" as const;
-export const SUBSCRIPTION_PLAN_IDS = ["free", "plus", "pro"] as const;
-
-export type SubscriptionPlanId = (typeof SUBSCRIPTION_PLAN_IDS)[number];
-export type QuotaResource =
-  | "contacts"
-  | "groups"
-  | "companies"
-  | "activeSharingRelationships"
-  | "pendingInvitations"
-  | "csvImportsPerMonth"
-  | "vcardImportsPerMonth";
-
 export const IMAGE_UPLOAD_LIMIT_MB = 2;
 export const IMAGE_UPLOAD_LIMIT_LABEL = `${IMAGE_UPLOAD_LIMIT_MB} MB`;
 export const IMAGE_UPLOAD_LIMIT_BYTES = IMAGE_UPLOAD_LIMIT_MB * 1024 * 1024;
 
-export const FREE_PLAN_LIMITS = {
+export const FREE_PLAN_LIMITS: PlanLimits = {
   contacts: 100,
   groups: 5,
   companies: 10,
@@ -25,13 +39,8 @@ export const FREE_PLAN_LIMITS = {
   vcardImportsPerMonth: 3,
   imageUploadBytes: IMAGE_UPLOAD_LIMIT_BYTES,
   profilePictures: 1,
-} as const;
+};
 
-/**
- * Planned quotas for paid tiers. These are presentation-only and are never
- * enforced or granted: getEnforcedQuotaLimit always returns the Free limit
- * until a verified billing provider can supply an entitlement.
- */
 export const PLANNED_PAID_LIMITS = {
   plus: {
     contacts: 1_000,
@@ -55,32 +64,7 @@ export const PLANNED_PAID_LIMITS = {
     imageUploadBytes: IMAGE_UPLOAD_LIMIT_BYTES,
     profilePictures: 1,
   },
-} as const;
-
-export type PlanLimits = {
-  contacts: number;
-  groups: number;
-  companies: number;
-  activeSharingRelationships: number;
-  pendingInvitations: number;
-  csvImportsPerMonth: number;
-  vcardImportsPerMonth: number;
-  imageUploadBytes: number;
-  profilePictures: number;
-};
-
-export type PlanFeature =
-  | "contactPhotos"
-  | "memberProfilePhoto"
-  | "sharing"
-  | "csvImport"
-  | "vcardImport"
-  | "exports"
-  | "birthdayReminders"
-  | "advancedOrganization"
-  | "prioritySupport";
-
-export type PlanFeaturePermissions = Record<PlanFeature, boolean>;
+} as const satisfies Record<"plus" | "pro", PlanLimits>;
 
 const FREE_FEATURES: PlanFeaturePermissions = {
   contactPhotos: true,
@@ -90,8 +74,22 @@ const FREE_FEATURES: PlanFeaturePermissions = {
   vcardImport: true,
   exports: true,
   birthdayReminders: true,
+  searchFiltering: true,
+  contactNotes: true,
+  groupManagement: true,
+  companyManagement: true,
   advancedOrganization: false,
   prioritySupport: false,
+};
+
+const PLUS_FEATURES: PlanFeaturePermissions = {
+  ...FREE_FEATURES,
+  advancedOrganization: true,
+};
+
+const PRO_FEATURES: PlanFeaturePermissions = {
+  ...PLUS_FEATURES,
+  prioritySupport: true,
 };
 
 export type PlanDefinition = {
@@ -99,160 +97,165 @@ export type PlanDefinition = {
   name: string;
   tagline: string;
   description: string;
+  displayLabel: string;
+  badgeLabel: string | null;
   displayOrder: number;
-  availability: "available" | "coming-soon";
+  isActive: boolean;
+  isPublic: boolean;
+  assignable: boolean;
+  comingSoon: boolean;
   registrationOpen: boolean;
   purchaseAvailable: boolean;
+  availability: "available" | "coming-soon";
   billingInterval: "month" | null;
   priceDisplay: string;
   priceLabel: string | null;
   priceNote: string;
-  limits: PlanLimits | null;
+  limits: PlanLimits;
   plannedLimits: PlanLimits | null;
   plannedLimitsIndicative: boolean;
   storageLimitBytes: number | null;
   storageLimitLabel: string;
   storageLimitIndicative: boolean;
+  features: PlanFeaturePermissions;
   featurePermissions: PlanFeaturePermissions;
   highlights: readonly string[];
   includedFeatures: readonly string[];
 };
 
+function formatBytes(bytes: number | null) {
+  if (bytes === null) return "Per-image limits apply";
+  if (bytes >= 1024 ** 3) return `${Math.round(bytes / 1024 ** 3)} GB`;
+  if (bytes >= 1024 ** 2) return `${Math.round(bytes / 1024 ** 2)} MB`;
+  return `${Math.round(bytes / 1024)} KB`;
+}
+
+function buildHighlights(limits: PlanLimits, comingSoon: boolean) {
+  const prefix = comingSoon ? "Planned: " : "";
+  return [
+    `${prefix}${limits.contacts.toLocaleString("en-US")} contacts, ${limits.groups.toLocaleString("en-US")} groups, and ${limits.companies.toLocaleString("en-US")} companies`,
+    `${prefix}${limits.activeSharingRelationships.toLocaleString("en-US")} active sharing relationships and ${limits.pendingInvitations.toLocaleString("en-US")} pending invitations`,
+    `${prefix}${limits.csvImportsPerMonth.toLocaleString("en-US")} CSV imports and ${limits.vcardImportsPerMonth.toLocaleString("en-US")} vCard imports per month`,
+    `${prefix}${formatBytes(limits.imageUploadBytes)} per image and ${limits.profilePictures} profile photo${limits.profilePictures === 1 ? "" : "s"}`,
+  ];
+}
+
+function buildIncludedFeatures(features: PlanFeaturePermissions) {
+  return PLAN_FEATURES.filter((feature) => features[feature]).map((feature) => FEATURE_LABELS[feature]);
+}
+
+function definition(input: {
+  id: SubscriptionPlanId;
+  name: string;
+  tagline: string;
+  description: string;
+  displayLabel: string;
+  badgeLabel?: string | null;
+  displayOrder: number;
+  comingSoon: boolean;
+  registrationOpen: boolean;
+  priceDisplay: string;
+  priceLabel: string | null;
+  priceNote: string;
+  billingInterval: "month" | null;
+  limits: PlanLimits;
+  features: PlanFeaturePermissions;
+  storageLimitBytes: number | null;
+}): PlanDefinition {
+  const availability = input.comingSoon ? "coming-soon" : "available";
+  return {
+    ...input,
+    badgeLabel: input.badgeLabel ?? null,
+    isActive: true,
+    isPublic: true,
+    assignable: true,
+    purchaseAvailable: false,
+    availability,
+    plannedLimits: input.comingSoon ? input.limits : null,
+    plannedLimitsIndicative: input.comingSoon,
+    storageLimitLabel: input.storageLimitBytes ? formatBytes(input.storageLimitBytes) : `${formatBytes(input.limits.imageUploadBytes)} per image`,
+    storageLimitIndicative: input.comingSoon && input.storageLimitBytes !== null,
+    featurePermissions: input.features,
+    highlights: buildHighlights(input.limits, input.comingSoon),
+    includedFeatures: buildIncludedFeatures(input.features),
+  };
+}
+
 export const PLAN_CATALOG: Record<SubscriptionPlanId, PlanDefinition> = {
-  free: {
+  free: definition({
     id: "free",
     name: "Free",
     tagline: "For your personal network",
     description: "A thoughtful home for your personal network.",
+    displayLabel: "Free forever",
+    badgeLabel: "Available",
     displayOrder: 0,
-    availability: "available",
+    comingSoon: false,
     registrationOpen: true,
-    purchaseAvailable: false,
-    billingInterval: null,
     priceDisplay: "$0",
     priceLabel: "Free forever",
     priceNote: "No card, no trial, no expiry.",
+    billingInterval: null,
     limits: FREE_PLAN_LIMITS,
-    plannedLimits: null,
-    plannedLimitsIndicative: false,
+    features: FREE_FEATURES,
     storageLimitBytes: null,
-    storageLimitLabel: "2 MB per image",
-    storageLimitIndicative: false,
-    featurePermissions: FREE_FEATURES,
-    highlights: [
-      "100 contacts, 5 groups, and 10 companies",
-      "20 active sharing relationships and 10 pending invitations",
-      "3 CSV imports and 3 vCard imports per month",
-      "Images up to 2 MB, including one replaceable profile photo",
-    ],
-    includedFeatures: [
-      "Contact pictures",
-      "Private and shared notes",
-      "Search and filtering",
-      "CSV and vCard exports",
-      "Birthday reminders",
-    ],
-  },
-  plus: {
+  }),
+  plus: definition({
     id: "plus",
     name: "Plus",
     tagline: "For a growing circle",
     description: "More room for a growing circle and richer workflows.",
+    displayLabel: "Plus",
+    badgeLabel: "Coming soon",
     displayOrder: 1,
-    availability: "coming-soon",
+    comingSoon: true,
     registrationOpen: false,
-    purchaseAvailable: false,
-    billingInterval: "month",
     priceDisplay: "Coming soon",
     priceLabel: null,
     priceNote: "Pricing not announced.",
-    limits: null,
-    plannedLimits: PLANNED_PAID_LIMITS.plus,
-    plannedLimitsIndicative: true,
-    storageLimitBytes: 5 * 1024 * 1024 * 1024,
-    storageLimitLabel: "5 GB planned",
-    storageLimitIndicative: true,
-    featurePermissions: { ...FREE_FEATURES, advancedOrganization: true },
-    highlights: [
-      "Indicative: 1,000 contacts and 25 groups",
-      "Indicative: 100 companies and 100 active shares",
-      "Indicative: 20 CSV and 20 vCard imports per month",
-      "Planned advanced organization and 5 GB storage",
-    ],
-    includedFeatures: [
-      "Everything in Free",
-      "Planned advanced organization",
-      "Planned expanded import capacity",
-      "Planned 5 GB image storage",
-    ],
-  },
-  pro: {
+    billingInterval: "month",
+    limits: PLANNED_PAID_LIMITS.plus,
+    features: PLUS_FEATURES,
+    storageLimitBytes: 5 * 1024 ** 3,
+  }),
+  pro: definition({
     id: "pro",
     name: "Pro",
     tagline: "For power users",
     description: "Planned tools for people who manage a larger network.",
+    displayLabel: "Pro",
+    badgeLabel: "Coming soon",
     displayOrder: 2,
-    availability: "coming-soon",
+    comingSoon: true,
     registrationOpen: false,
-    purchaseAvailable: false,
-    billingInterval: "month",
     priceDisplay: "Coming soon",
     priceLabel: null,
     priceNote: "Pricing not announced.",
-    limits: null,
-    plannedLimits: PLANNED_PAID_LIMITS.pro,
-    plannedLimitsIndicative: true,
-    storageLimitBytes: 25 * 1024 * 1024 * 1024,
-    storageLimitLabel: "25 GB planned",
-    storageLimitIndicative: true,
-    featurePermissions: { ...FREE_FEATURES, advancedOrganization: true, prioritySupport: true },
-    highlights: [
-      "Indicative: 10,000 contacts and 100 groups",
-      "Indicative: 500 companies and 500 active shares",
-      "Indicative: 100 CSV and 100 vCard imports per month",
-      "Planned priority support and 25 GB storage",
-    ],
-    includedFeatures: [
-      "Everything in Plus",
-      "Planned the highest directory limits",
-      "Planned advanced collaboration controls",
-      "Planned priority support",
-    ],
-  },
+    billingInterval: "month",
+    limits: PLANNED_PAID_LIMITS.pro,
+    features: PRO_FEATURES,
+    storageLimitBytes: 25 * 1024 ** 3,
+  }),
 };
 
 export const PLAN_LIST = [...SUBSCRIPTION_PLAN_IDS]
   .map((id) => PLAN_CATALOG[id])
   .sort((a, b) => a.displayOrder - b.displayOrder);
 
-export const QUOTA_LABELS: Record<QuotaResource, string> = {
-  contacts: "contacts",
-  groups: "groups",
-  companies: "companies",
-  activeSharingRelationships: "active sharing relationships",
-  pendingInvitations: "pending invitations",
-  csvImportsPerMonth: "CSV imports this month",
-  vcardImportsPerMonth: "vCard imports this month",
-};
-
 export function getPlanName(plan: SubscriptionPlanId) {
-  return PLAN_CATALOG[plan].name;
+  return PLAN_CATALOG[plan]?.name ?? plan;
 }
 
-/** Paid plans are not available yet, so no paid quota is granted by this app. */
 export function getEnforcedQuotaLimit(resource: QuotaResource) {
   return FREE_PLAN_LIMITS[resource];
 }
 
 export function getPlanLimit(plan: SubscriptionPlanId, resource: QuotaResource) {
-  const definition = PLAN_CATALOG[plan];
-  if (definition.limits) return definition.limits[resource];
-  return FREE_PLAN_LIMITS[resource];
+  return (PLAN_CATALOG[plan]?.limits ?? FREE_PLAN_LIMITS)[resource];
 }
 
-/** True only for a live, purchasable plan. Paid tiers stay false until billing ships. */
 export function isPlanPurchasable(plan: SubscriptionPlanId) {
-  return PLAN_CATALOG[plan].purchaseAvailable === true && PLAN_CATALOG[plan].availability === "available";
+  return PLAN_CATALOG[plan]?.purchaseAvailable === true && PLAN_CATALOG[plan]?.availability === "available";
 }
 
 export function getUtcMonthWindow(now = new Date()) {
@@ -266,14 +269,16 @@ export function assertQuotaCapacity(input: {
   current: number;
   requested?: number;
   plan?: SubscriptionPlanId;
+  planName?: string;
+  limits?: PlanLimits;
   resetAt?: Date;
 }) {
   const requested = input.requested ?? 1;
-  const limit = getEnforcedQuotaLimit(input.resource);
+  const plan = input.plan ?? FREE_PLAN_ID;
+  const limit = input.limits ? input.limits[input.resource] : getPlanLimit(plan, input.resource);
   if (input.current + requested <= limit) return;
 
-  const plan = input.plan ?? FREE_PLAN_ID;
-  const currentPlanName = getPlanName(plan);
+  const currentPlanName = input.planName ?? getPlanName(plan);
   const message = `The ${currentPlanName} plan allows ${limit} ${QUOTA_LABELS[input.resource]}. You currently use ${input.current}; this action would add ${requested}. Your existing data is unchanged.`;
   throw new QuotaExceededError({
     resource: input.resource,
@@ -281,6 +286,7 @@ export function assertQuotaCapacity(input: {
     current: input.current,
     requested,
     plan,
+    planName: currentPlanName,
     message,
     resetAt: input.resetAt,
   });
@@ -293,6 +299,7 @@ export class QuotaExceededError extends Error {
   readonly current: number;
   readonly requested: number;
   readonly plan: SubscriptionPlanId;
+  readonly planName: string;
   readonly resetAt?: Date;
 
   constructor(input: {
@@ -301,6 +308,7 @@ export class QuotaExceededError extends Error {
     current: number;
     requested: number;
     plan: SubscriptionPlanId;
+    planName?: string;
     message: string;
     resetAt?: Date;
   }) {
@@ -311,6 +319,22 @@ export class QuotaExceededError extends Error {
     this.current = input.current;
     this.requested = input.requested;
     this.plan = input.plan;
+    this.planName = input.planName ?? getPlanName(input.plan);
     this.resetAt = input.resetAt;
+  }
+}
+
+export class FeatureUnavailableError extends Error {
+  readonly code = "FEATURE_UNAVAILABLE";
+  readonly feature: PlanFeature;
+  readonly plan: SubscriptionPlanId;
+  readonly planName: string;
+
+  constructor(input: { feature: PlanFeature; plan: SubscriptionPlanId; planName?: string; message?: string }) {
+    super(input.message ?? `${FEATURE_LABELS[input.feature]} is not available on the ${input.planName ?? getPlanName(input.plan)} plan. Your existing data is unchanged.`);
+    this.name = "FeatureUnavailableError";
+    this.feature = input.feature;
+    this.plan = input.plan;
+    this.planName = input.planName ?? getPlanName(input.plan);
   }
 }

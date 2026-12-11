@@ -52,7 +52,7 @@ export function MemberUserMenu({ name, email, hasAvatar = false }: { name: strin
           <Link href="/settings/preferences"><Palette size={14} /> Preferences</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <Link href="/plans"><Sparkles size={14} /> Plan &amp; usage</Link>
+          <Link href="/settings/plan"><Sparkles size={14} /> Plan &amp; usage</Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings"><Settings2 size={14} /> Settings</Link>

@@ -10,6 +10,7 @@ import { normalizeMemberEmail } from "@/lib/member-identity-policy";
 import { createMemberSession, toSafeMember } from "@/lib/member-session";
 import { isMemberAuthConfigured } from "@/lib/server-config";
 import { memberRegistrationSchema } from "@/lib/validation";
+import { getDefaultPlanId, isRegistrationOpen } from "@/lib/subscriptions/plan-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   if (!isTrustedAuthRequest(request)) return apiError("Invalid request origin.", 403);
   if (!isMemberAuthConfigured()) return apiError("Member registration is temporarily unavailable.", 503);
+  if (!(await isRegistrationOpen())) return apiError("Registration is currently closed.", 403);
 
   try {
     let body: unknown;
@@ -35,6 +37,7 @@ export async function POST(request: Request) {
     if (existing) return apiError("An account with this email already exists.", 409);
 
     const passwordHash = await hashPassword(input.password);
+    const defaultPlan = await getDefaultPlanId();
     const member = await db.transaction(async (tx) => {
       const [created] = await tx.insert(users).values({
         id: randomUUID(),
@@ -44,7 +47,7 @@ export async function POST(request: Request) {
         requiresCredentialSetup: false,
         sessionVersion: 0,
         status: "active",
-        subscriptionPlan: "free",
+        subscriptionPlan: defaultPlan,
         lastActiveAt: new Date(),
       }).returning();
       if (!created) throw new Error("Member registration did not return a row.");
@@ -54,7 +57,7 @@ export async function POST(request: Request) {
         action: "member.registered",
         resourceType: "member",
         resourceId: created.id,
-        metadata: { plan: "free" },
+        metadata: { plan: defaultPlan },
       });
       return created;
     });

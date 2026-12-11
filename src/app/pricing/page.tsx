@@ -6,16 +6,18 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { PlanComparisonTable, PricingCards } from "@/components/subscriptions/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getPublicPlanDefinitions } from "@/lib/subscriptions/plan-service";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description: "Contact Book 2.0 pricing: a free plan available today, with Plus and Pro coming soon. No payment provider is connected yet.",
 };
 
-const faqs = [
+function buildFaqs(imageMb: number) {
+  return [
   {
     q: "Is the Free plan really free?",
-    a: "Yes. Every new account is assigned to Free automatically with 100 contacts, 5 groups, 10 companies, sharing, imports, exports, photos, and birthday reminders. There is no trial period and no card requirement.",
+    a: "Yes. Every new account is assigned to Free automatically with the contact, group, company, sharing, import, export, photo, and birthday features shown above. There is no trial period and no card requirement.",
   },
   {
     q: "Can I buy Plus or Pro today?",
@@ -31,11 +33,17 @@ const faqs = [
   },
   {
     q: "What image sizes are supported?",
-    a: "JPEG, PNG, and WebP up to 2 MB per image. Files are validated by their decoded content, re-encoded, and stored under random object keys in private S3-compatible storage. PostgreSQL stores only keys and metadata.",
+    a: `JPEG, PNG, and WebP up to ${imageMb} MB per image on the current Free plan. Files are validated by their decoded content, re-encoded, and stored under random object keys in private S3-compatible storage. PostgreSQL stores only keys and metadata.`,
   },
-];
+  ];
+}
 
-export default function PricingPage() {
+export const revalidate = 60;
+
+export default async function PricingPage() {
+  const plans = await getPublicPlanDefinitions();
+  const freePlan = plans.find((plan) => plan.id === "free") ?? plans[0];
+  const faqs = buildFaqs(freePlan ? Math.round(freePlan.limits.imageUploadBytes / 1024 ** 2) : 2);
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
@@ -61,7 +69,7 @@ export default function PricingPage() {
 
         <section className="border-b border-line">
           <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
-            <PricingCards />
+            <PricingCards plans={plans} />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning/20 bg-warning-soft px-3.5 py-2.5 text-[11px] text-warning">
               <span className="flex items-center gap-1.5"><Clock3 size={13} /> Plus and Pro are not available to purchase. No payment provider is connected.</span>
               <Link href="/register" className="font-semibold underline-offset-4 hover:underline">Start on Free <ArrowRight size={11} className="inline" /></Link>
@@ -76,7 +84,7 @@ export default function PricingPage() {
               <h2 className="type-h2 mt-1.5 text-ink">Everything, side by side.</h2>
               <p className="mt-2 text-[12.5px] leading-5 text-ink-muted">Paid-tier numbers are planned and indicative only. Free limits are enforced today.</p>
             </div>
-            <PlanComparisonTable />
+            <PlanComparisonTable plans={plans} />
           </div>
         </section>
 

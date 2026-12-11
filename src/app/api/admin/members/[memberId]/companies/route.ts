@@ -6,7 +6,8 @@ import { requireAdminApi } from "@/lib/admin-guard";
 import { recordAdminAction } from "@/lib/admin-audit";
 import { companyInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
-import { assertMemberQuota } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ memberId: string }> }) {
   const access = await requireAdminApi();
@@ -31,7 +32,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!member) return apiError("Member not found.", 404);
     const input = companyInputSchema.parse(await request.json());
     const [company] = await db.transaction(async (tx) => {
-      await assertMemberQuota(tx, memberId, "companies", 1);
+      const plan = await lockMemberPlan(tx, memberId);
+      assertPlanFeature(plan, "companyManagement");
+      await assertQuotaForPlan(tx, memberId, plan, "companies", 1);
       return tx.insert(companies).values({ ownerId: memberId, ...input }).returning();
     });
     await recordAdminAction({ adminUsername: access.admin.username, action: "company.created_for_member", resourceType: "company", resourceId: company?.id, affectedMemberId: memberId });

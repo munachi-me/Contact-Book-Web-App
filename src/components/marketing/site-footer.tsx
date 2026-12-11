@@ -23,7 +23,7 @@ const columns = [
   { title: "Account", links: [
     { href: "/login", label: "Sign in" },
     { href: "/register", label: "Get started" },
-    { href: "/plans", label: "Plan & usage" },
+    { href: "/pricing", label: "Pricing" },
     { href: "/settings", label: "Settings" },
   ] },
 ];

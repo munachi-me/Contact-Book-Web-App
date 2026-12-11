@@ -5,7 +5,8 @@ import { activityLogs, companies, contacts } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { companyInputSchema, paginationSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
-import { assertMemberQuota } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 
 export async function GET(request: NextRequest) {
   const access = await requireMemberApi();
@@ -34,7 +35,9 @@ export async function POST(request: NextRequest) {
   try {
     const input = companyInputSchema.parse(await request.json());
     const [company] = await db.transaction(async (tx) => {
-      await assertMemberQuota(tx, access.member!.id, "companies", 1);
+      const plan = await lockMemberPlan(tx, access.member!.id);
+      assertPlanFeature(plan, "companyManagement");
+      await assertQuotaForPlan(tx, access.member!.id, plan, "companies", 1);
       return tx.insert(companies).values({ ownerId: access.member!.id, ...input }).returning();
     });
     if (company) await db.insert(activityLogs).values({ userId: access.member.id, action: "company.created", resourceType: "company", resourceId: company.id });

@@ -29,7 +29,7 @@ import { Panel } from "@/components/ui/panel";
 import { Alert } from "@/components/ui/alert";
 import { MemberUsageCard } from "@/components/subscriptions/usage-components";
 import { getMemberUsage } from "@/lib/subscriptions/usage";
-import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
+import { getPlanDefinition } from "@/lib/subscriptions/plan-service";
 import { activityActionLabel, activityResourceLabel } from "@/lib/activity";
 
 const dateFormatter = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
@@ -61,10 +61,11 @@ export default async function DashboardPage() {
   const hour = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: member.timezone || "UTC" }).format(new Date()));
   const firstName = member.name.split(" ")[0];
   const today = new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric", timeZone: member.timezone || "UTC" }).format(new Date());
+  const plan = await getPlanDefinition(member.subscriptionPlan);
   const pending = Number(pendingInvitations[0]?.value ?? 0);
   const sharedWithMe = Number(contactSharesWithMe[0]?.value ?? 0) + Number(groupSharesWithMe[0]?.value ?? 0);
   const stats = [
-    { label: "Contacts", value: contactCount[0]?.value ?? 0, icon: ContactRound, href: "/contacts", hint: `${usage.contacts}/${FREE_PLAN_LIMITS.contacts} used` },
+    { label: "Contacts", value: contactCount[0]?.value ?? 0, icon: ContactRound, href: "/contacts", hint: `${usage.contacts}/${plan.limits.contacts} used` },
     { label: "Groups", value: groupCount[0]?.value ?? 0, icon: UsersRound, href: "/groups", hint: "Your collections" },
     { label: "Companies", value: companyCount[0]?.value ?? 0, icon: BriefcaseBusiness, href: "/companies", hint: "Organizations" },
     { label: "Shared with you", value: sharedWithMe, icon: Share2, href: "/shared/with-me", hint: `${usage.activeSharingRelationships} shared by you` },
@@ -75,7 +76,7 @@ export default async function DashboardPage() {
     { href: "/companies", label: "Add company", icon: BriefcaseBusiness },
     { href: "/import-export", label: "Import contacts", icon: FileInput },
     { href: "/shared/by-me", label: "Review sharing", icon: Share2 },
-    { href: "/plans", label: "Plan & usage", icon: Sparkles },
+    { href: "/settings/plan", label: "Plan & usage", icon: Sparkles },
   ];
   const upcomingBirthdays = [...birthdays.todayBirthdays, ...birthdays.upcomingBirthdays].slice(0, 4);
 
@@ -181,7 +182,7 @@ export default async function DashboardPage() {
         </div>
 
         <div className="min-w-0 space-y-4">
-          <MemberUsageCard usage={usage} plan={member.subscriptionPlan} compact />
+          <MemberUsageCard usage={usage} plan={plan} compact />
 
           <Panel
             title="Upcoming birthdays"

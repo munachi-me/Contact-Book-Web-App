@@ -9,12 +9,15 @@ const mocks = vi.hoisted(() => ({
   createMemberSession: vi.fn(),
   isTrustedAuthRequest: vi.fn(),
   isMemberAuthConfigured: vi.fn(),
+  isRegistrationOpen: vi.fn(),
+  getDefaultPlanId: vi.fn(),
 }));
 
 vi.mock("@/db", () => ({ db: { select: mocks.select, transaction: mocks.transaction } }));
 vi.mock("@/lib/auth", () => ({ hashPassword: mocks.hashPassword }));
 vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
 vi.mock("@/lib/server-config", () => ({ isMemberAuthConfigured: mocks.isMemberAuthConfigured }));
+vi.mock("@/lib/subscriptions/plan-service", () => ({ isRegistrationOpen: mocks.isRegistrationOpen, getDefaultPlanId: mocks.getDefaultPlanId }));
 vi.mock("@/lib/member-session", () => ({
   createMemberSession: mocks.createMemberSession,
   toSafeMember: (member: Record<string, unknown>) => ({
@@ -86,6 +89,8 @@ describe("native member registration", () => {
     mocks.createMemberSession.mockReset().mockResolvedValue({ sessionId: "session-id", expiresAt: new Date() });
     mocks.isTrustedAuthRequest.mockReset().mockReturnValue(true);
     mocks.isMemberAuthConfigured.mockReset().mockReturnValue(true);
+    mocks.isRegistrationOpen.mockReset().mockResolvedValue(true);
+    mocks.getDefaultPlanId.mockReset().mockResolvedValue("free");
   });
 
   it("creates a Free account, stores only a password hash, and starts a session", async () => {
@@ -114,6 +119,25 @@ describe("native member registration", () => {
     expect(transaction.inserts.some(({ table }) => table === userPreferences)).toBe(true);
     expect(transaction.inserts.some(({ table }) => table === activityLogs)).toBe(true);
     expect(mocks.createMemberSession).toHaveBeenCalledWith("generated-member-id", 0, expect.any(Request));
+  });
+
+  it("assigns the configured default plan", async () => {
+    mocks.getDefaultPlanId.mockResolvedValue("plus");
+    const transaction = makeTransaction();
+    mocks.transaction.mockImplementation(async (callback: (tx: typeof transaction.tx) => unknown) => callback(transaction.tx));
+
+    const response = await POST(request({ name: "New Member", email: "plan@example.test", password: "long-enough-password" }));
+    const created = transaction.inserts.find(({ table }) => table === users)?.values as Record<string, unknown>;
+
+    expect(response.status).toBe(201);
+    expect(created.subscriptionPlan).toBe("plus");
+  });
+
+  it("blocks registration when the platform closes it", async () => {
+    mocks.isRegistrationOpen.mockResolvedValue(false);
+    const response = await POST(request({ name: "Member", email: "closed@example.test", password: "long-enough-password" }));
+    expect(response.status).toBe(403);
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects a duplicate normalized email", async () => {
