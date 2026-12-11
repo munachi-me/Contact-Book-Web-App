@@ -54,15 +54,16 @@ export async function POST(request: NextRequest) {
     const usernameMatches = secretEqual(suppliedUsername.toLowerCase(), username.trim().toLowerCase(), sessionSecret);
     const passwordMatches = secretEqual(parsed.data.password, password, sessionSecret);
     if (!usernameMatches || !passwordMatches) {
-      const cutoff = new Date(now.getTime() - WINDOW_MS);
-      const blockedUntil = new Date(now.getTime() + WINDOW_MS);
+      const cutoff = new Date(now.getTime() - WINDOW_MS).toISOString();
+      const blockedUntil = new Date(now.getTime() + WINDOW_MS).toISOString();
+      const nowIso = now.toISOString();
       await db.insert(adminLoginAttempts).values({ key, attempts: 1, firstAttemptAt: now })
         .onConflictDoUpdate({
           target: adminLoginAttempts.key,
           set: {
-            attempts: sql`case when ${adminLoginAttempts.firstAttemptAt} < ${cutoff} then 1 else ${adminLoginAttempts.attempts} + 1 end`,
-            firstAttemptAt: sql`case when ${adminLoginAttempts.firstAttemptAt} < ${cutoff} then ${now} else ${adminLoginAttempts.firstAttemptAt} end`,
-            blockedUntil: sql`case when ${adminLoginAttempts.firstAttemptAt} >= ${cutoff} and ${adminLoginAttempts.attempts} + 1 >= ${MAX_ATTEMPTS} then ${blockedUntil} else null end`,
+            attempts: sql`case when ${adminLoginAttempts.firstAttemptAt} < ${cutoff}::timestamptz then 1 else ${adminLoginAttempts.attempts} + 1 end`,
+            firstAttemptAt: sql`case when ${adminLoginAttempts.firstAttemptAt} < ${cutoff}::timestamptz then ${nowIso}::timestamptz else ${adminLoginAttempts.firstAttemptAt} end`,
+            blockedUntil: sql`case when ${adminLoginAttempts.firstAttemptAt} >= ${cutoff}::timestamptz and ${adminLoginAttempts.attempts} + 1 >= ${MAX_ATTEMPTS} then ${blockedUntil}::timestamptz else null end`,
           },
         });
       return apiError("Invalid administrator credentials.", 401);

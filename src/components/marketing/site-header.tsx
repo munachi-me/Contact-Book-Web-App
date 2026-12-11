@@ -4,10 +4,11 @@ import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
 const links = [
-  { href: "/#product", label: "Product" },
-  { href: "/#features", label: "Features" },
+  { href: "/features", label: "Features" },
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/product-tour", label: "Product tour" },
   { href: "/pricing", label: "Pricing" },
-  { href: "/#security", label: "Security" },
+  { href: "/about", label: "About" },
 ];
 
 export function SiteHeader() {
@@ -22,7 +23,7 @@ export function SiteHeader() {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-md px-2.5 py-1.5 text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+              className="rounded-md px-2 py-1.5 text-[12.5px] font-medium text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
             >
               {link.label}
             </Link>
@@ -33,7 +34,7 @@ export function SiteHeader() {
             <Link href="/login">Sign in</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/register">Start free</Link>
+            <Link href="/register">Get started</Link>
           </Button>
           <details className="relative md:hidden">
             <summary className="flex size-8 cursor-pointer list-none items-center justify-center rounded-md text-ink-muted transition hover:bg-surface-2 hover:text-ink [&::-webkit-details-marker]:hidden" aria-label="Open menu">

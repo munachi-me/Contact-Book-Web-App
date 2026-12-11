@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Select } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/cn";
@@ -27,6 +28,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
   const [action, setAction] = useState("");
   const [groupId, setGroupId] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState<{ type: "one"; contact: ContactRow } | { type: "bulk" } | null>(null);
   const companyById = useMemo(() => new Map(companies.map((company) => [company.id, company.name])), [companies]);
   const allSelected = contacts.length > 0 && contacts.every((contact) => selected.includes(contact.id));
   const countSelected = selected.length;
@@ -51,23 +53,33 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
     }
   }
   async function deleteOne(contact: ContactRow) {
-    if (!window.confirm(`Delete ${contactName(contact)}? This cannot be undone.`)) return;
+    setBusy(true);
     try {
       const response = await fetch(`/api/contacts/${contact.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error("Could not delete contact.");
       toast.success("Contact deleted.");
+      setConfirm(null);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not delete contact.");
+    } finally {
+      setBusy(false);
     }
   }
-  async function runBulk() {
+  function requestBulk() {
     if (!action || !selected.length) return;
     if ((action === "add-to-group" || action === "remove-from-group") && !groupId) {
       toast.error("Choose a group first.");
       return;
     }
-    if (action === "delete" && !window.confirm(`Delete ${selected.length} selected contact${selected.length === 1 ? "" : "s"}? This cannot be undone.`)) return;
+    if (action === "delete") {
+      setConfirm({ type: "bulk" });
+      return;
+    }
+    void runBulk();
+  }
+  async function runBulk() {
+    if (!action || !selected.length) return;
     setBusy(true);
     try {
       const response = await fetch("/api/contacts/bulk", {
@@ -80,6 +92,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
       toast.success(`${result.affected} contact${result.affected === 1 ? "" : "s"} updated.`);
       setSelected([]);
       setAction("");
+      setConfirm(null);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Bulk action failed.");
@@ -123,7 +136,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
                   {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
                 </Select>
               ) : null}
-              <Button size="sm" onClick={runBulk} disabled={busy}>{busy ? "Applying…" : "Apply"}</Button>
+              <Button size="sm" onClick={requestBulk} disabled={busy}>{busy ? "Applying…" : "Apply"}</Button>
               <Button asChild size="sm" variant="secondary">
                 <a href={`/api/export?format=csv&ids=${encodeURIComponent(selected.join(","))}`}><Download size={13} /> Export</a>
               </Button>
@@ -201,7 +214,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
                               <DropdownMenuItem asChild><Link href={`/contacts/${contact.id}`}><ArrowUpRight size={13} /> Open contact</Link></DropdownMenuItem>
                               <DropdownMenuItem asChild><Link href={`/contacts/${contact.id}/edit`}><Pencil size={13} /> Edit</Link></DropdownMenuItem>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem onSelect={() => deleteOne(contact)} className="text-danger data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger"><Trash2 size={13} /> Delete</DropdownMenuItem>
+                              <DropdownMenuItem onSelect={() => setConfirm({ type: "one", contact })} className="text-danger data-[highlighted]:bg-danger-soft data-[highlighted]:text-danger"><Trash2 size={13} /> Delete</DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
                         </div>
@@ -235,7 +248,7 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
                     <div className="flex flex-wrap gap-1">{contact.labels.slice(0, 2).map((label) => <Badge key={label} variant="neutral">{label}</Badge>)}</div>
                     <div className="flex gap-1">
                       <Button asChild variant="ghost" size="xs"><Link href={`/contacts/${contact.id}/edit`}><Pencil size={12} /> Edit</Link></Button>
-                      <Button variant="ghost" size="xs" onClick={() => deleteOne(contact)} aria-label="Delete contact"><Trash2 size={12} /></Button>
+                      <Button variant="ghost" size="xs" onClick={() => setConfirm({ type: "one", contact })} aria-label="Delete contact"><Trash2 size={12} /></Button>
                     </div>
                   </div>
                 </div>
@@ -274,6 +287,20 @@ export function ContactList({ contacts, groups, companies }: { contacts: Contact
           })}
         </div>
       )}
+      <ConfirmDialog
+        open={!!confirm}
+        onOpenChange={(open) => { if (!open) setConfirm(null); }}
+        onConfirm={() => {
+          if (!confirm) return;
+          if (confirm.type === "one") void deleteOne(confirm.contact);
+          else void runBulk();
+        }}
+        title={confirm?.type === "one" ? `Delete ${contactName(confirm.contact)}?` : `Delete ${selected.length} selected contact${selected.length === 1 ? "" : "s"}?`}
+        description="The contact record, its details and any associated images will be permanently removed. This cannot be undone."
+        confirmLabel="Delete permanently"
+        destructive
+        loading={busy}
+      />
     </div>
   );
 }

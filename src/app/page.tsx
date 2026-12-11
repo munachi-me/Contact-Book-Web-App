@@ -19,6 +19,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { PricingCards } from "@/components/subscriptions/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FaqList } from "@/components/marketing/page";
 
 const features = [
   {
@@ -79,14 +80,14 @@ export default function HomePage() {
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:py-24">
             <div className="max-w-xl">
               <Link href="/pricing" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-ink-soft shadow-xs transition hover:border-line-strong">
-                <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-brand">NEW</span>
+                <span className="rounded-full bg-brand-soft px-1.5 py-0.5 text-[9.5px] font-semibold text-brand">FREE</span>
                 Contact Book 2.0 is here
                 <ArrowRight size={11} className="text-ink-muted" />
               </Link>
               <h1 className="type-display mt-5 text-balance text-ink">
-                Every connection,
+                Your people,
                 <br />
-                <span className="text-brand">organized.</span>
+                <span className="font-serif font-normal italic text-brand">thoughtfully</span> organized.
               </h1>
               <p className="mt-5 max-w-lg text-[15px] leading-7 text-ink-muted">
                 Contact Book is a private home for the people in your life. Keep the details that matter, remember the moments,
@@ -94,7 +95,7 @@ export default function HomePage() {
               </p>
               <div className="mt-7 flex flex-wrap items-center gap-2.5">
                 <Button asChild size="lg">
-                  <Link href="/register">Start free <ArrowRight size={15} /></Link>
+                  <Link href="/register">Get started free <ArrowRight size={15} /></Link>
                 </Button>
                 <Button asChild variant="secondary" size="lg">
                   <Link href="/login">Sign in</Link>
@@ -155,7 +156,7 @@ export default function HomePage() {
                 ))}
               </div>
               <Button asChild variant="secondary" size="sm" className="mt-7">
-                <Link href="/register">Explore the workspace <ArrowRight size={13} /></Link>
+                <Link href="/product-tour">Explore the workspace <ArrowRight size={13} /></Link>
               </Button>
             </div>
             <DirectoryPreview />
@@ -166,7 +167,7 @@ export default function HomePage() {
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
             <div className="max-w-2xl">
               <p className="eyebrow">Built for real life</p>
-              <h2 className="type-h1 mt-2 text-ink">The details that make people, people.</h2>
+              <h2 className="type-h1 mt-2 text-ink">The details that make people, <span className="font-serif font-normal italic">people</span>.</h2>
               <p className="mt-3 text-[14px] leading-6 text-ink-muted">
                 Six focused capabilities instead of a hundred settings. Each one works the way you expect on the first try.
               </p>
@@ -243,13 +244,33 @@ export default function HomePage() {
           </div>
         </section>
 
+        <section className="border-b border-line">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:py-20">
+            <div className="max-w-lg">
+              <p className="eyebrow">How it works</p>
+              <h2 className="type-h1 mt-2 text-ink">Three steps to a calmer directory.</h2>
+              <p className="mt-3 text-[14px] leading-6 text-ink-muted">No onboarding maze. No mandatory integrations. Add people, organize them, and keep the details close.</p>
+              <Button asChild variant="secondary" size="sm" className="mt-5"><Link href="/how-it-works">See the full workflow <ArrowRight size={13} /></Link></Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[{ number: "01", title: "Create an account", text: "Your Free workspace is active immediately." }, { number: "02", title: "Add or import", text: "Start with one person or bring a CSV or vCard file." }, { number: "03", title: "Organize and share", text: "Use groups, companies and explicit sharing." }].map((step) => (
+                <article key={step.number} className="rounded-xl border border-line bg-surface p-4 shadow-xs">
+                  <span className="font-mono text-[10px] text-faint">{step.number}</span>
+                  <h3 className="mt-3 text-[13px] font-semibold text-ink">{step.title}</h3>
+                  <p className="mt-1 text-[11.5px] leading-5 text-ink-muted">{step.text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section id="security" className="scroll-mt-20 border-b border-line">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-            <div className="relative overflow-hidden rounded-2xl border border-[#1c2330] bg-[#0b0e14] p-6 text-white sm:p-10">
+            <div className="relative overflow-hidden rounded-2xl border border-[#1b2a23] bg-[#0b1310] p-6 text-white sm:p-10">
               <div className="pointer-events-none absolute inset-0 opacity-[0.16] surface-grid" />
               <div className="relative grid gap-10 lg:grid-cols-[1fr_1fr]">
                 <div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-[#232936] bg-[#141922] px-2.5 py-1 text-[10.5px] font-medium text-white/70">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#23302a] bg-[#111915] px-2.5 py-1 text-[10.5px] font-medium text-white/70">
                     <LockKeyhole size={12} /> Privacy &amp; security
                   </span>
                   <h2 className="mt-4 text-[28px] font-semibold leading-[1.12] tracking-[-0.035em] sm:text-[34px]">
@@ -260,23 +281,40 @@ export default function HomePage() {
                     application does not depend on an email delivery service or a tracking network.
                   </p>
                   <div className="mt-6 flex flex-wrap gap-2">
-                    <Link href="/register" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-[12.5px] font-medium text-[#0b0e14] transition hover:bg-white/90">
+                    <Link href="/register" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-[12.5px] font-medium text-[#0b1310] transition hover:bg-white/90">
                       Create your free account <ArrowRight size={14} />
                     </Link>
-                    <Link href="/pricing" className="inline-flex h-9 items-center rounded-md border border-[#2b3242] px-3.5 text-[12.5px] font-medium text-white/80 transition hover:bg-[#1a202b]">
+                    <Link href="/pricing" className="inline-flex h-9 items-center rounded-md border border-[#2a3a32] px-3.5 text-[12.5px] font-medium text-white/80 transition hover:bg-[#16201b]">
                       Read about plans
                     </Link>
                   </div>
                 </div>
                 <ul className="space-y-3">
                   {securityPoints.map((point) => (
-                    <li key={point} className="flex gap-2.5 rounded-lg border border-[#232936] bg-[#11151d] px-3.5 py-3 text-[11.5px] leading-5 text-white/70">
-                      <Check size={13} className="mt-0.5 shrink-0 text-[#7ee0b8]" /> {point}
+                    <li key={point} className="flex gap-2.5 rounded-lg border border-[#23302a] bg-[#111915] px-3.5 py-3 text-[11.5px] leading-5 text-white/70">
+                      <Check size={13} className="mt-0.5 shrink-0 text-[#d9ef7c]" /> {point}
                     </li>
                   ))}
                 </ul>
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="border-b border-line">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[0.65fr_1.35fr] lg:py-20">
+            <div>
+              <p className="eyebrow">FAQ</p>
+              <h2 className="type-h1 mt-2 text-ink">A few honest answers.</h2>
+              <p className="mt-3 text-[12.5px] leading-6 text-ink-muted">More detail is available on the dedicated FAQ page.</p>
+              <Button asChild variant="secondary" size="sm" className="mt-4"><Link href="/faq">Read the FAQ</Link></Button>
+            </div>
+            <FaqList items={[
+              { q: "Is Contact Book really free?", a: "Yes. Every account starts on Free with 100 contacts, 5 groups, 10 companies, sharing, imports, exports, photos and birthday reminders. There is no trial period and no card requirement." },
+              { q: "Do I need to verify my email?", a: "No. Registration creates an active Free workspace immediately. Contact Book does not require an email verification step or depend on an email delivery service." },
+              { q: "What happens at a Free limit?", a: "New actions that would exceed the limit pause, but existing records stay available to open, edit, export and delete. Limits never lock you out of your own data." },
+              { q: "Can I buy Plus or Pro?", a: "Not yet. Plus and Pro are clearly marked Coming Soon and their limits are indicative. No payment provider, checkout or client-side activation exists." },
+            ]} />
           </div>
         </section>
 
@@ -288,7 +326,7 @@ export default function HomePage() {
               Set up a private workspace in under a minute. No verification email, no payment details, no catch.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2.5">
-              <Button asChild size="lg"><Link href="/register">Start free <ArrowRight size={15} /></Link></Button>
+              <Button asChild size="lg"><Link href="/register">Get started free <ArrowRight size={15} /></Link></Button>
               <Button asChild variant="secondary" size="lg"><Link href="/login">Sign in</Link></Button>
             </div>
           </div>
