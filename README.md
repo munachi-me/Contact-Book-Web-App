@@ -1,14 +1,14 @@
 # Contact Book 2.0
 
-A secure, collaborative contact manager built with Next.js, TypeScript, PostgreSQL, Drizzle ORM, and Neon Managed Better Auth. Organize people, companies, groups, favorites, notes, birthdays, and reminders; share individual contacts or groups with registered members; and import or export CSV and vCard files.
+A secure, collaborative contact manager built with Next.js, TypeScript, PostgreSQL, Drizzle ORM, and native email/password authentication. Organize people, companies, groups, favorites, notes, birthdays, and reminders; share individual contacts or groups with registered members; and import or export CSV and vCard files.
 
-> **Data note:** The included PostgreSQL migration preserves existing Contact Book member profile rows and ownership IDs while moving member identity/session authority to Neon Managed Better Auth. It removes local credential/session tables. The original JSON-backed Express app's JSON files are not imported by these migrations; migrate those separately before deleting any legacy backups.
+> **Data note:** The included PostgreSQL migrations preserve existing Contact Book profile rows and ownership IDs. The native-auth migration adds bcrypt password hashes, database-backed session records, login-rate-limit state, and one-time credential setup tokens, and drops the previous Neon auth mapping/tombstone tables. Existing profiles receive `requires_credential_setup = true`; an administrator issues a one-time setup link before those members can sign in. The original JSON-backed Express app's JSON files are not imported by these migrations; migrate those separately before deleting any legacy backups.
 
 ## Highlights
 
-- Member registration and sign-in through Neon Managed Better Auth using email/password only; the same-origin proxy allows only required email/password/session operations and rejects social and email-verification endpoints.
+- Native member registration and sign-in using email/password only. Passwords are hashed with bcrypt; seven-day sessions are signed with `jose` and backed by revocable database rows.
 - Email verification and Google/social sign-in are not part of this flow.
-- Existing local profile and ownership records are linked to Neon identities by a separate mapping table; existing local member IDs remain stable.
+- Existing local profile IDs and ownership records remain stable. Administrators can provision a native account for a legacy profile without creating a duplicate profile.
 - Separate environment-configured administrator login and database-backed admin sessions.
 - Contact, company, group, favorite, private/shared note, and preference management.
 - Viewer/editor sharing for contacts and groups, invitations for registered members, and audit activity.
@@ -22,8 +22,7 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 ## Requirements
 
 - Node.js 20.19 or newer and npm.
-- PostgreSQL 14+ or Neon PostgreSQL. The runtime uses `pg` with Drizzle’s `node-postgres` adapter.
-- A Neon Managed Auth endpoint configured for email/password with email verification disabled and social/Google providers disabled.
+- PostgreSQL 14+ or Neon PostgreSQL. The runtime uses `pg` with Drizzle’s `node-postgres` adapter. Member authentication is handled inside the application; no external auth service is required.
 
 ## Local setup
 
@@ -37,8 +36,7 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 2. Edit `.env.local`:
 
    - Set `DATABASE_URL` to the direct PostgreSQL/Neon connection string for migrations. Optionally set `DATABASE_URL_POOLED` for pooled runtime queries. Both URLs should include `sslmode=verify-full` (Neon URLs also normally include `channel_binding=require`). The application normalizes the legacy strict aliases `prefer`, `require`, and `verify-ca` to `verify-full`; update the deployment environment variables as well so logs and external tooling use the explicit mode. Keep both server-side; never prefix them with `NEXT_PUBLIC_`.
-   - Set `NEON_AUTH_BASE_URL` to the auth endpoint copied from Neon. Configure email/password sign-in only, leave email verification disabled, and do not enable Google/social providers for this app flow.
-   - Generate `AUTH_SECRET` with `openssl rand -base64 32`. This same variable signs the Neon Auth SDK cookie; do not add a duplicate `NEON_AUTH_COOKIE_SECRET`.
+   - Generate `AUTH_SECRET` with `openssl rand -base64 32`. This native member-session secret signs member JWTs and keys login-rate-limit digests. Rotating it signs every member out.
    - Set `NEXT_PUBLIC_APP_URL` to the canonical app origin (for local development, `http://localhost:3000`).
    - Configure the separate administrator credentials as described below, or leave those values unset to disable administrator login.
    - Optionally set all four S3 values (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `S3_BUCKET`) to enable image uploads. Set `AWS_ENDPOINT_URL_S3` only for an S3-compatible custom endpoint. The bucket should remain private; the app proxies image reads after checking the member/admin session.
@@ -49,7 +47,7 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
    npm run db:migrate
    ```
 
-   Back up the database before migrating. The migration keeps local member/profile IDs and related ownership data, adds identity mappings/tombstones and image-key columns, and removes the old local Better Auth account/session tables. It does not migrate unrelated JSON files from the original Express app. `npm run db:generate` creates a migration after schema changes; review generated SQL before applying it.
+   Back up the database before migrating. The migrations keep profile IDs and ownership data, add subscription/quota records, image keys, native credential/session tables, and remove the obsolete Neon auth mapping tables. The native-auth migration deliberately leaves existing members in credential-setup-required state rather than inventing passwords. It does not migrate unrelated JSON files from the original Express app. `npm run db:generate` creates a migration after schema changes; review generated SQL before applying it.
 
 4. Start the development server:
 
@@ -61,7 +59,7 @@ A secure, collaborative contact manager built with Next.js, TypeScript, PostgreS
 
 ## Administrator setup
 
-The application administrator is intentionally separate from Neon Managed Auth member accounts. Set these server-only variables:
+The application administrator is intentionally separate from member accounts. Set these server-only variables:
 
 - `ADMIN_USERNAME`
 - `ADMIN_PASSWORD` (12–128 characters)
@@ -69,7 +67,7 @@ The application administrator is intentionally separate from Neon Managed Auth m
 
 Do not commit `.env.local` or share these values. Sign in at `/admin/login`. Rotating the session secret invalidates current admin sessions.
 
-For a legacy PostgreSQL profile without an identity mapping, use **Create or link account** with the profile’s existing email; the app will keep its local member ID and ownership data. Unverified public registration cannot claim an existing profile by email alone. If multiple local profiles normalize to the same email, reconcile those duplicates before provisioning; the app fails closed rather than choosing one. If the email already has a separate Neon identity, it must be linked through a reviewed Neon migration process rather than by email matching. Neon identity creation and the local PostgreSQL mapping cannot share one transaction: if Neon succeeds but the local transaction fails, the API reports the Neon identity ID and instructs the administrator not to retry until it is reconciled. The generated password is returned only after the local mapping commits. The app administrator cannot inspect or reset member credentials, revoke Neon sessions, or delete a Neon identity. Suspending a member blocks Contact Book access locally; deleting a member from the app removes its Contact Book profile/data and writes a tombstone, but the Neon identity must also be deleted in the Neon console if it should no longer exist. A member can delete their own identity from Settings → Security after confirming their current password.
+Administrators can create a native member account or provision an existing legacy profile by email. When a legacy profile already exists, its stable member ID and ownership data are preserved; the app does not create a second profile. The administrator receives a one-time setup link, not a password. The link expires after 24 hours, works once, and lets the member choose their own password. Passwords are bcrypt-hashed and cannot be viewed or recovered by administrators. Suspending a member blocks sign-in and revokes their active member sessions immediately. Deleting a member removes the profile, credentials, sessions, and owned data in one operation. Members can change their own password or delete their account from Settings → Security after confirming their current password.
 
 ## Useful commands
 
@@ -92,7 +90,7 @@ For browser tests, install Playwright's Chromium browser if it is not already pr
 npx playwright install chromium
 ```
 
-Public landing and authentication-page smoke tests do not create accounts. Authenticated flows require configured Neon Auth and a database, and should be exercised against non-production services.
+Public landing and authentication-page smoke tests do not create accounts. Authenticated flows require a configured database and `AUTH_SECRET`, and should be exercised against non-production services.
 
 ## Plans and usage
 
@@ -127,8 +125,8 @@ CSV imports support mapping detected columns to contact fields, including labels
 ## Security and deployment checklist
 
 - Use a production PostgreSQL/Neon database, apply migrations, and confirm backups and restore procedures.
-- Set `NEON_AUTH_BASE_URL` and a unique 32+ character `AUTH_SECRET`; configure email/password only, without email verification or social providers.
-- Set a distinct `ADMIN_SESSION_SECRET` and strong administrator password. Admin sessions are not Neon member sessions.
+- Set a unique 32+ character `AUTH_SECRET`; member sign-in is email/password only, without email verification or social providers.
+- Set a distinct `ADMIN_SESSION_SECRET` and strong administrator password. Admin sessions are separate from member sessions.
 - Configure canonical HTTPS `NEXT_PUBLIC_APP_URL`; do not expose server secrets to the client. On Vercel, an unset or insecure value falls back to Vercel’s HTTPS production/preview origin; set the canonical value explicitly when using a custom domain.
 - Use HTTPS in production. Production cookies are marked secure; configure the hosting proxy to preserve the correct host/protocol headers.
 - Keep S3 buckets private and restrict credentials to the single configured bucket. Uploaded content is decoded and normalized server-side.

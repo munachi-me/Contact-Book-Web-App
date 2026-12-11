@@ -18,6 +18,8 @@ const ACTION_LABELS: Record<string, string> = {
   "settings.preferences_updated": "Preferences updated",
   "settings.password_updated": "Password updated",
   "settings.session_revoked": "Session revoked",
+  "member.registered": "Account registered",
+  "member.credential_setup": "Account credentials configured",
 };
 
 const ADMIN_ACTION_LABELS: Record<string, string> = {
@@ -32,7 +34,8 @@ const ADMIN_ACTION_LABELS: Record<string, string> = {
   "members.admin_list_viewed": "Member list viewed",
   "private_note.viewed": "Private note viewed",
   "member.subscription_reset_to_free": "Subscription reset to Free",
-  "member.managed_auth_linked": "Managed sign-in linked",
+  "member.credential_setup_issued": "One-time credential setup link issued",
+  "member.deleted": "Member deleted",
 };
 const RESOURCE_LABELS: Record<string, string> = {
   contact: "Contact",

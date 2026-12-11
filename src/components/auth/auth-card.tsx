@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Loader2, LockKeyhole, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import { loginMember, registerMember } from "@/lib/auth-client";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -30,11 +30,9 @@ export function AuthCard({ mode, nextPath = "/dashboard", authReady = true }: { 
         return;
       }
       if (isLogin) {
-        const result = await authClient.signIn.email({ email: email.trim().toLowerCase(), password });
-        if (result.error) throw new Error(result.error.message);
+        await loginMember({ email: email.trim().toLowerCase(), password });
       } else {
-        const result = await authClient.signUp.email({ name: name.trim(), email: email.trim().toLowerCase(), password });
-        if (result.error) throw new Error(result.error.message);
+        await registerMember({ name: name.trim(), email: email.trim().toLowerCase(), password });
       }
       toast.success(isLogin ? "Welcome back." : "Your Free workspace is ready.");
       router.replace(isLogin ? nextPath : "/dashboard");

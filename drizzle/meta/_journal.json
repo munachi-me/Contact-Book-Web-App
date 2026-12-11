@@ -22,6 +22,13 @@
       "when": 1796918988165,
       "tag": "0002_subscription_and_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796995184698,
+      "tag": "0003_native_member_auth",
+      "breakpoints": true
     }
   ]
 }

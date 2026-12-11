@@ -19,11 +19,6 @@ type S3StorageConfig = {
   bucket: string;
 };
 
-type MemberAuthConfig = {
-  baseUrl: string;
-  cookieSecret: string;
-};
-
 function value(name: string) {
   return process.env[name]?.trim() || undefined;
 }
@@ -114,10 +109,6 @@ export function validateEnvironment() {
 
   databaseUrl("DATABASE_URL");
   databaseUrl("DATABASE_URL_POOLED");
-
-  const neonAuthBaseUrl = value("NEON_AUTH_BASE_URL");
-  if (neonAuthBaseUrl) validUrl("NEON_AUTH_BASE_URL", neonAuthBaseUrl, ["https:", "http:"], true);
-
 }
 
 export function getRuntimeDatabaseUrl() {
@@ -137,20 +128,19 @@ export function isRuntimeDatabaseConfigured() {
   }
 }
 
-export function getMemberAuthConfig(): MemberAuthConfig {
+export function getMemberSessionSecret() {
   validateEnvironment();
-  const baseUrl = value("NEON_AUTH_BASE_URL");
-  const cookieSecret = value("AUTH_SECRET");
-  if (!baseUrl || !cookieSecret || cookieSecret.length < 32) {
-    throw new ServerConfigurationError("Member authentication is not configured. Set NEON_AUTH_BASE_URL and a 32-character AUTH_SECRET.");
+  const secret = value("AUTH_SECRET");
+  if (!secret || secret.length < 32) {
+    throw new ServerConfigurationError("Member authentication is not configured. Set a 32-character AUTH_SECRET.");
   }
-  return { baseUrl: baseUrl.replace(/\/+$/, ""), cookieSecret };
+  return secret;
 }
 
 export function isMemberAuthConfigured() {
   try {
-    getMemberAuthConfig();
-    return true;
+    getMemberSessionSecret();
+    return isRuntimeDatabaseConfigured();
   } catch {
     return false;
   }

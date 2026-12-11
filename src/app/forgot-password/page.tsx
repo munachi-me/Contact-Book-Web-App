@@ -24,9 +24,9 @@ export default function ForgotPasswordPage() {
           If you are still signed in on another device, open <strong className="font-medium text-ink">Settings → Security</strong> and
           change your password there. The new password takes effect immediately.
         </p>
-        <Alert tone="neutral" icon={ShieldCheck} title="Administrators cannot see or reset member passwords">
-          Member credentials are managed by Neon Managed Better Auth. If you are locked out everywhere, contact the application owner
-          for help with the Neon Auth account.
+        <Alert tone="neutral" icon={ShieldCheck} title="Administrator-assisted recovery">
+          Contact Book does not send reset email. If you are locked out everywhere, ask an administrator to issue a one-time setup link.
+          The link expires after 24 hours, works once, and lets you choose a new password. Administrators can never see your existing password.
         </Alert>
         <div className="space-y-2 pt-1">
           <Button asChild className="w-full" size="lg"><Link href="/login">Return to sign in</Link></Button>

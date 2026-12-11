@@ -23,13 +23,19 @@ export const shareResourceEnum = pgEnum("share_resource", ["contact", "group"]);
 export const invitationStatusEnum = pgEnum("invitation_status", ["pending", "accepted", "declined", "cancelled"]);
 export const notificationTypeEnum = pgEnum("notification_type", ["birthday", "share_invitation", "system"]);
 
-// This is the Contact Book profile mirror for Neon Managed Better Auth identities.
-// Credentials and member sessions live only in Neon Managed Better Auth's neon_auth schema.
+// Member credentials and sessions are owned by Contact Book. The legacy
+// emailVerified column is retained for existing profile compatibility, but no
+// email-verification workflow is used.
 export const users = pgTable("user", {
   id: text("id").primaryKey(),
   name: varchar("name", { length: 120 }).notNull(),
   email: varchar("email", { length: 320 }).notNull().unique(),
   emailVerified: boolean("emailVerified").notNull().default(false),
+  passwordHash: varchar("password_hash", { length: 100 }),
+  requiresCredentialSetup: boolean("requires_credential_setup").notNull().default(true),
+  credentialSetupTokenHash: varchar("credential_setup_token_hash", { length: 128 }),
+  credentialSetupExpiresAt: timestamp("credential_setup_expires_at", { withTimezone: true }),
+  sessionVersion: integer("session_version").notNull().default(0),
   avatarKey: varchar("avatar_key", { length: 512 }),
   createdAt: timestamp("createdAt", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
@@ -37,21 +43,30 @@ export const users = pgTable("user", {
   subscriptionPlan: subscriptionPlanEnum("subscription_plan").notNull().default("free"),
   timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
-}, (table) => [index("user_status_created_idx").on(table.status, table.createdAt)]);
+}, (table) => [
+  index("user_status_created_idx").on(table.status, table.createdAt),
+  uniqueIndex("user_credential_setup_token_idx").on(table.credentialSetupTokenHash),
+]);
 
-// Preserve existing Contact Book member IDs (and every row that uses them as
-// an owner/recipient FK) even when Neon issues a different auth-user ID.
-export const memberAuthIdentities = pgTable("member_auth_identities", {
-  authUserId: text("auth_user_id").primaryKey(),
-  userId: text("user_id").notNull().unique().references(() => users.id, { onDelete: "cascade" }),
+export const memberSessions = pgTable("member_sessions", {
+  id: uuid("id").primaryKey(),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: varchar("token_hash", { length: 128 }).notNull(),
+  userAgent: varchar("user_agent", { length: 512 }),
+  ipAddress: varchar("ip_address", { length: 64 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (table) => [
+  uniqueIndex("member_sessions_token_hash_idx").on(table.tokenHash),
+  index("member_sessions_user_created_idx").on(table.userId, table.createdAt),
+  index("member_sessions_expiry_idx").on(table.expiresAt),
+]);
 
-// Identities removed from Contact Book must not be re-created merely because a
-// stale Managed Better Auth session makes another request.
-export const deletedMemberAuthUsers = pgTable("deleted_member_auth_users", {
-  authUserId: text("auth_user_id").primaryKey(),
-  deletedAt: timestamp("deleted_at", { withTimezone: true }).notNull().defaultNow(),
+export const memberLoginAttempts = pgTable("member_login_attempts", {
+  key: varchar("key", { length: 128 }).primaryKey(),
+  attempts: integer("attempts").notNull().default(0),
+  firstAttemptAt: timestamp("first_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  blockedUntil: timestamp("blocked_until", { withTimezone: true }),
 });
 
 export const companies = pgTable("companies", {
