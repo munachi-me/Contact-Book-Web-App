@@ -20,6 +20,7 @@ import { PricingCards } from "@/components/subscriptions/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FaqList } from "@/components/marketing/page";
+import { getPublicPlanDefinitions } from "@/lib/subscriptions/plan-service";
 
 const features = [
   {
@@ -68,7 +69,10 @@ const securityPoints = [
   "Plan limits are enforced in database transactions, not in the browser.",
 ];
 
-export default function HomePage() {
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const plans = await getPublicPlanDefinitions();
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <SiteHeader />
@@ -240,7 +244,7 @@ export default function HomePage() {
                 <Link href="/pricing">Compare plans <ArrowRight size={13} /></Link>
               </Button>
             </div>
-            <PricingCards className="mt-8" />
+            <PricingCards className="mt-8" plans={plans} />
           </div>
         </section>
 

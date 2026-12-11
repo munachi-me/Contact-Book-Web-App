@@ -1,4 +1,5 @@
 import {
+  bigint,
   boolean,
   date,
   index,
@@ -13,15 +14,54 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type {
+  PlanFeaturePermissions,
+  PlanLimits,
+  SubscriptionPlanId,
+} from "@/lib/subscriptions/plan-types";
 
 export const memberStatusEnum = pgEnum("member_status", ["active", "suspended"]);
-export const subscriptionPlanEnum = pgEnum("subscription_plan", ["free", "plus", "pro"]);
 export const contactImportFormatEnum = pgEnum("contact_import_format", ["csv", "vcard"]);
 export const noteVisibilityEnum = pgEnum("note_visibility", ["private", "shared"]);
 export const sharePermissionEnum = pgEnum("share_permission", ["viewer", "editor"]);
 export const shareResourceEnum = pgEnum("share_resource", ["contact", "group"]);
 export const invitationStatusEnum = pgEnum("invitation_status", ["pending", "accepted", "declined", "cancelled"]);
 export const notificationTypeEnum = pgEnum("notification_type", ["birthday", "share_invitation", "system"]);
+
+export const plans = pgTable("plans", {
+  id: text("id").$type<SubscriptionPlanId>().primaryKey(),
+  name: varchar("name", { length: 80 }).notNull(),
+  tagline: varchar("tagline", { length: 160 }).notNull().default(""),
+  description: varchar("description", { length: 1000 }).notNull().default(""),
+  displayLabel: varchar("display_label", { length: 80 }).notNull().default(""),
+  badgeLabel: varchar("badge_label", { length: 40 }),
+  displayOrder: integer("display_order").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  isPublic: boolean("is_public").notNull().default(true),
+  assignable: boolean("assignable").notNull().default(true),
+  comingSoon: boolean("coming_soon").notNull().default(false),
+  registrationOpen: boolean("registration_open").notNull().default(false),
+  purchaseAvailable: boolean("purchase_available").notNull().default(false),
+  priceDisplay: varchar("price_display", { length: 80 }).notNull().default(""),
+  priceLabel: varchar("price_label", { length: 80 }),
+  priceNote: varchar("price_note", { length: 240 }).notNull().default(""),
+  billingInterval: varchar("billing_interval", { length: 20 }),
+  limits: jsonb("limits").$type<PlanLimits>().notNull(),
+  features: jsonb("features").$type<PlanFeaturePermissions>().notNull(),
+  storageLimitBytes: bigint("storage_limit_bytes", { mode: "number" }),
+  maxImageUploadBytes: integer("max_image_upload_bytes").notNull().default(2 * 1024 * 1024),
+  maxProfilePictures: integer("max_profile_pictures").notNull().default(1),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  index("plans_display_order_idx").on(table.displayOrder),
+]);
+
+export const platformSettings = pgTable("platform_settings", {
+  key: varchar("key", { length: 80 }).primaryKey(),
+  value: jsonb("value").$type<unknown>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 // Member credentials and sessions are owned by Contact Book. The legacy
 // emailVerified column is retained for existing profile compatibility, but no
@@ -40,7 +80,7 @@ export const users = pgTable("user", {
   createdAt: timestamp("createdAt", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
   status: memberStatusEnum("status").notNull().default("active"),
-  subscriptionPlan: subscriptionPlanEnum("subscription_plan").notNull().default("free"),
+  subscriptionPlan: text("subscription_plan").$type<SubscriptionPlanId>().notNull().default("free").references(() => plans.id, { onDelete: "restrict" }),
   timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
 }, (table) => [

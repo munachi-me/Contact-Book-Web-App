@@ -9,16 +9,18 @@ import { PageHeader } from "@/components/ui/page-header";
 import { isImageStorageConfigured } from "@/lib/server-config";
 import { ContactRound } from "lucide-react";
 import { ResourceLimitNotice } from "@/components/subscriptions/usage-components";
-import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
+import { effectiveImageUploadBytes, getPlanDefinition, getPlatformSettings } from "@/lib/subscriptions/plan-service";
 import { getMemberUsage } from "@/lib/subscriptions/usage";
 
 export const metadata: Metadata = { title: "Add contact" };
 
 export default async function NewContactPage() {
   const member = await requireMember();
-  const [companyOptions, usage] = await Promise.all([
+  const [companyOptions, usage, plan, settings] = await Promise.all([
     db.select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.ownerId, member.id)).orderBy(asc(companies.name)),
     getMemberUsage(member.id),
+    getPlanDefinition(member.subscriptionPlan),
+    getPlatformSettings(),
   ]);
-  return <PageContainer><PageHeader eyebrow="Your directory" title="Add a contact" icon={ContactRound} description="Start with a name, then add as much useful detail as you need." />{usage.contacts >= FREE_PLAN_LIMITS.contacts ? <ResourceLimitNotice resource="contacts" current={usage.contacts} limit={FREE_PLAN_LIMITS.contacts} /> : <div className="mx-auto max-w-3xl"><ContactForm companyOptions={companyOptions} imageStorageEnabled={isImageStorageConfigured()} /></div>}</PageContainer>;
+  return <PageContainer><PageHeader eyebrow="Your directory" title="Add a contact" icon={ContactRound} description="Start with a name, then add as much useful detail as you need." />{usage.contacts >= plan.limits.contacts ? <ResourceLimitNotice resource="contacts" current={usage.contacts} limit={plan.limits.contacts} planName={plan.name} /> : <div className="mx-auto max-w-3xl"><ContactForm companyOptions={companyOptions} imageStorageEnabled={isImageStorageConfigured()} imageUploadLimitBytes={effectiveImageUploadBytes(plan, settings)} imageUploadsAllowed={plan.features.contactPhotos} /></div>}</PageContainer>;
 }

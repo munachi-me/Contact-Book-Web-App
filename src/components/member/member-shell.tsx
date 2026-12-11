@@ -30,6 +30,7 @@ import { CommandPalette, CommandTrigger } from "@/components/member/command-pale
 import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
+import type { PlanDefinition } from "@/lib/subscriptions/plans";
 
 type Item = { href: string; label: string; icon: typeof ContactRound };
 const NAV: { group: string; items: Item[] }[] = [
@@ -49,7 +50,7 @@ const NAV: { group: string; items: Item[] }[] = [
     { href: "/activity", label: "Activity", icon: Activity },
   ] },
   { group: "Account", items: [
-    { href: "/plans", label: "Plan & usage", icon: Sparkles },
+    { href: "/settings/plan", label: "Plan & usage", icon: Sparkles },
     { href: "/settings", label: "Settings", icon: Settings2 },
   ] },
 ];
@@ -92,7 +93,7 @@ export function MemberShell({
   email: string;
   hasAvatar: boolean;
   notificationCount: number;
-  plan: "free" | "plus" | "pro";
+  plan: PlanDefinition;
   usage: Usage;
 }) {
   const path = usePathname();
@@ -196,20 +197,20 @@ export function MemberShell({
 
       <div className={cn("shrink-0 border-t border-line", collapsed && !mobile ? "p-2" : "p-3")}>
         {collapsed && !mobile ? (
-          <Link href="/plans" className="flex h-8 w-8 items-center justify-center rounded-lg text-faint hover:bg-surface-2 hover:text-ink" title="Plan & usage">
+          <Link href="/settings/plan" className="flex h-8 w-8 items-center justify-center rounded-lg text-faint hover:bg-surface-2 hover:text-ink" title="Plan & usage">
             <Sparkles className="h-4 w-4" />
           </Link>
         ) : (
           <div className="rounded-xl border border-line bg-canvas/70 p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-[11px] font-semibold capitalize text-ink">{plan} plan</p>
+              <p className="text-[11px] font-semibold text-ink">{plan.name} plan</p>
               <span className="rounded-md bg-brand-soft px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-brand-ink">Active</span>
             </div>
             <div className="mt-2.5 space-y-2">
-              <UsageRow label="Contacts" used={usage.contacts} limit={100} />
-              <UsageRow label="Groups" used={usage.groups} limit={5} />
+              <UsageRow label="Contacts" used={usage.contacts} limit={plan.limits.contacts} />
+              <UsageRow label="Groups" used={usage.groups} limit={plan.limits.groups} />
             </div>
-            <Link href="/plans" className="mt-3 flex items-center justify-between text-[10.5px] font-medium text-brand-ink hover:underline">
+            <Link href="/settings/plan" className="mt-3 flex items-center justify-between text-[10.5px] font-medium text-brand-ink hover:underline">
               Compare plans <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
@@ -291,7 +292,7 @@ function UsageRow({ label, used, limit }: { label: string; used: number; limit: 
         <span>{label}</span>
         <span className="tabular">{used}/{limit}</span>
       </div>
-      <Progress className="mt-1" value={used} max={limit} tone={used >= limit ? "danger" : "brand"} label={`${label} usage`} />
+      <Progress className="mt-1" value={used} max={Math.max(1, limit)} tone={limit <= 0 || used >= limit ? "danger" : "brand"} label={`${label} usage`} />
     </div>
   );
 }

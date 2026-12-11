@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { ResourceLimitNotice } from "@/components/subscriptions/usage-components";
-import { FREE_PLAN_LIMITS } from "@/lib/subscriptions/plans";
+import { getPlanDefinition } from "@/lib/subscriptions/plan-service";
 import { getMemberUsage } from "@/lib/subscriptions/usage";
 
 export default async function ContactsPage({
@@ -47,19 +47,20 @@ export default async function ContactsPage({
   if (query.companyId) exportParams.set("companyId", query.companyId);
   if (query.favorite === "true") exportParams.set("favorite", "true");
   const exportHref = `/api/export?format=csv${exportParams.size ? `&${exportParams.toString()}` : ""}`;
-  const atLimit = usage.contacts >= FREE_PLAN_LIMITS.contacts;
+  const plan = await getPlanDefinition(member.subscriptionPlan);
+  const atLimit = usage.contacts >= plan.limits.contacts;
 
   return (
     <PageContainer>
       <PageHeader
         eyebrow="Your directory"
         title="Contacts"
-        description={`${result.total} ${result.total === 1 ? "person" : "people"} in this view · ${usage.contacts} of ${FREE_PLAN_LIMITS.contacts} contacts used.`}
+        description={`${result.total} ${result.total === 1 ? "person" : "people"} in this view · ${usage.contacts} of ${plan.limits.contacts} contacts used.`}
         actions={
           <>
             <Button asChild variant="secondary" size="sm"><a href={exportHref}><Download size={14} /> Export</a></Button>
             {atLimit ? (
-              <Button asChild variant="secondary" size="sm"><Link href="/plans">View plans</Link></Button>
+              <Button asChild variant="secondary" size="sm"><Link href="/settings/plan">View plans</Link></Button>
             ) : (
               <Button asChild size="sm"><Link href="/contacts/new"><Plus size={14} /> Add contact</Link></Button>
             )}
@@ -67,7 +68,7 @@ export default async function ContactsPage({
         }
       />
 
-      {atLimit ? <div className="mb-4"><ResourceLimitNotice resource="contacts" current={usage.contacts} limit={FREE_PLAN_LIMITS.contacts} /></div> : null}
+      {atLimit ? <div className="mb-4"><ResourceLimitNotice resource="contacts" current={usage.contacts} limit={plan.limits.contacts} planName={plan.name} /></div> : null}
 
       <Card className="mb-4 p-2.5">
         <form className="grid gap-2 md:grid-cols-[minmax(0,1fr)_150px_150px_150px_auto]" action="/contacts" method="get">

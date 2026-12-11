@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { QuotaExceededError } from "@/lib/subscriptions/plans";
+import { FeatureUnavailableError, QuotaExceededError } from "@/lib/subscriptions/plans";
 
 export class PayloadTooLargeError extends Error {}
 export class InvalidJsonBodyError extends Error {}
@@ -54,8 +54,21 @@ export function toApiError(error: unknown) {
         current: error.current,
         requested: error.requested,
         plan: error.plan,
+        planName: error.planName,
         ...(error.resetAt ? { resetsAt: error.resetAt.toISOString() } : {}),
-        upgradeHref: "/plans",
+        upgradeHref: "/settings/plan",
+      },
+    }, { status: 403 });
+  }
+  if (error instanceof FeatureUnavailableError) {
+    return NextResponse.json({
+      error: error.message,
+      code: error.code,
+      feature: {
+        key: error.feature,
+        plan: error.plan,
+        planName: error.planName,
+        upgradeHref: "/settings/plan",
       },
     }, { status: 403 });
   }

@@ -24,6 +24,10 @@ const featureLabels: Record<PlanFeature, string> = {
   vcardImport: "vCard import",
   exports: "CSV & vCard export",
   birthdayReminders: "Birthday reminders",
+  searchFiltering: "Search and filtering",
+  contactNotes: "Contact notes",
+  groupManagement: "Group management",
+  companyManagement: "Company management",
   advancedOrganization: "Advanced organization",
   prioritySupport: "Priority support",
 };
@@ -140,21 +144,23 @@ export function PricingCards({
   currentPlan,
   mode = "public",
   className,
+  plans = PLAN_LIST,
 }: {
   currentPlan?: SubscriptionPlanId;
   mode?: "public" | "member";
   className?: string;
+  plans?: PlanDefinition[];
 }) {
   return (
     <div className={cn("grid gap-4 lg:grid-cols-3", className)}>
-      {PLAN_LIST.map((plan) => (
+      {plans.map((plan) => (
         <PlanCard key={plan.id} plan={plan} currentPlan={currentPlan} mode={mode} featured={plan.id === "free"} />
       ))}
     </div>
   );
 }
 
-export function PlanComparisonTable({ currentPlan }: { currentPlan?: SubscriptionPlanId }) {
+export function PlanComparisonTable({ currentPlan, plans = PLAN_LIST }: { currentPlan?: SubscriptionPlanId; plans?: PlanDefinition[] }) {
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface shadow-xs">
       <div className="table-scroll">
@@ -162,7 +168,7 @@ export function PlanComparisonTable({ currentPlan }: { currentPlan?: Subscriptio
           <thead>
             <tr className="border-b border-line bg-surface-2/50">
               <th className="px-4 py-3 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-muted">What&apos;s included</th>
-              {PLAN_LIST.map((plan) => (
+              {plans.map((plan) => (
                 <th key={plan.id} className="px-4 py-3 text-[12px] font-semibold text-ink">
                   <span className="flex items-center gap-1.5">
                     {plan.name}
@@ -177,7 +183,7 @@ export function PlanComparisonTable({ currentPlan }: { currentPlan?: Subscriptio
             {(Object.keys(featureLabels) as PlanFeature[]).map((feature) => (
               <tr key={feature} className="border-b border-line last:border-0">
                 <td className="px-4 py-2.5 text-[12px] text-ink-soft">{featureLabels[feature]}</td>
-                {PLAN_LIST.map((plan) => {
+                {plans.map((plan) => {
                   const enabled = plan.featurePermissions[feature];
                   return (
                     <td key={plan.id} className="px-4 py-2.5">
@@ -190,7 +196,7 @@ export function PlanComparisonTable({ currentPlan }: { currentPlan?: Subscriptio
             {quotaRows.map((row) => (
               <tr key={row.key} className="border-b border-line last:border-0">
                 <td className="px-4 py-2.5 text-[12px] text-ink-soft">{row.label}</td>
-                {PLAN_LIST.map((plan) => {
+                {plans.map((plan) => {
                   const limits = plan.limits ?? plan.plannedLimits;
                   return (
                     <td key={plan.id} className="px-4 py-2.5 text-[12px] tabular text-ink">
@@ -203,7 +209,7 @@ export function PlanComparisonTable({ currentPlan }: { currentPlan?: Subscriptio
             ))}
             <tr>
               <td className="px-4 py-2.5 text-[12px] text-ink-soft">Storage</td>
-              {PLAN_LIST.map((plan) => (
+              {plans.map((plan) => (
                 <td key={plan.id} className="px-4 py-2.5 text-[12px] text-ink">
                   {plan.storageLimitLabel}
                   {plan.storageLimitIndicative && !/planned/i.test(plan.storageLimitLabel) ? <span className="ml-1 text-[9.5px] text-warning">planned</span> : null}

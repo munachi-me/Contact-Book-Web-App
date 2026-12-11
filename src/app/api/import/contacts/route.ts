@@ -7,7 +7,8 @@ import { contactInputSchema } from "@/lib/validation";
 import { apiError, readJsonLimited, toApiError } from "@/lib/http";
 import { displayName, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
 import { analyzeImportDuplicates, validateImportCompanies } from "@/lib/import-export/analysis";
-import { assertMemberQuota } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 
 const MAX_IMPORT_BODY_BYTES = 12_000_000;
 const requestSchema = z.object({
@@ -37,8 +38,10 @@ export async function POST(request: NextRequest) {
 
     if (toSave.length) {
       await db.transaction(async (tx) => {
-        await assertMemberQuota(tx, access.member!.id, "contacts", toSave.length);
-        await assertMemberQuota(tx, access.member!.id, payload.format === "csv" ? "csvImportsPerMonth" : "vcardImportsPerMonth", 1);
+        const plan = await lockMemberPlan(tx, access.member!.id);
+        assertPlanFeature(plan, payload.format === "csv" ? "csvImport" : "vcardImport");
+        await assertQuotaForPlan(tx, access.member!.id, plan, "contacts", toSave.length);
+        await assertQuotaForPlan(tx, access.member!.id, plan, payload.format === "csv" ? "csvImportsPerMonth" : "vcardImportsPerMonth", 1);
         const rows = toSave.map(({ data }) => data);
         const inserted = await tx.insert(contacts).values(rows.map((data) => ({
           ownerId: access.member!.id,

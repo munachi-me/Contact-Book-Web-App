@@ -13,7 +13,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/ui/panel";
 import { Progress } from "@/components/ui/progress";
 import { getAdminSubscriptionOverview } from "@/lib/subscriptions/usage";
-import { PLAN_LIST } from "@/lib/subscriptions/plans";
 import { adminActionLabel } from "@/lib/activity";
 
 const numberFormat = new Intl.NumberFormat("en-US");
@@ -74,9 +73,9 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Panel title="Plan distribution" description="Real assignments only. No paid plan is generated or assumed." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/subscriptions">Details <ArrowRight size={12} /></Link></Button>}>
+        <Panel title="Plan distribution" description="Real assignments only. No paid plan is generated or assumed." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/plans">Configure <ArrowRight size={12} /></Link></Button>}>
           <div className="divide-y divide-line">
-            {PLAN_LIST.map((plan) => {
+            {overview.planDefinitions.map((plan) => {
               const countValue = overview.planCounts[plan.id];
               const pct = totalMembers ? Math.round((countValue / totalMembers) * 100) : 0;
               return (
@@ -94,13 +93,13 @@ export default async function AdminDashboardPage() {
         <Panel title="Limit watch" description="Free members approaching or at a resource limit." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/subscriptions">Usage <ArrowRight size={12} /></Link></Button>}>
           <div className="divide-y divide-line">
             {[
-              { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts, limit: 100 },
-              { label: "Groups", near: overview.nearLimits.groups, at: overview.atLimits.groups, limit: 5 },
-              { label: "Companies", near: overview.nearLimits.companies, at: overview.atLimits.companies, limit: 10 },
+              { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts },
+              { label: "Groups", near: overview.nearLimits.groups, at: overview.atLimits.groups },
+              { label: "Companies", near: overview.nearLimits.companies, at: overview.atLimits.companies },
             ].map((row) => (
               <div key={row.label} className="flex items-center gap-3 px-4 py-3">
                 <span className="w-20 shrink-0 text-[11.5px] font-medium text-ink">{row.label}</span>
-                <span className="flex-1 text-[10.5px] text-ink-muted">80% threshold of {row.limit}</span>
+                <span className="flex-1 text-[10.5px] text-ink-muted">80% of each member&apos;s live plan limit</span>
                 <Badge variant={row.near ? "warning" : "neutral"}>{row.near} near</Badge>
                 <Badge variant={row.at ? "danger" : "neutral"}>{row.at} at limit</Badge>
               </div>
@@ -143,7 +142,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {[{ href: "/admin/members", label: "Manage members" }, { href: "/admin/subscriptions", label: "Subscriptions" }, { href: "/admin/sharing", label: "Review sharing" }, { href: "/admin/activity", label: "Open audit log" }, { href: "/admin/settings", label: "Admin settings" }].map((action) => (
+        {[{ href: "/admin/members", label: "Manage members" }, { href: "/admin/plans", label: "Configure plans" }, { href: "/admin/subscriptions", label: "Subscriptions" }, { href: "/admin/sharing", label: "Review sharing" }, { href: "/admin/activity", label: "Open audit log" }, { href: "/admin/settings", label: "Admin settings" }].map((action) => (
           <Link key={action.href} href={action.href} className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-soft transition hover:border-line-strong hover:text-ink">{action.label}</Link>
         ))}
       </div>

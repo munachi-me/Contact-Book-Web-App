@@ -6,6 +6,7 @@ import { activityLogs, contactShares, contacts, groupShares, groups, shareInvita
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError, toApiError } from "@/lib/http";
 import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 
 const responseSchema = z.object({ action: z.enum(["accept", "decline"]) });
 
@@ -38,6 +39,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
     await db.transaction(async (tx) => {
       const plan = await lockMemberPlan(tx, invitation.ownerId);
+      assertPlanFeature(plan, "sharing");
       const [pendingInvitation] = await tx.select().from(shareInvitations).where(and(
         eq(shareInvitations.id, invitationId),
         eq(shareInvitations.status, "pending"),

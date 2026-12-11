@@ -3,8 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUpRight, BriefcaseBusiness, ContactRound, FileInput, ImageIcon, Share2, ShieldCheck, Sparkles, UsersRound } from "lucide-react";
 import { requireAdminPage } from "@/lib/admin-guard";
 import { recordAdminAction } from "@/lib/admin-audit";
-import { getAdminSubscriptionOverview } from "@/lib/subscriptions/usage";
-import { FREE_PLAN_LIMITS, PLAN_LIST } from "@/lib/subscriptions/plans";
+import { getAdminSubscriptionMembers, getAdminSubscriptionOverview } from "@/lib/subscriptions/usage";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -21,7 +20,7 @@ const numberFormat = new Intl.NumberFormat("en-US");
 
 export default async function AdminSubscriptionsPage() {
   const admin = await requireAdminPage();
-  const overview = await getAdminSubscriptionOverview();
+  const [overview, subscriptionMembers] = await Promise.all([getAdminSubscriptionOverview(), getAdminSubscriptionMembers()]);
   await recordAdminAction({ adminUsername: admin.username, action: "subscriptions.overview_viewed", resourceType: "subscription_overview", metadata: { members: overview.totals.members } });
 
   const usageStats = [
@@ -40,12 +39,12 @@ export default async function AdminSubscriptionsPage() {
       <PageHeader
         eyebrow="Commercial operations"
         title="Subscriptions"
-        description="Review real plan assignments, platform-wide usage, and members approaching or reaching Free limits."
+        description="Review real plan assignments, platform-wide usage, and members approaching or reaching their live plan limits."
         actions={<Badge variant="brand"><ShieldCheck size={11} /> No billing provider connected</Badge>}
       />
 
       <div className="grid gap-2.5 md:grid-cols-3">
-        {PLAN_LIST.map((plan) => {
+        {overview.planDefinitions.map((plan) => {
           const countValue = overview.planCounts[plan.id];
           const pct = overview.totals.members ? Math.round((countValue / overview.totals.members) * 100) : 0;
           return (
@@ -81,15 +80,15 @@ export default async function AdminSubscriptionsPage() {
           </div>
         </Panel>
 
-        <Panel title="Limit watch" description="Free members approaching 80% or at a resource limit." bodyClassName="divide-y divide-line">
+        <Panel title="Limit watch" description="Members approaching 80% or at a resource limit on their assigned plan." bodyClassName="divide-y divide-line">
           {[
-            { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts, limit: FREE_PLAN_LIMITS.contacts },
-            { label: "Groups", near: overview.nearLimits.groups, at: overview.atLimits.groups, limit: FREE_PLAN_LIMITS.groups },
-            { label: "Companies", near: overview.nearLimits.companies, at: overview.atLimits.companies, limit: FREE_PLAN_LIMITS.companies },
+            { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts },
+            { label: "Groups", near: overview.nearLimits.groups, at: overview.atLimits.groups },
+            { label: "Companies", near: overview.nearLimits.companies, at: overview.atLimits.companies },
           ].map((row) => (
             <div key={row.label} className="flex items-center gap-2 px-4 py-3">
               <span className="flex-1 text-[11.5px] font-medium text-ink">{row.label}</span>
-              <span className="text-[10px] text-ink-muted">limit {row.limit}</span>
+              <span className="text-[10px] text-ink-muted">live plan limits</span>
               <Badge variant={row.near ? "warning" : "neutral"}>{row.near} near</Badge>
               <Badge variant={row.at ? "danger" : "neutral"}>{row.at} at</Badge>
             </div>
@@ -101,15 +100,33 @@ export default async function AdminSubscriptionsPage() {
         </Panel>
       </div>
 
+      <div className="mt-4">
+        <Panel title="Member entitlements" description="Inspect the plan, status, and live usage for each member. Open a workspace to apply an audited override." action={<Button asChild variant="secondary" size="xs"><Link href="/admin/members?plan=free">Filter members <ArrowRight size={11} /></Link></Button>} bodyClassName="divide-y divide-line">
+          {subscriptionMembers.map((member) => (
+            <div key={member.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[11.5px] font-medium text-ink">{member.name}</p>
+                <p className="truncate text-[10px] text-ink-muted">{member.email}</p>
+              </div>
+              <Badge variant={member.plan === "free" ? "brand" : "amber"}>{member.planName}</Badge>
+              <Badge variant={member.status === "active" ? "success" : "danger"} className="capitalize">{member.status}</Badge>
+              <span className="tabular text-[10px] text-ink-muted">{member.usage.contacts}/{member.limits.contacts} contacts · {member.usage.groups}/{member.limits.groups} groups · {member.usage.companies}/{member.limits.companies} companies</span>
+              <Button asChild variant="ghost" size="xs"><Link href={`/admin/members/${member.id}?section=subscription`}>Open <ArrowUpRight size={11} /></Link></Button>
+            </div>
+          ))}
+          {!subscriptionMembers.length ? <p className="p-8 text-center text-[11.5px] text-ink-muted">No member accounts yet.</p> : null}
+        </Panel>
+      </div>
+
       <Alert tone="warning" icon={Sparkles} className="mt-4" title="Subscription management is intentionally safe">
-        Free is assigned by default. Plus and Pro have no final prices or enforceable paid quotas; this console cannot activate them, and no payment processing is configured. Paid-tier quotas shown here are indicative only. Admins can inspect usage and reset an account to Free with an audit record.
+        Free is assigned by default. Plus and Pro have no final prices; their quotas are indicative and no payment processing is configured. No one can purchase a paid plan. An administrator may apply a clearly labelled, reason-required manual entitlement override from a member workspace, and the change is audited.
       </Alert>
 
       <div className="mt-4">
-        <Panel title="Plan configuration" description="Centralized in src/lib/subscriptions/plans.ts. Paid limits are presentation-only and never enforced.">
+        <Panel title="Plan configuration" description="Stored in the database and editable under Admin → Plans. Every limit and feature is enforced server-side." action={<Button asChild variant="secondary" size="xs"><Link href="/admin/plans">Edit plans <ArrowRight size={11} /></Link></Button>}>
           <div className="table-scroll">
             <table className="w-full min-w-[640px] text-left text-[11px]">
-              <thead><tr className="border-b border-line bg-surface-2/50 text-[9.5px] uppercase tracking-[0.07em] text-ink-muted"><th className="px-4 py-2.5">Resource</th><th className="px-3 py-2.5">Free (enforced)</th><th className="px-3 py-2.5">Plus (indicative)</th><th className="px-3 py-2.5">Pro (indicative)</th></tr></thead>
+              <thead><tr className="border-b border-line bg-surface-2/50 text-[9.5px] uppercase tracking-[0.07em] text-ink-muted"><th className="px-4 py-2.5">Resource</th>{overview.planDefinitions.map((plan) => <th key={plan.id} className="px-3 py-2.5">{plan.name}{plan.comingSoon ? " (planned)" : " (enforced)"}</th>)}</tr></thead>
               <tbody className="divide-y divide-line">
                 {[
                   { label: "Contacts", key: "contacts" as const },
@@ -122,16 +139,12 @@ export default async function AdminSubscriptionsPage() {
                 ].map((row) => (
                   <tr key={row.key}>
                     <td className="px-4 py-2.5 text-ink-soft">{row.label}</td>
-                    <td className="px-3 py-2.5 tabular font-medium text-ink">{FREE_PLAN_LIMITS[row.key].toLocaleString("en-US")}</td>
-                    <td className="px-3 py-2.5 tabular text-ink-muted">{PLAN_LIST[1].plannedLimits?.[row.key].toLocaleString("en-US") ?? "—"} <span className="text-[9px] text-warning">ind.</span></td>
-                    <td className="px-3 py-2.5 tabular text-ink-muted">{PLAN_LIST[2].plannedLimits?.[row.key].toLocaleString("en-US") ?? "—"} <span className="text-[9px] text-warning">ind.</span></td>
+                    {overview.planDefinitions.map((plan) => <td key={plan.id} className="px-3 py-2.5 tabular font-medium text-ink">{plan.limits[row.key].toLocaleString("en-US")}{plan.comingSoon ? <span className="ml-1 text-[9px] text-warning">planned</span> : null}</td>)}
                   </tr>
                 ))}
                 <tr>
                   <td className="px-4 py-2.5 text-ink-soft">Storage</td>
-                  <td className="px-3 py-2.5 text-ink">2 MB per image</td>
-                  <td className="px-3 py-2.5 text-ink-muted">5 GB planned</td>
-                  <td className="px-3 py-2.5 text-ink-muted">25 GB planned</td>
+                  {overview.planDefinitions.map((plan) => <td key={plan.id} className="px-3 py-2.5 text-ink-muted">{plan.storageLimitLabel}{plan.comingSoon ? <span className="ml-1 text-[9px] text-warning">planned</span> : null}</td>)}
                 </tr>
               </tbody>
             </table>

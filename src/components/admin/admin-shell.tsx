@@ -28,6 +28,7 @@ const NAV = [
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
     { href: "/admin/members", label: "Members", icon: Users },
     { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
+    { href: "/admin/plans", label: "Plans", icon: ShieldCheck },
   ] },
   { group: "Directory", items: [
     { href: "/admin/contacts", label: "Contacts", icon: ContactRound },

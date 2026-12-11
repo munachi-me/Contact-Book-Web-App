@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { notifications, userPreferences } from "@/db/schema";
 import { getCurrentMember } from "@/lib/member-session";
 import { getMemberUsage } from "@/lib/subscriptions/usage";
+import { getPlanDefinition } from "@/lib/subscriptions/plan-service";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,7 @@ export default async function MemberLayout({ children }: Readonly<{ children: Re
     db.select({ value: count() }).from(notifications).where(and(eq(notifications.userId, current.member.id), isNull(notifications.readAt))),
     getMemberUsage(current.member.id),
   ]);
+  const plan = await getPlanDefinition(current.member.subscriptionPlan);
   const preferences = preferencesRows[0];
   const theme = preferences?.theme === "dark" || preferences?.theme === "light" || preferences?.theme === "system" ? preferences.theme : "system";
   return (
@@ -27,7 +29,7 @@ export default async function MemberLayout({ children }: Readonly<{ children: Re
         email={current.member.email}
         hasAvatar={Boolean(current.member.avatarKey)}
         notificationCount={Number(unreadRows[0]?.value ?? 0)}
-        plan={current.member.subscriptionPlan}
+        plan={plan}
         usage={{
           contacts: usage.contacts,
           groups: usage.groups,

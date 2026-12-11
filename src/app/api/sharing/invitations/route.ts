@@ -6,6 +6,7 @@ import { requireMemberApi } from "@/lib/member-session";
 import { invitationInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
 import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 
 export async function GET(request: NextRequest) {
   const access = await requireMemberApi();
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest) {
 
     const outcome = await db.transaction(async (tx) => {
       const plan = await lockMemberPlan(tx, access.member!.id);
+      assertPlanFeature(plan, "sharing");
       const [existing] = await tx.select().from(shareInvitations).where(and(
         eq(shareInvitations.ownerId, access.member!.id),
         eq(shareInvitations.resourceType, input.resourceType),

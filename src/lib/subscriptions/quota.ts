@@ -1,6 +1,5 @@
 import "server-only";
 import { and, count, eq, gte, lt } from "drizzle-orm";
-import { db } from "@/db";
 import {
   companies,
   contactImportEvents,
@@ -14,32 +13,52 @@ import {
 import {
   assertQuotaCapacity,
   getUtcMonthWindow,
+  type PlanFeature,
   type QuotaResource,
   type SubscriptionPlanId,
 } from "@/lib/subscriptions/plans";
+import {
+  assertPlanFeature,
+  getPlanDefinitionForExecutor,
+  type PlanDefinition,
+  type PlanSelectExecutor,
+} from "@/lib/subscriptions/plan-service";
 
-export type QuotaSelectExecutor = Pick<typeof db, "select">;
+export type QuotaSelectExecutor = PlanSelectExecutor;
 
 /**
  * Serialize all quota-sensitive writes for one member on their profile row.
  * Every creation/import/invitation acceptance path takes this lock before
  * reading usage, so concurrent requests cannot both spend the same capacity.
  */
-export async function lockMemberPlan(executor: QuotaSelectExecutor, memberId: string): Promise<SubscriptionPlanId> {
+export async function lockMemberPlan(executor: QuotaSelectExecutor, memberId: string): Promise<PlanDefinition> {
   const [member] = await executor.select({ plan: users.subscriptionPlan })
     .from(users).where(eq(users.id, memberId)).for("update").limit(1);
   if (!member) throw new Error("Member not found while checking subscription quota.");
-  return member.plan;
+  return getPlanDefinitionForExecutor(executor, member.plan);
+}
+
+export async function assertMemberFeature(
+  executor: QuotaSelectExecutor,
+  memberId: string,
+  feature: PlanFeature,
+) {
+  const plan = await lockMemberPlan(executor, memberId);
+  assertPlanFeature(plan, feature);
+  return plan;
 }
 
 export async function assertQuotaForPlan(
   executor: QuotaSelectExecutor,
   memberId: string,
-  plan: SubscriptionPlanId,
+  plan: SubscriptionPlanId | PlanDefinition,
   resource: QuotaResource,
   requested = 1,
   now = new Date(),
 ) {
+  const definition = typeof plan === "string"
+    ? await getPlanDefinitionForExecutor(executor, plan as SubscriptionPlanId)
+    : plan;
   let current = 0;
   let resetAt: Date | undefined;
 
@@ -91,8 +110,16 @@ export async function assertQuotaForPlan(
     }
   }
 
-  assertQuotaCapacity({ resource, current, requested, plan, resetAt });
-  return { current, resetAt };
+  assertQuotaCapacity({
+    resource,
+    current,
+    requested,
+    plan: definition.id,
+    planName: definition.name,
+    limits: definition.limits,
+    resetAt,
+  });
+  return { current, resetAt, plan: definition };
 }
 
 export async function assertMemberQuota(

@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { requireMemberApi } from "@/lib/member-session";
 import { apiError } from "@/lib/http";
+import { FeatureUnavailableError } from "@/lib/subscriptions/plans";
+import { effectiveImageUploadBytes, getMemberPlanDefinition, getPlatformSettings } from "@/lib/subscriptions/plan-service";
 import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import { getAppOrigin, isImageStorageConfigured } from "@/lib/server-config";
 import {
@@ -38,7 +40,11 @@ export async function POST(request: NextRequest) {
   if (!isAllowedRequestOrigin(origin, request, [getAppOrigin()])) return apiError("Invalid request origin.", 403);
   try {
     if (!isImageStorageConfigured()) return apiError("Image storage is not configured.", 503);
-    const image = await readImageUpload(request);
+    const [plan, settings] = await Promise.all([getMemberPlanDefinition(access.member.id), getPlatformSettings()]);
+    if (!plan.features.memberProfilePhoto || plan.limits.profilePictures <= 0) throw new FeatureUnavailableError({ feature: "memberProfilePhoto", plan: plan.id, planName: plan.name });
+    const maxBytes = effectiveImageUploadBytes(plan, settings);
+    if (maxBytes <= 0) throw new FeatureUnavailableError({ feature: "memberProfilePhoto", plan: plan.id, planName: plan.name });
+    const image = await readImageUpload(request, maxBytes);
     const prefix = profileImagePrefix(access.member.id);
     const nextKey = makeProfileImageKey(access.member.id);
     let previousKey: string | null = null;
