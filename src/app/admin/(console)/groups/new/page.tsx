@@ -11,9 +11,9 @@ import { ResourceOwnerPicker } from "@/components/admin/resource-owner-picker";
 
 export const metadata: Metadata = { title: "Create group · Admin" };
 
-export default async function AdminNewGroupPage({ searchParams }: { searchParams: Promise<{ memberId?: string }> }) {
-  await requireAdminPage(); const { memberId } = await searchParams;
-  const members = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).orderBy(asc(users.name));
-  const selected = members.find((member) => member.id === memberId);
-  return <PageContainer><PageHeader eyebrow="Cross-member records" title="Create group" icon={UsersRound} description="Create an owner-controlled group in a member’s workspace." />{selected ? <AdminGroupCreateForm members={members} initialMemberId={selected.id} /> : <ResourceOwnerPicker members={members} selectedId={memberId} action="/admin/groups/new" title="Choose group owner" />}</PageContainer>;
+export default async function AdminNewGroupPage({ searchParams }: { searchParams: Promise<{ userId?: string }> }) {
+  await requireAdminPage(); const { userId } = await searchParams;
+  const userRows = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).orderBy(asc(users.name));
+  const selected = userRows.find((user) => user.id === userId);
+  return <PageContainer><PageHeader eyebrow="Cross-user records" title="Create group" icon={UsersRound} description="Create an owner-controlled group in a user’s workspace." />{selected ? <AdminGroupCreateForm users={userRows} initialUserId={selected.id} /> : <ResourceOwnerPicker users={userRows} selectedId={userId} action="/admin/groups/new" title="Choose group owner" />}</PageContainer>;
 }

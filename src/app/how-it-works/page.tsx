@@ -15,7 +15,7 @@ const steps = [
   { number: "02", icon: ContactRound, title: "Add or import your people", text: "Start with one contact or bring a CSV or vCard file. Review the import before anything is committed to your workspace.", detail: "Manual entry, CSV and vCard" },
   { number: "03", icon: FileInput, title: "Organize with context", text: "Create groups for the circles in your life, connect people to companies, and mark favorites for quick access.", detail: "Groups, companies and labels" },
   { number: "04", icon: Cake, title: "Keep the dates that matter", text: "Add birthdays and open the birthday view to see what is coming up in your timezone, including today.", detail: "Dashboard and calendar views" },
-  { number: "05", icon: Share2, title: "Share intentionally", text: "Invite another registered member to a contact or group. Choose viewer or editor access and revoke it whenever you need to.", detail: "Explicit, revocable permissions" },
+  { number: "05", icon: Share2, title: "Share intentionally", text: "Invite another registered user to a contact or group. Choose viewer or editor access and revoke it whenever you need to.", detail: "Explicit, revocable permissions" },
 ];
 
 export default function HowItWorksPage() {
@@ -60,7 +60,7 @@ export default function HowItWorksPage() {
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div className="order-2 min-w-0 lg:order-1"><GroupsPreview /></div>
           <div className="order-1 lg:order-2">
-            <SectionHeading eyebrow="Organization" title="One person, several contexts." description="A contact can be part of a group, work at a company, and be shared with another member. Those relationships stay separate from the contact record." />
+            <SectionHeading eyebrow="Organization" title="One person, several contexts." description="A contact can be part of a group, work at a company, and be shared with another user. Those relationships stay separate from the contact record." />
             <div className="mt-5 grid gap-2 text-[12px] text-ink-soft">
               <p className="rounded-lg border border-line bg-surface px-3 py-2.5">Groups are collections you control. Deleting a group does not delete its contacts.</p>
               <p className="rounded-lg border border-line bg-surface px-3 py-2.5">Companies hold organization details and show associated people.</p>
@@ -72,7 +72,7 @@ export default function HowItWorksPage() {
       <Section tone="surface">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div>
-            <SectionHeading eyebrow="Sharing" title="Access is a decision, not a default." description="Nothing is shared automatically. An invitation must be accepted before a contact or group appears in another member's workspace." />
+            <SectionHeading eyebrow="Sharing" title="Access is a decision, not a default." description="Nothing is shared automatically. An invitation must be accepted before a contact or group appears in another user's workspace." />
             <p className="mt-4 text-[12.5px] leading-6 text-ink-muted">Viewers can read. Editors can update. Private notes remain private. Access can be revoked at any time from the sharing page.</p>
           </div>
           <div className="min-w-0"><SharingPreview /></div>

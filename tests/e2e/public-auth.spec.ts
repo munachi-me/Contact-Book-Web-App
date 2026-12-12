@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("public landing page links to member registration and sign in", async ({ page }) => {
+test("public landing page links to user registration and sign in", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /your people/i }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: /get started free/i }).first()).toHaveAttribute("href", "/register");
   await expect(page.getByRole("link", { name: "Sign in", exact: true }).first()).toHaveAttribute("href", "/login");
 });
 
-test("member sign-in and registration expose accessible credential fields", async ({ page }) => {
+test("user sign-in and registration expose accessible credential fields", async ({ page }) => {
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: "Sign in to Contact Book" })).toBeVisible();
   await expect(page.getByLabel("Email address")).toHaveAttribute("type", "email");
@@ -23,5 +23,5 @@ test("member sign-in and registration expose accessible credential fields", asyn
 test("administrator sign-in remains a separate page and states configuration requirements", async ({ page }) => {
   await page.goto("/admin/login");
   await expect(page.getByRole("heading", { name: "Administrator sign in" })).toBeVisible();
-  await expect(page.getByText(/stored separately from member sessions/i).first()).toBeVisible();
+  await expect(page.getByText(/stored separately from user sessions/i).first()).toBeVisible();
 });

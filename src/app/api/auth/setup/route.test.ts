@@ -19,19 +19,19 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
 vi.mock("@/lib/server-config", () => ({ isMemberAuthConfigured: mocks.isMemberAuthConfigured }));
-vi.mock("@/lib/member-session", () => ({
+vi.mock("@/lib/user-session", () => ({
   createMemberSession: mocks.createMemberSession,
-  toSafeMember: (member: Record<string, unknown>) => ({
-    id: member.id,
-    name: member.name,
-    email: member.email,
-    subscriptionPlan: member.subscriptionPlan,
-    status: member.status,
+  toSafeMember: (user: Record<string, unknown>) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    subscriptionPlan: user.subscriptionPlan,
+    status: user.status,
   }),
 }));
 
 import { POST } from "@/app/api/auth/setup/route";
-import { activityLogs, memberSessions, userPreferences } from "@/db/schema";
+import { activityLogs, userSessions, userPreferences } from "@/db/schema";
 
 function request(body: unknown, origin = "https://app.example.test") {
   return new Request("https://app.example.test/api/auth/setup", {
@@ -64,9 +64,9 @@ function makeTransaction(input: { updateReturns?: boolean } = {}) {
         }),
         where: vi.fn(() => builder),
         returning: vi.fn(async () => input.updateReturns === false ? [] : [{
-          id: "member-1",
-          name: "Member",
-          email: "member@example.test",
+          id: "user-1",
+          name: "User",
+          email: "user@example.test",
           ...(updateValues ?? {}),
           sessionVersion: 5,
           status: "active",
@@ -97,7 +97,7 @@ function makeTransaction(input: { updateReturns?: boolean } = {}) {
 
 describe("one-time credential setup", () => {
   beforeEach(() => {
-    queueCandidate({ id: "member-1" });
+    queueCandidate({ id: "user-1" });
     mocks.transaction.mockReset();
     mocks.hashPassword.mockReset().mockResolvedValue("bcrypt-new-hash");
     mocks.hashCredentialSetupToken.mockReset().mockReturnValue("hashed-token");
@@ -106,7 +106,7 @@ describe("one-time credential setup", () => {
     mocks.isMemberAuthConfigured.mockReset().mockReturnValue(true);
   });
 
-  it("sets the member password, consumes the token, revokes old sessions, and signs in", async () => {
+  it("sets the user password, consumes the token, revokes old sessions, and signs in", async () => {
     const transaction = makeTransaction();
     mocks.transaction.mockImplementation(async (callback: (tx: typeof transaction.tx) => unknown) => callback(transaction.tx));
     const deleteSpy = vi.spyOn(transaction.tx, "delete");
@@ -118,11 +118,11 @@ describe("one-time credential setup", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mocks.hashCredentialSetupToken).toHaveBeenCalledWith("one-time-setup-token-value");
     expect(mocks.hashPassword).toHaveBeenCalledWith("new-long-password");
-    expect(deleteSpy).toHaveBeenCalledWith(memberSessions);
+    expect(deleteSpy).toHaveBeenCalledWith(userSessions);
     expect(transaction.inserts.some(({ table }) => table === userPreferences)).toBe(true);
     expect(transaction.inserts.some(({ table }) => table === activityLogs)).toBe(true);
-    expect(mocks.createMemberSession).toHaveBeenCalledWith("member-1", 5, expect.any(Request));
-    expect(body.user).toMatchObject({ id: "member-1", email: "member@example.test" });
+    expect(mocks.createMemberSession).toHaveBeenCalledWith("user-1", 5, expect.any(Request));
+    expect(body.user).toMatchObject({ id: "user-1", email: "user@example.test" });
     expect(body.user).not.toHaveProperty("passwordHash");
   });
 

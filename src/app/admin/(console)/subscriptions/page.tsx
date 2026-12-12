@@ -21,7 +21,7 @@ const numberFormat = new Intl.NumberFormat("en-US");
 export default async function AdminSubscriptionsPage() {
   const admin = await requireAdminPage();
   const [overview, subscriptionMembers] = await Promise.all([getAdminSubscriptionOverview(), getAdminSubscriptionMembers()]);
-  await recordAdminAction({ adminUsername: admin.username, action: "subscriptions.overview_viewed", resourceType: "subscription_overview", metadata: { members: overview.totals.members } });
+  await recordAdminAction({ adminUsername: admin.username, action: "subscriptions.overview_viewed", resourceType: "subscription_overview", metadata: { users: overview.totals.users } });
 
   const usageStats = [
     { label: "Contacts", value: overview.totals.contacts, icon: ContactRound },
@@ -39,14 +39,14 @@ export default async function AdminSubscriptionsPage() {
       <PageHeader
         eyebrow="Commercial operations"
         title="Subscriptions"
-        description="Review real plan assignments, platform-wide usage, and members approaching or reaching their live plan limits."
+        description="Review real plan assignments, platform-wide usage, and users approaching or reaching their live plan limits."
         actions={<Badge variant="brand"><ShieldCheck size={11} /> No billing provider connected</Badge>}
       />
 
       <div className="grid gap-2.5 md:grid-cols-3">
         {overview.planDefinitions.map((plan) => {
           const countValue = overview.planCounts[plan.id];
-          const pct = overview.totals.members ? Math.round((countValue / overview.totals.members) * 100) : 0;
+          const pct = overview.totals.users ? Math.round((countValue / overview.totals.users) * 100) : 0;
           return (
             <Card key={plan.id} className="p-4">
               <div className="flex items-start justify-between gap-2">
@@ -57,19 +57,19 @@ export default async function AdminSubscriptionsPage() {
                 <Badge variant={plan.availability === "available" ? "success" : "warning"}>{plan.availability === "available" ? "Live" : "Coming soon"}</Badge>
               </div>
               <p className="mt-3 text-[26px] font-semibold leading-none tracking-[-0.04em] text-ink">{numberFormat.format(countValue)}</p>
-              <p className="mt-1 text-[10.5px] text-ink-muted">member{countValue === 1 ? "" : "s"} assigned · {pct}%</p>
-              <Progress value={countValue} max={Math.max(1, overview.totals.members)} className="mt-2.5" label={`${plan.name} members`} />
+              <p className="mt-1 text-[10.5px] text-ink-muted">user{countValue === 1 ? "" : "s"} assigned · {pct}%</p>
+              <Progress value={countValue} max={Math.max(1, overview.totals.users)} className="mt-2.5" label={`${plan.name} users`} />
               <div className="mt-3 border-t border-line pt-3">
                 <PlanQuotaGrid plan={plan} compact />
               </div>
-              <Button asChild variant="secondary" size="xs" className="mt-3 w-full"><Link href={`/admin/members?plan=${plan.id}`}>View {plan.name} members <ArrowRight size={11} /></Link></Button>
+              <Button asChild variant="secondary" size="xs" className="mt-3 w-full"><Link href={`/admin/users?plan=${plan.id}`}>View {plan.name} users <ArrowRight size={11} /></Link></Button>
             </Card>
           );
         })}
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-        <Panel title="Platform usage" description={`Current totals across ${numberFormat.format(overview.totals.members)} member accounts. Import totals are successful batches in the current UTC month.`}>
+        <Panel title="Platform usage" description={`Current totals across ${numberFormat.format(overview.totals.users)} user accounts. Import totals are successful batches in the current UTC month.`}>
           <div className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
             {usageStats.map(({ label, value, icon: Icon }) => (
               <div key={label} className="bg-surface p-3">
@@ -80,7 +80,7 @@ export default async function AdminSubscriptionsPage() {
           </div>
         </Panel>
 
-        <Panel title="Limit watch" description="Members approaching 80% or at a resource limit on their assigned plan." bodyClassName="divide-y divide-line">
+        <Panel title="Limit watch" description="Users approaching 80% or at a resource limit on their assigned plan." bodyClassName="divide-y divide-line">
           {[
             { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts },
             { label: "Groups", near: overview.nearLimits.groups, at: overview.atLimits.groups },
@@ -94,32 +94,32 @@ export default async function AdminSubscriptionsPage() {
             </div>
           ))}
           <div className="flex flex-wrap gap-2 px-4 py-2.5">
-            <Button asChild variant="secondary" size="xs"><Link href="/admin/members?usage=near">Near limit</Link></Button>
-            <Button asChild variant="secondary" size="xs"><Link href="/admin/members?usage=at">At limit</Link></Button>
+            <Button asChild variant="secondary" size="xs"><Link href="/admin/users?usage=near">Near limit</Link></Button>
+            <Button asChild variant="secondary" size="xs"><Link href="/admin/users?usage=at">At limit</Link></Button>
           </div>
         </Panel>
       </div>
 
       <div className="mt-4">
-        <Panel title="Member entitlements" description="Inspect the plan, status, and live usage for each member. Open a workspace to apply an audited override." action={<Button asChild variant="secondary" size="xs"><Link href="/admin/members?plan=free">Filter members <ArrowRight size={11} /></Link></Button>} bodyClassName="divide-y divide-line">
-          {subscriptionMembers.map((member) => (
-            <div key={member.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+        <Panel title="User entitlements" description="Inspect the plan, status, and live usage for each user. Open a workspace to apply an audited override." action={<Button asChild variant="secondary" size="xs"><Link href="/admin/users?plan=free">Filter users <ArrowRight size={11} /></Link></Button>} bodyClassName="divide-y divide-line">
+          {subscriptionMembers.map((user) => (
+            <div key={user.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[11.5px] font-medium text-ink">{member.name}</p>
-                <p className="truncate text-[10px] text-ink-muted">{member.email}</p>
+                <p className="truncate text-[11.5px] font-medium text-ink">{user.name}</p>
+                <p className="truncate text-[10px] text-ink-muted">{user.email}</p>
               </div>
-              <Badge variant={member.plan === "free" ? "brand" : "amber"}>{member.planName}</Badge>
-              <Badge variant={member.status === "active" ? "success" : "danger"} className="capitalize">{member.status}</Badge>
-              <span className="tabular text-[10px] text-ink-muted">{member.usage.contacts}/{member.limits.contacts} contacts · {member.usage.groups}/{member.limits.groups} groups · {member.usage.companies}/{member.limits.companies} companies</span>
-              <Button asChild variant="ghost" size="xs"><Link href={`/admin/members/${member.id}?section=subscription`}>Open <ArrowUpRight size={11} /></Link></Button>
+              <Badge variant={user.plan === "free" ? "brand" : "amber"}>{user.planName}</Badge>
+              <Badge variant={user.status === "active" ? "success" : "danger"} className="capitalize">{user.status}</Badge>
+              <span className="tabular text-[10px] text-ink-muted">{user.usage.contacts}/{user.limits.contacts} contacts · {user.usage.groups}/{user.limits.groups} groups · {user.usage.companies}/{user.limits.companies} companies</span>
+              <Button asChild variant="ghost" size="xs"><Link href={`/admin/users/${user.id}?section=subscription`}>Open <ArrowUpRight size={11} /></Link></Button>
             </div>
           ))}
-          {!subscriptionMembers.length ? <p className="p-8 text-center text-[11.5px] text-ink-muted">No member accounts yet.</p> : null}
+          {!subscriptionMembers.length ? <p className="p-8 text-center text-[11.5px] text-ink-muted">No user accounts yet.</p> : null}
         </Panel>
       </div>
 
       <Alert tone="warning" icon={Sparkles} className="mt-4" title="Subscription management is intentionally safe">
-        Free is assigned by default. Plus and Pro have no final prices; their quotas are indicative and no payment processing is configured. No one can purchase a paid plan. An administrator may apply a clearly labelled, reason-required manual entitlement override from a member workspace, and the change is audited.
+        Free is assigned by default. Plus and Pro have no final prices; their quotas are indicative and no payment processing is configured. No one can purchase a paid plan. An administrator may apply a clearly labelled, reason-required manual entitlement override from a user workspace, and the change is audited.
       </Alert>
 
       <div className="mt-4">

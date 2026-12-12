@@ -26,7 +26,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (contactIds.length) await tx.insert(groupMembers).values(contactIds.map((contactId) => ({ groupId, contactId })));
       return [updated];
     });
-    await recordAdminAction({ adminUsername: access.admin.username, action: "group.updated", resourceType: "group", resourceId: groupId, affectedMemberId: existing.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "group.updated", resourceType: "group", resourceId: groupId, affectedUserId: existing.ownerId });
     return NextResponse.json({ group });
   } catch (error) {
     return toApiError(error);
@@ -40,7 +40,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     const { groupId } = await params;
     const [group] = await db.delete(groups).where(eq(groups.id, groupId)).returning({ id: groups.id, ownerId: groups.ownerId });
     if (!group) return apiError("Group not found.", 404);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "group.deleted", resourceType: "group", resourceId: groupId, affectedMemberId: group.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "group.deleted", resourceType: "group", resourceId: groupId, affectedUserId: group.ownerId });
     return NextResponse.json({ success: true });
   } catch (error) {
     return toApiError(error);

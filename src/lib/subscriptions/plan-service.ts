@@ -149,9 +149,9 @@ export async function getPlanDefinition(id: SubscriptionPlanId): Promise<PlanDef
   }
 }
 
-export async function getMemberPlanDefinition(memberId: string): Promise<PlanDefinition> {
-  const [member] = await db.select({ plan: users.subscriptionPlan }).from(users).where(eq(users.id, memberId)).limit(1);
-  return getPlanDefinition(member?.plan ?? "free");
+export async function getUserPlanDefinition(userId: string): Promise<PlanDefinition> {
+  const [user] = await db.select({ plan: users.subscriptionPlan }).from(users).where(eq(users.id, userId)).limit(1);
+  return getPlanDefinition(user?.plan ?? "free");
 }
 
 export async function getPlanDefinitionForExecutor(executor: PlanSelectExecutor, id: SubscriptionPlanId, defaultPlanId: SubscriptionPlanId = "free") {
@@ -184,7 +184,7 @@ export function assertPlanFeature(plan: PlanDefinition, feature: PlanFeature) {
   });
 }
 
-export async function assertMemberFeature(planId: SubscriptionPlanId, feature: PlanFeature) {
+export async function assertUserFeature(planId: SubscriptionPlanId, feature: PlanFeature) {
   const plan = await getPlanDefinition(planId);
   assertPlanFeature(plan, feature);
   return plan;

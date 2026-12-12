@@ -5,9 +5,9 @@ import { db } from "@/db";
 import { activityLogs, companies, groupMembers, groups } from "@/db/schema";
 import { getOwnedContactsByIds, listContacts } from "@/lib/contacts/repository";
 import { escapeCsvCell } from "@/lib/contacts/normalize";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { apiError, toApiError } from "@/lib/http";
-import { assertPlanFeature, getMemberPlanDefinition } from "@/lib/subscriptions/plan-service";
+import { assertPlanFeature, getUserPlanDefinition } from "@/lib/subscriptions/plan-service";
 import { getCustomValuesForContacts, listCustomFields } from "@/lib/contacts/custom-fields";
 
 function escapeVCard(value: unknown) {
@@ -28,10 +28,10 @@ function foldLine(line: string) {
 }
 
 export async function GET(request: NextRequest) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
-    const plan = await getMemberPlanDefinition(access.member.id);
+    const plan = await getUserPlanDefinition(access.user.id);
     assertPlanFeature(plan, "exports");
     const query = request.nextUrl.searchParams;
     const format = query.get("format") === "vcard" ? "vcard" : "csv";
@@ -51,12 +51,12 @@ export async function GET(request: NextRequest) {
     const updatedWithin = updatedWithinParam === "7" ? 7 : updatedWithinParam === "30" ? 30 : updatedWithinParam === "90" ? 90 : undefined;
     const hasReminder = query.get("hasReminder") === "true" ? true : undefined;
     if (groupId) {
-      const [ownedGroup] = await db.select({ id: groups.id }).from(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.member.id))).limit(1);
+      const [ownedGroup] = await db.select({ id: groups.id }).from(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.user.id))).limit(1);
       if (!ownedGroup) return apiError("Group not found.", 404);
     }
     let rows: Awaited<ReturnType<typeof getOwnedContactsByIds>>;
     if (ids.data.length) {
-      rows = await getOwnedContactsByIds(access.member.id, ids.data);
+      rows = await getOwnedContactsByIds(access.user.id, ids.data);
       if (groupId) {
         const membership = await db.select({ contactId: groupMembers.contactId }).from(groupMembers)
           .where(and(eq(groupMembers.groupId, groupId), inArray(groupMembers.contactId, ids.data)));
@@ -68,20 +68,20 @@ export async function GET(request: NextRequest) {
       let page = 1;
       let total = 0;
       do {
-        const result = await listContacts({ ownerId: access.member.id, search: query.get("q") ?? undefined, groupId, companyId: query.get("companyId") || undefined, favorite, page, pageSize: 100, label: query.get("label") || undefined, birthdayMonth, missing, hasReminder, updatedWithin });
+        const result = await listContacts({ ownerId: access.user.id, search: query.get("q") ?? undefined, groupId, companyId: query.get("companyId") || undefined, favorite, page, pageSize: 100, label: query.get("label") || undefined, birthdayMonth, missing, hasReminder, updatedWithin });
         all.push(...result.contacts);
         total = result.total;
         page += 1;
       } while (all.length < total && page <= 1000);
       rows = all;
     }
-    const [customFields, customValues] = await Promise.all([listCustomFields(access.member.id), getCustomValuesForContacts(rows.map((contact) => contact.id))]);
+    const [customFields, customValues] = await Promise.all([listCustomFields(access.user.id), getCustomValuesForContacts(rows.map((contact) => contact.id))]);
     const linkedCompanyIds = [...new Set(rows.flatMap((contact) => contact.companyId ? [contact.companyId] : []))];
     const linkedCompanies = linkedCompanyIds.length
-      ? await db.select({ id: companies.id, name: companies.name }).from(companies).where(and(eq(companies.ownerId, access.member.id), inArray(companies.id, linkedCompanyIds)))
+      ? await db.select({ id: companies.id, name: companies.name }).from(companies).where(and(eq(companies.ownerId, access.user.id), inArray(companies.id, linkedCompanyIds)))
       : [];
     const companyNames = new Map(linkedCompanies.map((company) => [company.id, company.name]));
-    await db.insert(activityLogs).values({ userId: access.member.id, action: "contacts.exported", resourceType: "contact_export", metadata: { format, count: rows.length } });
+    await db.insert(activityLogs).values({ userId: access.user.id, action: "contacts.exported", resourceType: "contact_export", metadata: { format, count: rows.length } });
     const filename = `contact-book-${new Date().toISOString().slice(0, 10)}.${format === "csv" ? "csv" : "vcf"}`;
     if (format === "csv") {
       const header = ["First Name", "Middle Name", "Last Name", "Display Name", "Phones", "Emails", "Company", "Job Title", "Website", "Birthday", "Addresses", "Social Links", "Labels", "Favorite", ...customFields.map((field) => field.label)];

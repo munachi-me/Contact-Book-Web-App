@@ -17,7 +17,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const { permission } = schema.parse(await request.json());
     const [share] = await db.update(groupShares).set({ permission }).where(eq(groupShares.id, shareId)).returning();
     if (!share) return apiError("Sharing relationship not found.", 404);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "sharing.permission_changed", resourceType: "group_share", resourceId: shareId, affectedMemberId: share.ownerId, metadata: { permission } });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "sharing.permission_changed", resourceType: "group_share", resourceId: shareId, affectedUserId: share.ownerId, metadata: { permission } });
     return NextResponse.json({ share });
   } catch (error) {
     return toApiError(error);
@@ -31,7 +31,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     const { shareId } = await params;
     const [share] = await db.delete(groupShares).where(eq(groupShares.id, shareId)).returning({ id: groupShares.id, ownerId: groupShares.ownerId });
     if (!share) return apiError("Sharing relationship not found.", 404);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "sharing.access_revoked", resourceType: "group_share", resourceId: shareId, affectedMemberId: share.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "sharing.access_revoked", resourceType: "group_share", resourceId: shareId, affectedUserId: share.ownerId });
     return NextResponse.json({ success: true });
   } catch (error) {
     return toApiError(error);

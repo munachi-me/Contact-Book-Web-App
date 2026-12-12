@@ -34,7 +34,7 @@ export default function ProductTourPage() {
       <PageHero
         eyebrow="Product tour"
         title={<>See the whole workspace, <span className="font-serif font-normal italic text-brand-ink">calmly</span>.</>}
-        description="These previews use a small, clearly labelled set of example records to show the real interface. Nothing on this page reads from a member workspace or writes to the database."
+        description="These previews use a small, clearly labelled set of example records to show the real interface. Nothing on this page reads from a user workspace or writes to the database."
         actions={<><Button asChild size="lg"><Link href="/register">Start your own <ArrowRight size={15} /></Link></Button><Button asChild size="lg" variant="secondary"><Link href="/features">Read the features</Link></Button></>}
         aside={<AppPreview />}
       />
@@ -48,7 +48,7 @@ export default function ProductTourPage() {
       <div className="border-b border-line bg-warning-soft/60">
         <div className="mx-auto flex max-w-6xl items-start gap-2.5 px-4 py-3 text-[11.5px] leading-5 text-warning sm:px-6">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          <p><strong className="font-semibold">Demo data only.</strong> Names, companies, dates and usage numbers on this page are examples. This tour is read-only and does not expose private member records.</p>
+          <p><strong className="font-semibold">Demo data only.</strong> Names, companies, dates and usage numbers on this page are examples. This tour is read-only and does not expose private user records.</p>
         </div>
       </div>
 

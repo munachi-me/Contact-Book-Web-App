@@ -16,7 +16,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     if (!existing) return apiError("Company not found.", 404);
     const input = companyInputSchema.parse(await request.json());
     const [company] = await db.update(companies).set({ ...input, updatedAt: new Date() }).where(eq(companies.id, companyId)).returning();
-    await recordAdminAction({ adminUsername: access.admin.username, action: "company.updated", resourceType: "company", resourceId: companyId, affectedMemberId: existing.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "company.updated", resourceType: "company", resourceId: companyId, affectedUserId: existing.ownerId });
     return NextResponse.json({ company });
   } catch (error) {
     return toApiError(error);
@@ -30,7 +30,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     const { companyId } = await params;
     const [company] = await db.delete(companies).where(eq(companies.id, companyId)).returning({ id: companies.id, ownerId: companies.ownerId });
     if (!company) return apiError("Company not found.", 404);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "company.deleted", resourceType: "company", resourceId: companyId, affectedMemberId: company.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "company.deleted", resourceType: "company", resourceId: companyId, affectedUserId: company.ownerId });
     return NextResponse.json({ success: true });
   } catch (error) {
     return toApiError(error);

@@ -130,26 +130,26 @@ export async function getOwnedContactsByIds(ownerId: string, ids?: string[]) {
   return addContactDetails(rows.map((row) => row.id), rows);
 }
 
-export async function getContactAccess(contactId: string, memberId: string) {
-  const [owned] = await db.select().from(contacts).where(and(eq(contacts.id, contactId), eq(contacts.ownerId, memberId))).limit(1);
+export async function getContactAccess(contactId: string, userId: string) {
+  const [owned] = await db.select().from(contacts).where(and(eq(contacts.id, contactId), eq(contacts.ownerId, userId))).limit(1);
   if (owned) return { contact: owned, permission: "owner" as const };
 
   const [directShare] = await db.select({ contact: contacts, permission: contactShares.permission })
     .from(contactShares).innerJoin(contacts, eq(contacts.id, contactShares.contactId))
-    .where(and(eq(contactShares.contactId, contactId), eq(contactShares.recipientId, memberId), eq(contacts.ownerId, contactShares.ownerId), or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, new Date())))).limit(1);
+    .where(and(eq(contactShares.contactId, contactId), eq(contactShares.recipientId, userId), eq(contacts.ownerId, contactShares.ownerId), or(isNull(contactShares.expiresAt), gt(contactShares.expiresAt, new Date())))).limit(1);
   if (directShare) return { contact: directShare.contact, permission: directShare.permission };
 
   const [sharedGroup] = await db.select({ contact: contacts, permission: groupShares.permission })
     .from(groupMembers).innerJoin(groupShares, eq(groupShares.groupId, groupMembers.groupId))
     .innerJoin(contacts, eq(contacts.id, groupMembers.contactId))
-    .where(and(eq(groupMembers.contactId, contactId), eq(groupShares.recipientId, memberId), eq(contacts.ownerId, groupShares.ownerId), or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, new Date()))))
+    .where(and(eq(groupMembers.contactId, contactId), eq(groupShares.recipientId, userId), eq(contacts.ownerId, groupShares.ownerId), or(isNull(groupShares.expiresAt), gt(groupShares.expiresAt, new Date()))))
     .orderBy(sql`case when ${groupShares.permission} = 'editor' then 0 else 1 end`).limit(1);
   if (sharedGroup) return { contact: sharedGroup.contact, permission: sharedGroup.permission };
   return null;
 }
 
-export async function getContactDetails(contactId: string, memberId: string) {
-  const access = await getContactAccess(contactId, memberId);
+export async function getContactDetails(contactId: string, userId: string) {
+  const access = await getContactAccess(contactId, userId);
   if (!access) return null;
   const [detail] = await addContactDetails([contactId], [access.contact]);
   const noteWhere = access.permission === "owner"

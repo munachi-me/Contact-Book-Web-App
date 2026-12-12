@@ -95,23 +95,23 @@ export const preferencesInputSchema = z.object({
   inAppNotifications: z.boolean().optional(),
 });
 
-export const memberRegistrationSchema = z.object({
+export const userRegistrationSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(320),
   password: z.string().min(12).max(128),
 });
 
-export const memberLoginSchema = z.object({
+export const userLoginSchema = z.object({
   email: z.string().trim().email().max(320),
   password: z.string().min(1).max(128),
 });
 
-export const memberPasswordChangeSchema = z.object({
+export const userPasswordChangeSchema = z.object({
   currentPassword: z.string().min(1).max(128),
   newPassword: z.string().min(12).max(128),
 });
 
-export const memberCredentialSetupSchema = z.object({
+export const userCredentialSetupSchema = z.object({
   token: z.string().trim().min(20).max(200),
   password: z.string().min(12).max(128),
 });

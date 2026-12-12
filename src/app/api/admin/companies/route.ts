@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const search = query.get("q")?.trim();
     const where = search ? or(ilike(companies.name, `%${search}%`), ilike(companies.industry, `%${search}%`), ilike(users.email, `%${search}%`)) : undefined;
     const [total] = await db.select({ value: count() }).from(companies).innerJoin(users, eq(users.id, companies.ownerId)).where(where);
-    const rows = await db.select({ id: companies.id, name: companies.name, industry: companies.industry, ownerId: companies.ownerId, createdAt: companies.createdAt, memberName: users.name, memberEmail: users.email, contactsCount: count(contacts.id) })
+    const rows = await db.select({ id: companies.id, name: companies.name, industry: companies.industry, ownerId: companies.ownerId, createdAt: companies.createdAt, userName: users.name, userEmail: users.email, contactsCount: count(contacts.id) })
       .from(companies).innerJoin(users, eq(users.id, companies.ownerId)).leftJoin(contacts, eq(contacts.companyId, companies.id))
       .where(where).groupBy(companies.id, users.id).orderBy(desc(companies.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
     await recordAdminAction({ adminUsername: access.admin.username, action: "companies.admin_list_viewed", resourceType: "company_list", metadata: { returned: rows.length, page, searchApplied: Boolean(search) } });

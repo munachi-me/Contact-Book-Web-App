@@ -46,7 +46,7 @@ function validBody(overrides: Record<string, unknown> = {}) {
     },
     features: {
       contactPhotos: true,
-      memberProfilePhoto: true,
+      userProfilePhoto: true,
       sharing: true,
       csvImport: true,
       vcardImport: true,

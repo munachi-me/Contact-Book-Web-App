@@ -6,10 +6,10 @@ import { activityLogs, userPreferences, users } from "@/db/schema";
 import { hashPassword } from "@/lib/auth";
 import { isTrustedAuthRequest } from "@/lib/auth-request";
 import { apiError, InvalidJsonBodyError, PayloadTooLargeError, readJsonLimited, toApiError } from "@/lib/http";
-import { normalizeMemberEmail } from "@/lib/member-identity-policy";
-import { createMemberSession, toSafeMember } from "@/lib/member-session";
+import { normalizeMemberEmail } from "@/lib/user-identity-policy";
+import { createMemberSession, toSafeMember } from "@/lib/user-session";
 import { isMemberAuthConfigured } from "@/lib/server-config";
-import { memberRegistrationSchema } from "@/lib/validation";
+import { userRegistrationSchema } from "@/lib/validation";
 import { getDefaultPlanId, isRegistrationOpen } from "@/lib/subscriptions/plan-service";
 
 export const runtime = "nodejs";
@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   if (!isTrustedAuthRequest(request)) return apiError("Invalid request origin.", 403);
-  if (!isMemberAuthConfigured()) return apiError("Member registration is temporarily unavailable.", 503);
+  if (!isMemberAuthConfigured()) return apiError("User registration is temporarily unavailable.", 503);
   if (!(await isRegistrationOpen())) return apiError("Registration is currently closed.", 403);
 
   try {
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    const input = memberRegistrationSchema.parse(body);
+    const input = userRegistrationSchema.parse(body);
     const email = normalizeMemberEmail(input.email);
     const [existing] = await db.select({ id: users.id }).from(users)
       .where(sql`lower(trim(${users.email})) = ${email}`).limit(1);
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
     const passwordHash = await hashPassword(input.password);
     const defaultPlan = await getDefaultPlanId();
-    const member = await db.transaction(async (tx) => {
+    const user = await db.transaction(async (tx) => {
       const [created] = await tx.insert(users).values({
         id: randomUUID(),
         name: input.name.trim(),
@@ -50,20 +50,20 @@ export async function POST(request: Request) {
         subscriptionPlan: defaultPlan,
         lastActiveAt: new Date(),
       }).returning();
-      if (!created) throw new Error("Member registration did not return a row.");
+      if (!created) throw new Error("User registration did not return a row.");
       await tx.insert(userPreferences).values({ userId: created.id }).onConflictDoNothing();
       await tx.insert(activityLogs).values({
         userId: created.id,
-        action: "member.registered",
-        resourceType: "member",
+        action: "user.registered",
+        resourceType: "user",
         resourceId: created.id,
         metadata: { plan: defaultPlan },
       });
       return created;
     });
 
-    await createMemberSession(member.id, member.sessionVersion, request);
-    return NextResponse.json({ user: toSafeMember(member) }, {
+    await createMemberSession(user.id, user.sessionVersion, request);
+    return NextResponse.json({ user: toSafeMember(user) }, {
       status: 201,
       headers: { "Cache-Control": "no-store" },
     });

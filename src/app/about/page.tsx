@@ -54,7 +54,7 @@ export default function AboutPage() {
         <div className="grid gap-10 lg:grid-cols-2">
           <div>
             <SectionHeading eyebrow="Privacy" title="Only claims we can support." description="Contact Book does not claim security certifications, audits or encryption guarantees that have not been established. The security page describes the controls that are implemented today." />
-            <div className="mt-5"><CheckList items={["Member-scoped data access", "Private notes separated from shared notes", "Server-side ownership checks", "Random image object keys", "Audited administrator access", "CSV and vCard export"]} /></div>
+            <div className="mt-5"><CheckList items={["User-scoped data access", "Private notes separated from shared notes", "Server-side ownership checks", "Random image object keys", "Audited administrator access", "CSV and vCard export"]} /></div>
           </div>
           <div className="rounded-xl border border-line bg-surface p-5">
             <h2 className="text-[14px] font-semibold text-ink">What this page does not contain</h2>

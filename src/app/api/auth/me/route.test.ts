@@ -2,29 +2,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const mocks = vi.hoisted(() => ({ requireMemberApi: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireUserApi: vi.fn() }));
 
-vi.mock("@/lib/member-session", () => ({
-  requireMemberApi: mocks.requireMemberApi,
-  toSafeMember: (member: Record<string, unknown>) => ({
-    id: member.id,
-    name: member.name,
-    email: member.email,
-    subscriptionPlan: member.subscriptionPlan,
-    status: member.status,
+vi.mock("@/lib/user-session", () => ({
+  requireUserApi: mocks.requireUserApi,
+  toSafeMember: (user: Record<string, unknown>) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    subscriptionPlan: user.subscriptionPlan,
+    status: user.status,
   }),
 }));
 
 import { GET } from "@/app/api/auth/me/route";
 
-describe("current native member endpoint", () => {
+describe("current native user endpoint", () => {
   beforeEach(() => {
-    mocks.requireMemberApi.mockReset();
+    mocks.requireUserApi.mockReset();
   });
 
-  it("returns a safe member payload for an authenticated session", async () => {
-    mocks.requireMemberApi.mockResolvedValue({
-      member: { id: "member-1", name: "Member", email: "member@example.test", subscriptionPlan: "free", status: "active", passwordHash: "hash" },
+  it("returns a safe user payload for an authenticated session", async () => {
+    mocks.requireUserApi.mockResolvedValue({
+      user: { id: "user-1", name: "User", email: "user@example.test", subscriptionPlan: "free", status: "active", passwordHash: "hash" },
       sessionId: "session-1",
       sessionVersion: 0,
     });
@@ -34,12 +34,12 @@ describe("current native member endpoint", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
-    expect(body.user).toMatchObject({ id: "member-1", email: "member@example.test" });
+    expect(body.user).toMatchObject({ id: "user-1", email: "user@example.test" });
     expect(body.user).not.toHaveProperty("passwordHash");
   });
 
   it("returns 401 without a session", async () => {
-    mocks.requireMemberApi.mockResolvedValue({ member: null, status: 401, error: "Sign in required." });
+    mocks.requireUserApi.mockResolvedValue({ user: null, status: 401, error: "Sign in required." });
     const response = await GET();
     expect(response.status).toBe(401);
   });

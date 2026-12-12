@@ -11,7 +11,7 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { GroupEditor } from "@/components/member/group-forms";
+import { GroupEditor } from "@/components/user/group-forms";
 
 export const metadata: Metadata = { title: "Manage group · Admin" };
 
@@ -25,6 +25,6 @@ export default async function AdminGroupDetailPage({ params }: { params: Promise
     db.select({ contactId: groupMembers.contactId }).from(groupMembers).where(eq(groupMembers.groupId, group.id)),
   ]);
   if (!owner) notFound();
-  await recordAdminAction({ adminUsername: admin.username, action: "group.editor_viewed", resourceType: "group", resourceId: groupId, affectedMemberId: owner.id });
-  return <PageContainer><div className="mb-4"><Button asChild size="sm" variant="ghost"><Link href={`/admin/members/${owner.id}?section=groups`}><ArrowLeft size={14} /> Back to {owner.name}</Link></Button></div><PageHeader eyebrow={`Owner · ${owner.name} · audited admin access`} title={group.name} icon={UsersRound} description="Edit group details and membership. The owner’s contacts remain independently owned." /><Card className="mb-5 p-4"><p className="text-[11.5px]"><span className="text-ink-muted">Member owner:</span> <Link className="font-semibold text-brand-ink" href={`/admin/members/${owner.id}?section=groups`}>{owner.name}</Link> <span className="text-ink-muted">· {owner.email}</span></p></Card><GroupEditor group={group} contacts={contactOptions} selectedIds={members.map((row) => row.contactId)} adminMode /></PageContainer>;
+  await recordAdminAction({ adminUsername: admin.username, action: "group.editor_viewed", resourceType: "group", resourceId: groupId, affectedUserId: owner.id });
+  return <PageContainer><div className="mb-4"><Button asChild size="sm" variant="ghost"><Link href={`/admin/users/${owner.id}?section=groups`}><ArrowLeft size={14} /> Back to {owner.name}</Link></Button></div><PageHeader eyebrow={`Owner · ${owner.name} · audited admin access`} title={group.name} icon={UsersRound} description="Edit group details and membership. The owner’s contacts remain independently owned." /><Card className="mb-5 p-4"><p className="text-[11.5px]"><span className="text-ink-muted">User owner:</span> <Link className="font-semibold text-brand-ink" href={`/admin/users/${owner.id}?section=groups`}>{owner.name}</Link> <span className="text-ink-muted">· {owner.email}</span></p></Card><GroupEditor group={group} contacts={contactOptions} selectedIds={members.map((row) => row.contactId)} adminMode /></PageContainer>;
 }

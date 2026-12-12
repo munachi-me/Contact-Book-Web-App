@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { and, eq, gt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { activityLogs, memberSessions, userPreferences, users } from "@/db/schema";
+import { activityLogs, userSessions, userPreferences, users } from "@/db/schema";
 import { hashCredentialSetupToken, hashPassword } from "@/lib/auth";
 import { isTrustedAuthRequest } from "@/lib/auth-request";
 import { apiError, InvalidJsonBodyError, PayloadTooLargeError, readJsonLimited, toApiError } from "@/lib/http";
-import { createMemberSession, toSafeMember } from "@/lib/member-session";
+import { createMemberSession, toSafeMember } from "@/lib/user-session";
 import { isMemberAuthConfigured } from "@/lib/server-config";
-import { memberCredentialSetupSchema } from "@/lib/validation";
+import { userCredentialSetupSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    const input = memberCredentialSetupSchema.parse(body);
+    const input = userCredentialSetupSchema.parse(body);
     const tokenHash = hashCredentialSetupToken(input.token);
     const now = new Date();
     const [candidate] = await db.select({ id: users.id }).from(users).where(and(
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     if (!candidate) return apiError(INVALID_SETUP, 400);
 
     const passwordHash = await hashPassword(input.password);
-    const member = await db.transaction(async (tx) => {
+    const user = await db.transaction(async (tx) => {
       const [updated] = await tx.update(users).set({
         passwordHash,
         requiresCredentialSetup: false,
@@ -54,20 +54,20 @@ export async function POST(request: Request) {
         eq(users.requiresCredentialSetup, true),
       )).returning();
       if (!updated) return null;
-      await tx.delete(memberSessions).where(eq(memberSessions.userId, updated.id));
+      await tx.delete(userSessions).where(eq(userSessions.userId, updated.id));
       await tx.insert(userPreferences).values({ userId: updated.id }).onConflictDoNothing();
       await tx.insert(activityLogs).values({
         userId: updated.id,
-        action: "member.credential_setup",
-        resourceType: "member",
+        action: "user.credential_setup",
+        resourceType: "user",
         resourceId: updated.id,
       });
       return updated;
     });
-    if (!member) return apiError(INVALID_SETUP, 400);
+    if (!user) return apiError(INVALID_SETUP, 400);
 
-    await createMemberSession(member.id, member.sessionVersion, request);
-    return NextResponse.json({ user: toSafeMember(member) }, {
+    await createMemberSession(user.id, user.sessionVersion, request);
+    return NextResponse.json({ user: toSafeMember(user) }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

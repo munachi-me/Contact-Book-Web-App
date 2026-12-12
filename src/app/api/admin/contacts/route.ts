@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     const rows = await db.select({
       id: contacts.id, ownerId: contacts.ownerId, firstName: contacts.firstName, lastName: contacts.lastName,
       displayName: contacts.displayName, birthday: contacts.birthday, isFavorite: contacts.isFavorite,
-      createdAt: contacts.createdAt, memberName: users.name, memberEmail: users.email,
+      createdAt: contacts.createdAt, userName: users.name, userEmail: users.email,
     }).from(contacts).innerJoin(users, eq(users.id, contacts.ownerId)).where(where)
       .orderBy(desc(contacts.createdAt)).limit(pageSize).offset((page - 1) * pageSize);
     await recordAdminAction({ adminUsername: access.admin.username, action: "contacts.admin_list_viewed", resourceType: "contact_list", metadata: { returned: rows.length, page, searchApplied: Boolean(search) } });

@@ -28,7 +28,7 @@ export type PlanLimits = {
 
 export const PLAN_FEATURES = [
   "contactPhotos",
-  "memberProfilePhoto",
+  "userProfilePhoto",
   "sharing",
   "csvImport",
   "vcardImport",
@@ -58,7 +58,7 @@ export const QUOTA_LABELS: Record<QuotaResource, string> = {
 
 export const FEATURE_LABELS: Record<PlanFeature, string> = {
   contactPhotos: "Contact photos",
-  memberProfilePhoto: "Member profile photo",
+  userProfilePhoto: "User profile photo",
   sharing: "Contact sharing",
   csvImport: "CSV import",
   vcardImport: "vCard import",

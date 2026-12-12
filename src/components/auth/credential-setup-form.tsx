@@ -52,7 +52,7 @@ export function CredentialSetupForm({ token, authReady = true }: { token: string
     >
       {!authReady ? (
         <Alert tone="warning" icon={ShieldCheck} title="Account setup is temporarily unavailable" className="mb-4">
-          Member authentication or the Contact Book database is not configured on this server yet.
+          User authentication or the Contact Book database is not configured on this server yet.
         </Alert>
       ) : null}
       {!token ? (

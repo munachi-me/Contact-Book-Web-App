@@ -23,7 +23,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     if (!isImageStorageConfigured()) return apiError("Image storage is not configured.", 503);
     const image = await getImageObject(contact.imageKey, contactImagePrefix(contactId));
     if (!image) return apiError("Contact image not found.", 404);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.image_viewed", resourceType: "contact_image", resourceId: contactId, affectedMemberId: contact.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.image_viewed", resourceType: "contact_image", resourceId: contactId, affectedUserId: contact.ownerId });
     return imageResponse(image.bytes);
   } catch (error) {
     return imageRouteError(error);

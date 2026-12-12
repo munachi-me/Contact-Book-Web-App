@@ -68,7 +68,7 @@ export const PLANNED_PAID_LIMITS = {
 
 const FREE_FEATURES: PlanFeaturePermissions = {
   contactPhotos: true,
-  memberProfilePhoto: true,
+  userProfilePhoto: true,
   sharing: true,
   csvImport: true,
   vcardImport: true,

@@ -37,8 +37,8 @@ export default async function AdminPlansPage() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-[11px] font-medium text-ink-muted">{entry.plan.name}</p>
-                <p className="mt-1.5 tabular text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">{entry.members}</p>
-                <p className="mt-1 text-[10px] text-ink-muted">members · {entry.activeMembers} active</p>
+                <p className="mt-1.5 tabular text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">{entry.users}</p>
+                <p className="mt-1 text-[10px] text-ink-muted">users · {entry.activeUsers} active</p>
               </div>
               <Badge variant={entry.plan.comingSoon ? "warning" : entry.plan.isActive ? "success" : "neutral"}>{entry.plan.comingSoon ? "Soon" : entry.plan.isActive ? "Active" : "Off"}</Badge>
             </div>
@@ -53,8 +53,8 @@ export default async function AdminPlansPage() {
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-[11px] font-medium text-ink-muted">Limit watch</p>
-              <p className="mt-1.5 tabular text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">{overview.totals.members}</p>
-              <p className="mt-1 text-[10px] text-ink-muted">members evaluated against live plan limits</p>
+              <p className="mt-1.5 tabular text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">{overview.totals.users}</p>
+              <p className="mt-1 text-[10px] text-ink-muted">users evaluated against live plan limits</p>
             </div>
             <Sparkles size={15} className="text-warning" />
           </div>
@@ -67,7 +67,7 @@ export default async function AdminPlansPage() {
       </div>
 
       <Alert tone="warning" icon={CreditCard} className="mb-4" title="No billing provider is connected">
-        Paid plans remain Coming Soon on public and member-facing pages. Administrators can assign a plan manually as an explicit, audited entitlement override. This page never creates a payment, invoice, or fake subscription record.
+        Paid plans remain Coming Soon on public and user-facing pages. Administrators can assign a plan manually as an explicit, audited entitlement override. This page never creates a payment, invoice, or fake subscription record.
       </Alert>
 
       <div className="space-y-4">
@@ -77,8 +77,8 @@ export default async function AdminPlansPage() {
             plan={plan}
             analytics={analyticsById.get(plan.id) ?? {
               plan,
-              members: 0,
-              activeMembers: 0,
+              users: 0,
+              activeUsers: 0,
               contacts: 0,
               groups: 0,
               companies: 0,

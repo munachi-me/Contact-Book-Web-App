@@ -15,7 +15,7 @@ import {
 import { getOwnedContactsByIds, replaceContactCollections } from "@/lib/contacts/repository";
 import { getCustomValuesForContacts, listCustomFields, setContactCustomValues } from "@/lib/contacts/custom-fields";
 import { normalizeBirthday, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
-import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockUserPlan } from "@/lib/subscriptions/quota";
 
 const nullableText = z.string().max(2000).nullable().optional().default(null);
 const contactSchema = z.object({
@@ -144,7 +144,7 @@ export async function restoreBackup(ownerId: string, input: unknown, dryRun = fa
   const document = parsed.data;
   if (dryRun) return { preview: await previewRestore(ownerId, input), restored: { contacts: 0, groups: 0, companies: 0, customFields: 0 }, skipped: 0 };
   return db.transaction(async (tx) => {
-    const plan = await lockMemberPlan(tx, ownerId);
+    const plan = await lockUserPlan(tx, ownerId);
     const existing = await existingContactKeys(tx as unknown as typeof db, ownerId);
     const existingGroupRows = await tx.select({ name: groups.name }).from(groups).where(eq(groups.ownerId, ownerId));
     const existingCompanyRows = await tx.select({ name: companies.name }).from(companies).where(eq(companies.ownerId, ownerId));

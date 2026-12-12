@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 };
 
 const controls = [
-  { icon: Database, title: "Account isolation", text: "Contact, group, company, note and share queries are scoped to the authenticated member on the server. Member IDs are not accepted from the browser as authority." },
+  { icon: Database, title: "Account isolation", text: "Contact, group, company, note and share queries are scoped to the authenticated user on the server. User IDs are not accepted from the browser as authority." },
   { icon: LockKeyhole, title: "Private notes", text: "Notes have an explicit visibility value. A shared contact exposes only notes marked shared; private notes remain owner-only. Administrator note access is audited." },
   { icon: Eye, title: "Sharing permissions", text: "Contact and group shares use viewer or editor permissions. Pending invitations do not grant access until accepted, and owners can revoke a share." },
-  { icon: UserCog, title: "Administrator access", text: "Administrator authentication is separate from member authentication. Sensitive actions, including viewing member workspaces and private notes, are written to the audit log." },
+  { icon: UserCog, title: "Administrator access", text: "Administrator authentication is separate from user authentication. Sensitive actions, including viewing user workspaces and private notes, are written to the audit log." },
   { icon: Image, title: "Image storage", text: "JPEG, PNG and WebP uploads are capped at 2 MB, validated by MIME type and decoded content, and stored under random object keys in private S3-compatible storage. PostgreSQL stores keys and metadata, not image binaries." },
-  { icon: FileDown, title: "Export and deletion", text: "Members can export contacts as CSV or vCard. Contacts, groups, companies, notes and shares can be deleted. Obsolete images are removed when their owner or resource is permanently deleted." },
+  { icon: FileDown, title: "Export and deletion", text: "Users can export contacts as CSV or vCard. Contacts, groups, companies, notes and shares can be deleted. Obsolete images are removed when their owner or resource is permanently deleted." },
 ];
 
 export default function SecurityPage() {
@@ -30,7 +30,7 @@ export default function SecurityPage() {
           <div className="rounded-xl border border-line bg-surface p-5 shadow-md">
             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-ink"><ShieldCheck size={14} /> Implemented today</div>
             <ul className="mt-4 space-y-2.5 text-[12px] text-ink-soft">
-              {["Member-scoped server queries", "Private and shared notes", "Revocable contact and group shares", "Audited admin access", "Content-validated image uploads", "CSV and vCard export"].map((item) => <li key={item} className="flex items-center gap-2"><Check size={13} className="text-brand-ink" /> {item}</li>)}
+              {["User-scoped server queries", "Private and shared notes", "Revocable contact and group shares", "Audited admin access", "Content-validated image uploads", "CSV and vCard export"].map((item) => <li key={item} className="flex items-center gap-2"><Check size={13} className="text-brand-ink" /> {item}</li>)}
             </ul>
           </div>
         }
@@ -56,7 +56,7 @@ export default function SecurityPage() {
             <div className="mt-4 space-y-3 text-[12.5px] leading-6 text-ink-muted">
               <p>Contact Book does not claim SOC 2, ISO 27001, HIPAA or PCI certification. It does not claim end-to-end encryption. Transport security depends on the deployment environment.</p>
               <p>The application does not sell contact data or include third-party advertising or tracking pixels. The only image storage provider is the configured S3-compatible bucket.</p>
-              <p>Administrators can inspect member records for operational support. Those actions are logged, but they are still privileged access. Do not store information in Contact Book that you would not want a platform administrator to see.</p>
+              <p>Administrators can inspect user records for operational support. Those actions are logged, but they are still privileged access. Do not store information in Contact Book that you would not want a platform administrator to see.</p>
             </div>
             <div className="mt-5 flex items-start gap-2 rounded-lg border border-warning/25 bg-warning-soft px-3 py-2.5 text-[11px] leading-5 text-warning">
               <CircleAlert size={14} className="mt-0.5 shrink-0" /> Security questions should be reported through the project issue tracker without including credentials or private data.
@@ -68,7 +68,7 @@ export default function SecurityPage() {
               {[
                 ["Export", "Download contacts as CSV or vCard from the current view or a selection."],
                 ["Delete", "Remove contacts, groups, companies, notes, shares and images. Deleted resources no longer count toward active quotas."],
-                ["Share", "Invite a member explicitly, choose viewer or editor, and revoke access at any time."],
+                ["Share", "Invite a user explicitly, choose viewer or editor, and revoke access at any time."],
                 ["Account closure", "Use the support channel so ownership and audit requirements can be confirmed."],
               ].map(([term, detail]) => (
                 <div key={term}><dt className="font-medium text-ink">{term}</dt><dd className="mt-1 leading-5 text-ink-muted">{detail}</dd></div>

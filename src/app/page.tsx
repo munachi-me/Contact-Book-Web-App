@@ -41,7 +41,7 @@ const features = [
   {
     icon: Share2,
     title: "Sharing with intention",
-    text: "Invite registered members to a contact or group with viewer or editor access. Revoke it whenever you choose.",
+    text: "Invite registered users to a contact or group with viewer or editor access. Revoke it whenever you choose.",
   },
   {
     icon: FileInput,
@@ -213,7 +213,7 @@ export default async function HomePage() {
               <p className="eyebrow">Sharing</p>
               <h2 className="type-h1 mt-2 text-ink">Share with intention.</h2>
               <p className="mt-3 text-[14px] leading-6 text-ink-muted">
-                Invite a registered member to a single contact or a whole group. Choose viewer or editor access, see every active
+                Invite a registered user to a single contact or a whole group. Choose viewer or editor access, see every active
                 relationship, and revoke access in one click. Your private notes never travel with a share.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">

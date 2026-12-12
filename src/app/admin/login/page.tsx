@@ -22,11 +22,11 @@ export default async function AdminLoginPage() {
         <div className="relative max-w-md">
           <span className="inline-flex items-center gap-2 rounded-full border border-inverse-line bg-inverse-surface px-2.5 py-1 text-[10.5px] font-medium text-white/70"><ShieldCheck size={12} className="text-brand" /> Restricted environment</span>
           <h2 className="mt-4 text-[34px] font-semibold leading-[1.08] tracking-[-0.04em]">Operations, with a clear audit trail.</h2>
-          <p className="mt-3 text-[13px] leading-6 text-white/55">This console is separate from member accounts. Sensitive cross-member access, subscription review, and resource mutations are recorded.</p>
+          <p className="mt-3 text-[13px] leading-6 text-white/55">This console is separate from user accounts. Sensitive cross-user access, subscription review, and resource mutations are recorded.</p>
         </div>
         <div className="relative rounded-lg border border-inverse-line bg-inverse-surface p-4">
           <div className="flex items-center gap-2 text-[10.5px] font-medium text-white/50"><LockKeyhole size={12} className="text-brand" /> Environment-configured identity</div>
-          <p className="mt-2 text-[11px] leading-5 text-white/45">No member role can access this area. Sessions expire after eight hours and are stored separately from member sessions.</p>
+          <p className="mt-2 text-[11px] leading-5 text-white/45">No user role can access this area. Sessions expire after eight hours and are stored separately from user sessions.</p>
         </div>
       </aside>
 
@@ -39,7 +39,7 @@ export default async function AdminLoginPage() {
           <div className="w-full max-w-[380px]">
             <p className="eyebrow">Administration</p>
             <h1 className="mt-2 text-[27px] font-semibold leading-[1.14] tracking-[-0.035em] text-ink">Administrator sign in</h1>
-            <p className="mt-2 text-[12.5px] leading-5 text-ink-muted">Use the environment-configured administrator credentials. Member accounts cannot access this console.</p>
+            <p className="mt-2 text-[12.5px] leading-5 text-ink-muted">Use the environment-configured administrator credentials. User accounts cannot access this console.</p>
             <div className="mt-7">
               {configured ? <AdminLoginForm /> : (
                 <Alert tone="warning" icon={ShieldCheck} title="Administrator login is disabled">
@@ -48,11 +48,11 @@ export default async function AdminLoginPage() {
               )}
             </div>
             <div className="mt-6 flex items-start gap-2 border-t border-line pt-4 text-[10px] leading-5 text-ink-muted">
-              <LockKeyhole size={12} className="mt-0.5 shrink-0" /> Sign-in attempts are rate limited. Sessions expire after eight hours and are stored separately from member sessions.
+              <LockKeyhole size={12} className="mt-0.5 shrink-0" /> Sign-in attempts are rate limited. Sessions expire after eight hours and are stored separately from user sessions.
             </div>
           </div>
         </div>
-        <footer className="px-5 py-5 text-center text-[10.5px] text-ink-muted">Environment-configured identity · No member role can access this area</footer>
+        <footer className="px-5 py-5 text-center text-[10.5px] text-ink-muted">Environment-configured identity · No user role can access this area</footer>
       </section>
     </main>
   );

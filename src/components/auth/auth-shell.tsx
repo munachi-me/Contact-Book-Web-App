@@ -5,7 +5,7 @@ import { Logo } from "@/components/brand/logo";
 const points = [
   "100 contacts, 5 groups, and 10 companies on Free",
   "Contact photos, notes, exports, and birthday reminders",
-  "Sharing only with members you explicitly invite",
+  "Sharing only with users you explicitly invite",
 ];
 
 export function AuthShell({

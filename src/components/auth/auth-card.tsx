@@ -26,7 +26,7 @@ export function AuthCard({ mode, nextPath = "/dashboard", authReady = true }: { 
     setBusy(true);
     try {
       if (!authReady) {
-        toast.error(isLogin ? "Member authentication and database configuration are required before sign-in." : "Member authentication and database configuration are required before registration.");
+        toast.error(isLogin ? "User authentication and database configuration are required before sign-in." : "User authentication and database configuration are required before registration.");
         return;
       }
       if (isLogin) {
@@ -64,7 +64,7 @@ export function AuthCard({ mode, nextPath = "/dashboard", authReady = true }: { 
     >
       {!authReady ? (
         <Alert tone="warning" icon={ShieldCheck} title={isLogin ? "Sign-in is temporarily unavailable" : "Registration is temporarily unavailable"} className="mb-4">
-          Member authentication or the Contact Book database is not configured on this server yet.
+          User authentication or the Contact Book database is not configured on this server yet.
         </Alert>
       ) : null}
 

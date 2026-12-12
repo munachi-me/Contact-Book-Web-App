@@ -7,11 +7,11 @@ import { getContactAccess } from "@/lib/contacts/repository";
 export type ReminderInput = { contactId: string; title: string; description?: string | null; dueAt: Date; timezone?: string };
 export type ReminderUpdate = { title?: string; description?: string | null; dueAt?: Date; timezone?: string; status?: "pending" | "completed" | "cancelled" };
 
-function reminderContactAccess(memberId: string) {
+function reminderContactAccess(userId: string) {
   return or(
-    eq(contacts.ownerId, memberId),
-    sql`exists (select 1 from contact_shares cs where cs.contact_id = ${contacts.id} and cs.recipient_id = ${memberId} and (cs.expires_at is null or cs.expires_at > now()))`,
-    sql`exists (select 1 from group_members gm inner join group_shares gs on gs.group_id = gm.group_id where gm.contact_id = ${contacts.id} and gs.recipient_id = ${memberId} and gs.owner_id = ${contacts.ownerId} and (gs.expires_at is null or gs.expires_at > now()))`,
+    eq(contacts.ownerId, userId),
+    sql`exists (select 1 from contact_shares cs where cs.contact_id = ${contacts.id} and cs.recipient_id = ${userId} and (cs.expires_at is null or cs.expires_at > now()))`,
+    sql`exists (select 1 from group_members gm inner join group_shares gs on gs.group_id = gm.group_id where gm.contact_id = ${contacts.id} and gs.recipient_id = ${userId} and gs.owner_id = ${contacts.ownerId} and (gs.expires_at is null or gs.expires_at > now()))`,
   )!;
 }
 
@@ -19,16 +19,16 @@ function localDateKey(date: Date, timezone: string) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
-export async function listContactReminders(contactId: string, memberId: string) {
-  const access = await getContactAccess(contactId, memberId);
+export async function listContactReminders(contactId: string, userId: string) {
+  const access = await getContactAccess(contactId, userId);
   if (!access) return null;
-  const rows = await db.select().from(contactReminders).where(and(eq(contactReminders.contactId, contactId), eq(contactReminders.ownerId, memberId))).orderBy(asc(contactReminders.status), asc(contactReminders.dueAt));
+  const rows = await db.select().from(contactReminders).where(and(eq(contactReminders.contactId, contactId), eq(contactReminders.ownerId, userId))).orderBy(asc(contactReminders.status), asc(contactReminders.dueAt));
   return { permission: access.permission, reminders: rows };
 }
 
-export async function listReminderDashboard(memberId: string) {
-  const [member] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, memberId)).limit(1);
-  const timezone = member?.timezone || "UTC";
+export async function listReminderDashboard(userId: string) {
+  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  const timezone = user?.timezone || "UTC";
   const now = new Date();
   const todayKey = localDateKey(now, timezone);
   const rows = await db.select({
@@ -38,7 +38,7 @@ export async function listReminderDashboard(memberId: string) {
     lastName: contacts.lastName,
   }).from(contactReminders)
     .innerJoin(contacts, eq(contacts.id, contactReminders.contactId))
-    .where(and(eq(contactReminders.ownerId, memberId), reminderContactAccess(memberId)))
+    .where(and(eq(contactReminders.ownerId, userId), reminderContactAccess(userId)))
     .orderBy(asc(contactReminders.dueAt));
   const mapped = rows.map(({ reminder, contactName, firstName, lastName }) => ({
     ...reminder,
@@ -54,13 +54,13 @@ export async function listReminderDashboard(memberId: string) {
   };
 }
 
-export async function createReminder(memberId: string, input: ReminderInput) {
-  const access = await getContactAccess(input.contactId, memberId);
+export async function createReminder(userId: string, input: ReminderInput) {
+  const access = await getContactAccess(input.contactId, userId);
   if (!access) throw new Error("Contact not found.");
   if (access.permission === "viewer") throw new Error("You only have view access to this contact.");
   const [reminder] = await db.insert(contactReminders).values({
     contactId: input.contactId,
-    ownerId: memberId,
+    ownerId: userId,
     title: input.title,
     description: input.description ?? null,
     dueAt: input.dueAt,
@@ -69,8 +69,8 @@ export async function createReminder(memberId: string, input: ReminderInput) {
   return reminder!;
 }
 
-export async function updateReminder(memberId: string, reminderId: string, input: ReminderUpdate) {
-  const [existing] = await db.select().from(contactReminders).where(and(eq(contactReminders.id, reminderId), eq(contactReminders.ownerId, memberId))).limit(1);
+export async function updateReminder(userId: string, reminderId: string, input: ReminderUpdate) {
+  const [existing] = await db.select().from(contactReminders).where(and(eq(contactReminders.id, reminderId), eq(contactReminders.ownerId, userId))).limit(1);
   if (!existing) throw new Error("Reminder not found.");
   const [updated] = await db.update(contactReminders).set({
     ...(input.title !== undefined ? { title: input.title } : {}),
@@ -83,33 +83,33 @@ export async function updateReminder(memberId: string, reminderId: string, input
   return updated!;
 }
 
-export async function deleteReminder(memberId: string, reminderId: string) {
-  const [deleted] = await db.delete(contactReminders).where(and(eq(contactReminders.id, reminderId), eq(contactReminders.ownerId, memberId))).returning({ id: contactReminders.id });
+export async function deleteReminder(userId: string, reminderId: string) {
+  const [deleted] = await db.delete(contactReminders).where(and(eq(contactReminders.id, reminderId), eq(contactReminders.ownerId, userId))).returning({ id: contactReminders.id });
   return deleted ?? null;
 }
 
-export async function syncReminderNotifications(memberId: string) {
+export async function syncReminderNotifications(userId: string) {
   const due = await db.select({ reminder: contactReminders, contactName: contacts.displayName, firstName: contacts.firstName, lastName: contacts.lastName })
     .from(contactReminders).innerJoin(contacts, eq(contacts.id, contactReminders.contactId))
-    .where(and(eq(contactReminders.ownerId, memberId), reminderContactAccess(memberId), eq(contactReminders.status, "pending"), lte(contactReminders.dueAt, new Date()), isNull(contactReminders.notifiedAt)))
+    .where(and(eq(contactReminders.ownerId, userId), reminderContactAccess(userId), eq(contactReminders.status, "pending"), lte(contactReminders.dueAt, new Date()), isNull(contactReminders.notifiedAt)))
     .orderBy(asc(contactReminders.dueAt)).limit(50);
   if (!due.length) return 0;
   await db.insert(notifications).values(due.map(({ reminder, contactName, firstName, lastName }) => ({
-    userId: memberId,
+    userId: userId,
     type: "reminder" as const,
     title: reminder.title,
     body: `${contactName || [firstName, lastName].filter(Boolean).join(" ")} · ${reminder.description || "Follow-up reminder is due."}`.slice(0, 500),
     resourceId: reminder.contactId,
     reminderKey: `reminder:${reminder.id}:${reminder.dueAt.toISOString()}`,
   }))).onConflictDoNothing();
-  await db.update(contactReminders).set({ notifiedAt: new Date() }).where(and(eq(contactReminders.ownerId, memberId), eq(contactReminders.status, "pending"), lte(contactReminders.dueAt, new Date()), isNull(contactReminders.notifiedAt)));
+  await db.update(contactReminders).set({ notifiedAt: new Date() }).where(and(eq(contactReminders.ownerId, userId), eq(contactReminders.status, "pending"), lte(contactReminders.dueAt, new Date()), isNull(contactReminders.notifiedAt)));
   return due.length;
 }
 
-export async function listMemberReminders(memberId: string, contactId?: string) {
+export async function listMemberReminders(userId: string, contactId?: string) {
   const rows = await db.select({ reminder: contactReminders, contactName: contacts.displayName, firstName: contacts.firstName, lastName: contacts.lastName })
     .from(contactReminders).innerJoin(contacts, eq(contacts.id, contactReminders.contactId))
-    .where(and(eq(contactReminders.ownerId, memberId), reminderContactAccess(memberId), contactId ? eq(contactReminders.contactId, contactId) : undefined))
+    .where(and(eq(contactReminders.ownerId, userId), reminderContactAccess(userId), contactId ? eq(contactReminders.contactId, contactId) : undefined))
     .orderBy(desc(contactReminders.createdAt)).limit(100);
   return rows.map(({ reminder, contactName, firstName, lastName }) => ({ ...reminder, contactName: contactName || [firstName, lastName].filter(Boolean).join(" ") }));
 }

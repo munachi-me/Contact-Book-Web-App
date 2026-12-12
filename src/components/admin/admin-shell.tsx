@@ -26,7 +26,7 @@ import { cn } from "@/lib/cn";
 const NAV = [
   { group: "Operations", items: [
     { href: "/admin", label: "Overview", icon: LayoutDashboard },
-    { href: "/admin/members", label: "Members", icon: Users },
+    { href: "/admin/users", label: "Users", icon: Users },
     { href: "/admin/subscriptions", label: "Subscriptions", icon: CreditCard },
     { href: "/admin/plans", label: "Plans", icon: ShieldCheck },
   ] },
@@ -52,7 +52,7 @@ export function AdminShell({ children, username }: { children: React.ReactNode; 
 
   const current =
     NAV.flatMap((group) => group.items).find((item) => isActive(path, item.href))?.label ??
-    (path.includes("/members/") ? "Member workspace" : path.includes("/contacts/") ? "Contact record" : path.includes("/groups/") ? "Group record" : path.includes("/companies/") ? "Company record" : "Control center");
+    (path.includes("/users/") ? "User workspace" : path.includes("/contacts/") ? "Contact record" : path.includes("/groups/") ? "Group record" : path.includes("/companies/") ? "Company record" : "Control center");
 
   const sidebar = (
     <div className="flex h-full flex-col bg-inverse-canvas text-white">
