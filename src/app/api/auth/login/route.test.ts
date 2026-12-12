@@ -22,30 +22,30 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
 vi.mock("@/lib/server-config", () => ({ isMemberAuthConfigured: mocks.isMemberAuthConfigured }));
-vi.mock("@/lib/member-session", () => ({
+vi.mock("@/lib/user-session", () => ({
   createMemberSession: mocks.createMemberSession,
-  toSafeMember: (member: Record<string, unknown>) => ({
-    id: member.id,
-    name: member.name,
-    email: member.email,
-    subscriptionPlan: member.subscriptionPlan,
-    status: member.status,
-    lastActiveAt: member.lastActiveAt,
+  toSafeMember: (user: Record<string, unknown>) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    subscriptionPlan: user.subscriptionPlan,
+    status: user.status,
+    lastActiveAt: user.lastActiveAt,
   }),
 }));
-vi.mock("@/lib/member-login-rate-limit", () => ({
-  memberLoginRateKeys: mocks.rateKeys,
-  checkMemberLoginRateLimit: mocks.checkRate,
-  recordMemberLoginFailure: mocks.recordFailure,
-  clearMemberLoginFailures: mocks.clearFailures,
+vi.mock("@/lib/user-login-rate-limit", () => ({
+  userLoginRateKeys: mocks.rateKeys,
+  checkUserLoginRateLimit: mocks.checkRate,
+  recordUserLoginFailure: mocks.recordFailure,
+  clearUserLoginFailures: mocks.clearFailures,
 }));
 
 import { POST } from "@/app/api/auth/login/route";
 
 const activeMember = {
-  id: "member-1",
-  name: "Member",
-  email: "member@example.test",
+  id: "user-1",
+  name: "User",
+  email: "user@example.test",
   passwordHash: "$2b$12$real-hash",
   requiresCredentialSetup: false,
   sessionVersion: 4,
@@ -72,7 +72,7 @@ function queueMember(row: unknown) {
   });
 }
 
-describe("native member sign-in", () => {
+describe("native user sign-in", () => {
   beforeEach(() => {
     queueMember(activeMember);
     mocks.update.mockReset().mockReturnValue({ set: vi.fn(() => ({ where: vi.fn(async () => undefined) })) });
@@ -87,7 +87,7 @@ describe("native member sign-in", () => {
   });
 
   it("verifies the password, updates activity, and starts a native session", async () => {
-    const response = await POST(request({ email: " Member@Example.test ", password: "correct-password" }));
+    const response = await POST(request({ email: " User@Example.test ", password: "correct-password" }));
     const body = await response.json();
 
     expect(response.status).toBe(200);
@@ -95,14 +95,14 @@ describe("native member sign-in", () => {
     expect(mocks.verifyPassword).toHaveBeenCalledWith("correct-password", "$2b$12$real-hash");
     expect(mocks.update).toHaveBeenCalled();
     expect(mocks.clearFailures).toHaveBeenCalledWith(["email-key", "ip-key"]);
-    expect(mocks.createMemberSession).toHaveBeenCalledWith("member-1", 4, expect.any(Request));
-    expect(body.user).toMatchObject({ id: "member-1", email: "member@example.test" });
+    expect(mocks.createMemberSession).toHaveBeenCalledWith("user-1", 4, expect.any(Request));
+    expect(body.user).toMatchObject({ id: "user-1", email: "user@example.test" });
     expect(body.user).not.toHaveProperty("passwordHash");
   });
 
   it("records a failure and returns the same generic error for a wrong password", async () => {
     mocks.verifyPassword.mockResolvedValue(false);
-    const response = await POST(request({ email: "member@example.test", password: "wrong-password" }));
+    const response = await POST(request({ email: "user@example.test", password: "wrong-password" }));
     const body = await response.json();
 
     expect(response.status).toBe(401);
@@ -124,16 +124,16 @@ describe("native member sign-in", () => {
 
   it("blocks sign-in until credentials are configured", async () => {
     queueMember({ ...activeMember, requiresCredentialSetup: true });
-    const response = await POST(request({ email: "member@example.test", password: "correct-password" }));
+    const response = await POST(request({ email: "user@example.test", password: "correct-password" }));
 
     expect(response.status).toBe(401);
     expect(mocks.createMemberSession).not.toHaveBeenCalled();
     expect(mocks.recordFailure).toHaveBeenCalled();
   });
 
-  it("blocks suspended members", async () => {
+  it("blocks suspended users", async () => {
     queueMember({ ...activeMember, status: "suspended" });
-    const response = await POST(request({ email: "member@example.test", password: "correct-password" }));
+    const response = await POST(request({ email: "user@example.test", password: "correct-password" }));
 
     expect(response.status).toBe(401);
     expect(mocks.createMemberSession).not.toHaveBeenCalled();
@@ -141,7 +141,7 @@ describe("native member sign-in", () => {
 
   it("returns 429 with Retry-After when the rate limiter blocks the request", async () => {
     mocks.checkRate.mockResolvedValue({ blocked: true, retryAfter: 120 });
-    const response = await POST(request({ email: "member@example.test", password: "correct-password" }));
+    const response = await POST(request({ email: "user@example.test", password: "correct-password" }));
 
     expect(response.status).toBe(429);
     expect(response.headers.get("retry-after")).toBe("120");
@@ -151,7 +151,7 @@ describe("native member sign-in", () => {
 
   it("rejects cross-origin sign-in", async () => {
     mocks.isTrustedAuthRequest.mockReturnValue(false);
-    const response = await POST(request({ email: "member@example.test", password: "correct-password" }, "https://evil.example.test"));
+    const response = await POST(request({ email: "user@example.test", password: "correct-password" }, "https://evil.example.test"));
     expect(response.status).toBe(403);
     expect(mocks.select).not.toHaveBeenCalled();
   });

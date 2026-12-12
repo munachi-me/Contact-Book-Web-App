@@ -10,7 +10,7 @@ export function DeleteContactButton({ contactId, name, returnTo = "/admin/contac
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function remove() {
-    if (!window.confirm(`Permanently delete ${name} from this member’s contact book? Its notes and group memberships will also be removed.`)) return;
+    if (!window.confirm(`Permanently delete ${name} from this user’s contact book? Its notes and group memberships will also be removed.`)) return;
     setBusy(true);
     try {
       const response = await fetch(`/api/admin/contacts/${contactId}`, { method: "DELETE" }); const data = await response.json();

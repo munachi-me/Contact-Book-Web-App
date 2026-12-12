@@ -5,7 +5,7 @@ import { Progress } from "@/components/ui/progress";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { QUOTA_LABELS, type PlanDefinition, type QuotaResource } from "@/lib/subscriptions/plans";
-import type { MemberUsage } from "@/lib/subscriptions/usage";
+import type { UserUsage } from "@/lib/subscriptions/usage";
 import { cn } from "@/lib/cn";
 
 const formatNumber = new Intl.NumberFormat("en-US");
@@ -55,7 +55,7 @@ export function UsageMeter({
   );
 }
 
-export function UsageMeters({ usage, plan }: { usage: MemberUsage; plan: PlanDefinition }) {
+export function UsageMeters({ usage, plan }: { usage: UserUsage; plan: PlanDefinition }) {
   const meters = [
     { key: "contacts", label: "Contacts", value: usage.contacts, limit: plan.limits.contacts },
     { key: "groups", label: "Groups", value: usage.groups, limit: plan.limits.groups },
@@ -87,7 +87,7 @@ export function UsageMeters({ usage, plan }: { usage: MemberUsage; plan: PlanDef
   );
 }
 
-export function MemberUsageCard({ usage, plan, compact = false }: { usage: MemberUsage; plan: PlanDefinition; compact?: boolean }) {
+export function UserUsageCard({ usage, plan, compact = false }: { usage: UserUsage; plan: PlanDefinition; compact?: boolean }) {
   const primary = [
     { key: "contacts" as const, label: "Contacts", value: usage.contacts, limit: plan.limits.contacts },
     { key: "groups" as const, label: "Groups", value: usage.groups, limit: plan.limits.groups },

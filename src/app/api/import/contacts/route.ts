@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/db";
 import { activityLogs, contactAddresses, contactEmails, contactImportEvents, contactLabels, contactPhones, contactSocialLinks, contacts } from "@/db/schema";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { contactInputSchema } from "@/lib/validation";
 import { apiError, readJsonLimited, toApiError } from "@/lib/http";
 import { displayName, normalizeBirthday, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
 import { analyzeImportDuplicates, validateImportCompanies } from "@/lib/import-export/analysis";
-import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockUserPlan } from "@/lib/subscriptions/quota";
 import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 import { setContactCustomValues } from "@/lib/contacts/custom-fields";
 
@@ -20,8 +20,8 @@ const requestSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   const contentLength = Number(request.headers.get("content-length") ?? 0);
   if (contentLength > MAX_IMPORT_BODY_BYTES) return apiError("Import payload is too large. Split files into smaller batches.", 413);
   try {
@@ -29,26 +29,26 @@ export async function POST(request: NextRequest) {
     const parsedRows = payload.rows.map((row, index) => ({ index: index + 1, result: contactInputSchema.safeParse(row) }));
     const invalidRows = parsedRows.filter(({ result }) => !result.success).map(({ index, result }) => ({ row: index, errors: result.success ? [] : result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) }));
     const parsedValidRows = parsedRows.flatMap(({ index, result }) => result.success ? [{ index, data: result.data }] : []);
-    const ownership = await validateImportCompanies(access.member.id, parsedValidRows.map(({ index, data }) => ({ row: index, data })));
+    const ownership = await validateImportCompanies(access.user.id, parsedValidRows.map(({ index, data }) => ({ row: index, data })));
     invalidRows.push(...ownership.invalidRows);
     const invalidIndexSet = new Set(ownership.invalidRows.map(({ row }) => row));
     const validRows = parsedValidRows.filter(({ index }) => !invalidIndexSet.has(index));
     if (!validRows.length) return NextResponse.json({ imported: 0, invalidRows, duplicates: [], message: "No valid contacts were found." }, { status: 422 });
 
-    const analysis = await analyzeImportDuplicates(access.member.id, validRows.map(({ index, data }) => ({ row: index, data })));
+    const analysis = await analyzeImportDuplicates(access.user.id, validRows.map(({ index, data }) => ({ row: index, data })));
     const toSave = validRows.filter(({ index }) => payload.allowDuplicates || !analysis.duplicateRows.has(index));
 
     if (toSave.length) {
       await db.transaction(async (tx) => {
-        const plan = await lockMemberPlan(tx, access.member!.id);
+        const plan = await lockUserPlan(tx, access.user!.id);
         assertPlanFeature(plan, payload.format === "csv" ? "csvImport" : "vcardImport");
-        await assertQuotaForPlan(tx, access.member!.id, plan, "contacts", toSave.length);
-        await assertQuotaForPlan(tx, access.member!.id, plan, payload.format === "csv" ? "csvImportsPerMonth" : "vcardImportsPerMonth", 1);
+        await assertQuotaForPlan(tx, access.user!.id, plan, "contacts", toSave.length);
+        await assertQuotaForPlan(tx, access.user!.id, plan, payload.format === "csv" ? "csvImportsPerMonth" : "vcardImportsPerMonth", 1);
         const rows = toSave.map(({ data }) => data);
         const inserted = await tx.insert(contacts).values(rows.map((data) => {
           const birthday = normalizeBirthday(data.birthday, data.birthdayHasYear);
           return {
-            ownerId: access.member!.id,
+            ownerId: access.user!.id,
             firstName: data.firstName,
             middleName: data.middleName,
             lastName: data.lastName,
@@ -72,18 +72,18 @@ export async function POST(request: NextRequest) {
         if (socialRows.length) await tx.insert(contactSocialLinks).values(socialRows);
         if (labelRows.length) await tx.insert(contactLabels).values(labelRows);
         for (const [index, { id }] of inserted.entries()) {
-          await setContactCustomValues(id, access.member!.id, rows[index]!.customFields ?? {}, tx);
+          await setContactCustomValues(id, access.user!.id, rows[index]!.customFields ?? {}, tx);
         }
         if (inserted.length) {
           await tx.insert(contactImportEvents).values({
-            userId: access.member!.id,
+            userId: access.user!.id,
             format: payload.format,
             importedCount: inserted.length,
             fileName: payload.fileName ?? null,
             invalidCount: invalidRows.length,
             skippedCount: payload.allowDuplicates ? 0 : analysis.duplicates.length,
           });
-          await tx.insert(activityLogs).values({ userId: access.member!.id, action: "contacts.imported", resourceType: "contact_import", metadata: { importedCount: inserted.length, duplicateCount: analysis.duplicates.length, invalidCount: invalidRows.length, format: payload.format } });
+          await tx.insert(activityLogs).values({ userId: access.user!.id, action: "contacts.imported", resourceType: "contact_import", metadata: { importedCount: inserted.length, duplicateCount: analysis.duplicates.length, invalidCount: invalidRows.length, format: payload.format } });
         }
       });
     }

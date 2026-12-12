@@ -7,10 +7,10 @@ import { calculateBirthdayDates, todayInTimezone, type BirthdayContact } from "@
 export { calculateBirthdayDates } from "@/lib/birthday-utils";
 
 export async function loadBirthdayDashboard(userId: string) {
-  const [member] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  const [user] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
   const [preferences] = await db.select({ timezone: userPreferences.timezone, reminderDays: userPreferences.birthdayReminderDays, inAppNotifications: userPreferences.inAppNotifications })
     .from(userPreferences).where(eq(userPreferences.userId, userId)).limit(1);
-  const timezone = preferences?.timezone || member?.timezone || "UTC";
+  const timezone = preferences?.timezone || user?.timezone || "UTC";
   const reminderDays = preferences?.reminderDays ?? [0, 1, 3, 7];
   const today = todayInTimezone(timezone);
   const birthdayRows = await db.select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, displayName: contacts.displayName, birthday: contacts.birthday })

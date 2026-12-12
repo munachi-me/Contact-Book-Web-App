@@ -128,18 +128,18 @@ export function isRuntimeDatabaseConfigured() {
   }
 }
 
-export function getMemberSessionSecret() {
+export function getUserSessionSecret() {
   validateEnvironment();
   const secret = value("AUTH_SECRET");
   if (!secret || secret.length < 32) {
-    throw new ServerConfigurationError("Member authentication is not configured. Set a 32-character AUTH_SECRET.");
+    throw new ServerConfigurationError("User authentication is not configured. Set a 32-character AUTH_SECRET.");
   }
   return secret;
 }
 
 export function isMemberAuthConfigured() {
   try {
-    getMemberSessionSecret();
+    getUserSessionSecret();
     return isRuntimeDatabaseConfigured();
   } catch {
     return false;

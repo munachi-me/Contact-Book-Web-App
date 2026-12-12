@@ -66,7 +66,7 @@ export function PlatformSettingsForm({ settings, plans }: { settings: PlatformSe
           <Field label="Platform name" htmlFor="platform-name"><Input id="platform-name" value={form.platformName} onChange={(event) => set("platformName", event.target.value)} maxLength={80} required /></Field>
           <Field label="Support email" htmlFor="support-email" hint="Optional. Shown where support contact is appropriate."><Input id="support-email" type="email" value={form.supportEmail} onChange={(event) => set("supportEmail", event.target.value)} maxLength={254} placeholder="support@example.com" /></Field>
           <Field label="Platform tagline" htmlFor="platform-tagline" className="sm:col-span-2"><Input id="platform-tagline" value={form.platformTagline} onChange={(event) => set("platformTagline", event.target.value)} maxLength={160} /></Field>
-          <Field label="Default plan for new members" htmlFor="default-plan" hint="New registrations receive Free. Paid plans are never auto-assigned."><Select id="default-plan" value="free" disabled><option value="free">Free</option></Select></Field>
+          <Field label="Default plan for new users" htmlFor="default-plan" hint="New registrations receive Free. Paid plans are never auto-assigned."><Select id="default-plan" value="free" disabled><option value="free">Free</option></Select></Field>
           <Field label="Global image upload ceiling" htmlFor="global-image" hint="A hard ceiling across every plan. Plan limits can be lower."><Input id="global-image" type="number" min={0} max={20} step={0.5} value={form.maxImageMb} onChange={(event) => set("maxImageMb", Number(event.target.value))} /></Field>
         </div>
 
@@ -76,7 +76,7 @@ export function PlatformSettingsForm({ settings, plans }: { settings: PlatformSe
         </div>
 
         {form.registrationOpen && registrationBlocked ? <p className="rounded-md border border-warning/20 bg-warning-soft px-3 py-2 text-[10.5px] leading-4 text-warning">The selected default plan is inactive, unassignable, or has registration disabled. Registration will remain blocked until that changes.</p> : null}
-        {form.maintenanceMode ? <p className="rounded-md border border-warning/20 bg-warning-soft px-3 py-2 text-[10.5px] leading-4 text-warning">Maintenance mode blocks new registrations. Existing members keep access to their data.</p> : null}
+        {form.maintenanceMode ? <p className="rounded-md border border-warning/20 bg-warning-soft px-3 py-2 text-[10.5px] leading-4 text-warning">Maintenance mode blocks new registrations. Existing users keep access to their data.</p> : null}
 
         <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
           <p className="text-[10.5px] text-ink-muted">Changes are audited with the administrator username and timestamp.</p>

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/server-config", () => ({
-  getMemberSessionSecret: () => "test-secret-that-is-long-enough-for-hs256",
+  getUserSessionSecret: () => "test-secret-that-is-long-enough-for-hs256",
 }));
 
 import {
@@ -11,13 +11,13 @@ import {
   hashPassword,
   hashSessionToken,
   MEMBER_SESSION_MAX_AGE_SECONDS,
-  memberSessionCookieOptions,
-  signMemberSessionToken,
-  verifyMemberSessionToken,
+  userSessionCookieOptions,
+  signUserSessionToken,
+  verifyUserSessionToken,
   verifyPassword,
 } from "@/lib/auth";
 
-describe("native member credential and session primitives", () => {
+describe("native user credential and session primitives", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.unstubAllEnvs();
@@ -31,32 +31,32 @@ describe("native member credential and session primitives", () => {
     expect(await verifyPassword("wrong password", hash)).toBe(false);
   });
 
-  it("signs and verifies member session claims", async () => {
-    const token = await signMemberSessionToken({ userId: "member-1", sessionId: "session-1", sessionVersion: 3 });
-    expect(await verifyMemberSessionToken(token)).toEqual({
-      userId: "member-1",
+  it("signs and verifies user session claims", async () => {
+    const token = await signUserSessionToken({ userId: "user-1", sessionId: "session-1", sessionVersion: 3 });
+    expect(await verifyUserSessionToken(token)).toEqual({
+      userId: "user-1",
       sessionId: "session-1",
       sessionVersion: 3,
     });
   });
 
   it("rejects tampered tokens", async () => {
-    const token = await signMemberSessionToken({ userId: "member-1", sessionId: "session-1", sessionVersion: 3 });
+    const token = await signUserSessionToken({ userId: "user-1", sessionId: "session-1", sessionVersion: 3 });
     const tampered = `${token.slice(0, -2)}xx`;
-    expect(await verifyMemberSessionToken(tampered)).toBeNull();
+    expect(await verifyUserSessionToken(tampered)).toBeNull();
   });
 
   it("rejects expired tokens", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
-    const token = await signMemberSessionToken({ userId: "member-1", sessionId: "session-1", sessionVersion: 0 });
+    const token = await signUserSessionToken({ userId: "user-1", sessionId: "session-1", sessionVersion: 0 });
     vi.setSystemTime(new Date("2026-01-09T00:00:00.000Z"));
-    expect(await verifyMemberSessionToken(token)).toBeNull();
+    expect(await verifyUserSessionToken(token)).toBeNull();
   });
 
   it("sets secure, HTTP-only cookie attributes and a seven-day lifetime", () => {
     vi.stubEnv("NODE_ENV", "production");
-    const production = memberSessionCookieOptions();
+    const production = userSessionCookieOptions();
     expect(production).toMatchObject({
       httpOnly: true,
       secure: true,
@@ -66,7 +66,7 @@ describe("native member credential and session primitives", () => {
     });
 
     vi.stubEnv("NODE_ENV", "test");
-    expect(memberSessionCookieOptions().secure).toBe(false);
+    expect(userSessionCookieOptions().secure).toBe(false);
   });
 
   it("generates unpredictable one-time credential setup tokens", () => {

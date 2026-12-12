@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isTrustedAuthRequest } from "@/lib/auth-request";
 import { apiError } from "@/lib/http";
-import { destroyMemberSession } from "@/lib/member-session";
+import { destroyMemberSession } from "@/lib/user-session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

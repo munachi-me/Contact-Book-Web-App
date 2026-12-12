@@ -2,25 +2,25 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { activityLogs, contacts, groups, shareInvitations, users } from "@/db/schema";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { invitationInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
-import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockUserPlan } from "@/lib/subscriptions/quota";
 import { assertPlanFeature } from "@/lib/subscriptions/plan-service";
 
 export async function GET(request: NextRequest) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const direction = request.nextUrl.searchParams.get("direction") === "outgoing" ? "outgoing" : "incoming";
     const invitations = direction === "incoming"
       ? await db.select({ invitation: shareInvitations, ownerName: users.name })
         .from(shareInvitations).leftJoin(users, eq(users.id, shareInvitations.ownerId))
-        .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${access.member.email.toLowerCase()}`, or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date()))))
+        .where(and(eq(shareInvitations.status, "pending"), sql`lower(${shareInvitations.recipientEmail}) = ${access.user.email.toLowerCase()}`, or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date()))))
         .orderBy(shareInvitations.createdAt)
       : await db.select({ invitation: shareInvitations })
         .from(shareInvitations)
-        .where(and(eq(shareInvitations.ownerId, access.member.id), eq(shareInvitations.status, "pending"), or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date()))))
+        .where(and(eq(shareInvitations.ownerId, access.user.id), eq(shareInvitations.status, "pending"), or(isNull(shareInvitations.expiresAt), gt(shareInvitations.expiresAt, new Date()))))
         .orderBy(shareInvitations.createdAt);
     const enriched = await Promise.all(invitations.map(async (row) => {
       const invitation = row.invitation;
@@ -36,28 +36,28 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const input = invitationInputSchema.parse(await request.json());
     if (input.expiresAt && new Date(input.expiresAt) <= new Date()) return apiError("Access expiry must be in the future.", 422);
     const email = input.email.toLowerCase();
     const [recipient] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
-    if (recipient?.id === access.member.id) return apiError("You cannot share a resource with yourself.", 422);
+    if (recipient?.id === access.user.id) return apiError("You cannot share a resource with yourself.", 422);
 
     let ownedResource: { id: string } | undefined;
     if (input.resourceType === "contact") {
-      [ownedResource] = await db.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.id, input.resourceId), eq(contacts.ownerId, access.member.id))).limit(1);
+      [ownedResource] = await db.select({ id: contacts.id }).from(contacts).where(and(eq(contacts.id, input.resourceId), eq(contacts.ownerId, access.user.id))).limit(1);
     } else {
-      [ownedResource] = await db.select({ id: groups.id }).from(groups).where(and(eq(groups.id, input.resourceId), eq(groups.ownerId, access.member.id))).limit(1);
+      [ownedResource] = await db.select({ id: groups.id }).from(groups).where(and(eq(groups.id, input.resourceId), eq(groups.ownerId, access.user.id))).limit(1);
     }
     if (!ownedResource) return apiError("You can only share resources you own.", 404);
 
     const outcome = await db.transaction(async (tx) => {
-      const plan = await lockMemberPlan(tx, access.member!.id);
+      const plan = await lockUserPlan(tx, access.user!.id);
       assertPlanFeature(plan, "sharing");
       const [existing] = await tx.select().from(shareInvitations).where(and(
-        eq(shareInvitations.ownerId, access.member!.id),
+        eq(shareInvitations.ownerId, access.user!.id),
         eq(shareInvitations.resourceType, input.resourceType),
         eq(shareInvitations.resourceId, input.resourceId),
         eq(shareInvitations.recipientEmail, email),
@@ -66,9 +66,9 @@ export async function POST(request: NextRequest) {
       )).limit(1);
       if (existing) return { invitation: existing, created: false };
 
-      await assertQuotaForPlan(tx, access.member!.id, plan, "pendingInvitations", 1);
+      await assertQuotaForPlan(tx, access.user!.id, plan, "pendingInvitations", 1);
       const [invitation] = await tx.insert(shareInvitations).values({
-        ownerId: access.member!.id,
+        ownerId: access.user!.id,
         recipientEmail: email,
         recipientId: recipient?.id ?? null,
         resourceType: input.resourceType,
@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
       return { invitation, created: true };
     });
     if (!outcome.created) return NextResponse.json({ invitation: outcome.invitation }, { status: 200 });
-    await db.insert(activityLogs).values({ userId: access.member.id, action: "sharing.invitation_created", resourceType: input.resourceType, resourceId: input.resourceId, metadata: { permission: input.permission } });
+    await db.insert(activityLogs).values({ userId: access.user.id, action: "sharing.invitation_created", resourceType: input.resourceType, resourceId: input.resourceId, metadata: { permission: input.permission } });
     return NextResponse.json({ invitation: outcome.invitation }, { status: 201 });
   } catch (error) {
     return toApiError(error);

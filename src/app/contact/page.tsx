@@ -16,10 +16,10 @@ const helpLinks = [
 ];
 
 const fixes = [
-  { title: "I cannot sign in", detail: "Confirm the email address and password. If this server has not been configured with member authentication, sign-in will show a configuration notice rather than accepting a password. Administrator accounts use a separate login." },
+  { title: "I cannot sign in", detail: "Confirm the email address and password. If this server has not been configured with user authentication, sign-in will show a configuration notice rather than accepting a password. Administrator accounts use a separate login." },
   { title: "A contact cannot be created", detail: "Check whether the Free plan contact limit has been reached. Existing contacts remain editable and exportable. Delete a record you no longer need or compare plans from the usage page." },
   { title: "An import was rejected", detail: "CSV and vCard files must use supported fields and remain within the monthly import allowance. Review the preview before committing, and correct malformed rows in the source file." },
-  { title: "An image upload failed", detail: "Use JPEG, PNG or WebP at 2 MB or less. The server checks the actual file content, not only the extension. Replace the image rather than uploading a second member profile photo." },
+  { title: "An image upload failed", detail: "Use JPEG, PNG or WebP at 2 MB or less. The server checks the actual file content, not only the extension. Replace the image rather than uploading a second user profile photo." },
   { title: "A shared contact is missing", detail: "Sharing begins with an invitation. The recipient must accept it before the record appears. The owner can revoke a share at any time." },
   { title: "My theme did not persist", detail: "Choose Light, Dark or System in Preferences. The setting is stored with your account; a browser with local storage disabled may need a refresh." },
 ];

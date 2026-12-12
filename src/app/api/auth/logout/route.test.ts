@@ -7,12 +7,12 @@ const mocks = vi.hoisted(() => ({
   isTrustedAuthRequest: vi.fn(),
 }));
 
-vi.mock("@/lib/member-session", () => ({ destroyMemberSession: mocks.destroyMemberSession }));
+vi.mock("@/lib/user-session", () => ({ destroyMemberSession: mocks.destroyMemberSession }));
 vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
 
 import { POST } from "@/app/api/auth/logout/route";
 
-describe("native member sign-out", () => {
+describe("native user sign-out", () => {
   beforeEach(() => {
     mocks.destroyMemberSession.mockReset().mockResolvedValue(undefined);
     mocks.isTrustedAuthRequest.mockReset().mockReturnValue(true);

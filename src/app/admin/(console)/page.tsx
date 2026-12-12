@@ -21,7 +21,7 @@ const timeFormat = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-d
 
 export default async function AdminDashboardPage() {
   await requireAdminPage();
-  const [members, active, suspended, totalContacts, totalGroups, totalCompanies, registrations, actions, overview] = await Promise.all([
+  const [userCount, active, suspended, totalContacts, totalGroups, totalCompanies, registrations, actions, overview] = await Promise.all([
     db.select({ value: count() }).from(users),
     db.select({ value: count() }).from(users).where(eq(users.status, "active")),
     db.select({ value: count() }).from(users).where(eq(users.status, "suspended")),
@@ -33,17 +33,17 @@ export default async function AdminDashboardPage() {
     getAdminSubscriptionOverview(),
   ]);
 
-  const totalMembers = Number(members[0]?.value ?? 0);
-  const activeMembers = Number(active[0]?.value ?? 0);
-  const suspendedMembers = Number(suspended[0]?.value ?? 0);
+  const totalUsers = Number(userCount[0]?.value ?? 0);
+  const activeUsers = Number(active[0]?.value ?? 0);
+  const suspendedUsers = Number(suspended[0]?.value ?? 0);
   const paidMembers = overview.planCounts.plus + overview.planCounts.pro;
   const stats = [
-    { label: "Total members", value: totalMembers, icon: Users, hint: `${activeMembers} active · ${suspendedMembers} suspended`, href: "/admin/members" },
-    { label: "Free members", value: overview.planCounts.free, icon: UserCheck, hint: "Assigned automatically", href: "/admin/members?plan=free" },
-    { label: "Paid members", value: paidMembers, icon: Sparkles, hint: "Plus and Pro are not purchasable", href: "/admin/subscriptions" },
-    { label: "Suspended", value: suspendedMembers, icon: UserX, hint: "Contact Book access blocked", href: "/admin/members?status=suspended" },
-    { label: "Contacts", value: Number(totalContacts[0]?.value ?? 0), icon: ContactRound, hint: "Across every member account", href: "/admin/contacts" },
-    { label: "Groups", value: Number(totalGroups[0]?.value ?? 0), icon: UsersRound, hint: "Member-owned collections", href: "/admin/groups" },
+    { label: "Total users", value: totalUsers, icon: Users, hint: `${activeUsers} active · ${suspendedUsers} suspended`, href: "/admin/users" },
+    { label: "Free users", value: overview.planCounts.free, icon: UserCheck, hint: "Assigned automatically", href: "/admin/users?plan=free" },
+    { label: "Paid users", value: paidMembers, icon: Sparkles, hint: "Plus and Pro are not purchasable", href: "/admin/subscriptions" },
+    { label: "Suspended", value: suspendedUsers, icon: UserX, hint: "Contact Book access blocked", href: "/admin/users?status=suspended" },
+    { label: "Contacts", value: Number(totalContacts[0]?.value ?? 0), icon: ContactRound, hint: "Across every user account", href: "/admin/contacts" },
+    { label: "Groups", value: Number(totalGroups[0]?.value ?? 0), icon: UsersRound, hint: "User-owned collections", href: "/admin/groups" },
     { label: "Companies", value: Number(totalCompanies[0]?.value ?? 0), icon: BriefcaseBusiness, hint: "Organization records", href: "/admin/companies" },
     { label: "Stored images", value: overview.totals.storedImages, icon: ImageIcon, hint: "Private S3-compatible objects", href: "/admin/subscriptions" },
     { label: "Imported this month", value: overview.totals.importedContactsThisMonth, icon: FileInput, hint: `${overview.totals.csvImportsThisMonth} CSV · ${overview.totals.vcardImportsThisMonth} vCard batches`, href: "/admin/activity" },
@@ -55,7 +55,7 @@ export default async function AdminDashboardPage() {
       <PageHeader
         eyebrow="Platform overview"
         title="Operations overview"
-        description="A measured view of members, resources, plan usage, and administrative activity."
+        description="A measured view of users, resources, plan usage, and administrative activity."
         actions={<Badge variant="brand"><ShieldCheck size={11} /> Environment administrator</Badge>}
       />
 
@@ -79,11 +79,11 @@ export default async function AdminDashboardPage() {
           <div className="divide-y divide-line">
             {overview.planDefinitions.map((plan) => {
               const countValue = overview.planCounts[plan.id];
-              const pct = totalMembers ? Math.round((countValue / totalMembers) * 100) : 0;
+              const pct = totalUsers ? Math.round((countValue / totalUsers) * 100) : 0;
               return (
                 <div key={plan.id} className="flex items-center gap-3 px-4 py-3">
                   <span className="w-16 shrink-0 text-[11.5px] font-medium text-ink">{plan.name}</span>
-                  <Progress value={countValue} max={Math.max(1, totalMembers)} className="flex-1" label={`${plan.name} members`} />
+                  <Progress value={countValue} max={Math.max(1, totalUsers)} className="flex-1" label={`${plan.name} users`} />
                   <span className="w-16 shrink-0 text-right tabular text-[11px] text-ink-muted">{countValue} · {pct}%</span>
                   <Badge variant={plan.availability === "available" ? "success" : "warning"} className="w-16 justify-center">{plan.availability === "available" ? "Live" : "Soon"}</Badge>
                 </div>
@@ -92,7 +92,7 @@ export default async function AdminDashboardPage() {
           </div>
         </Panel>
 
-        <Panel title="Limit watch" description="Free members approaching or at a resource limit." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/subscriptions">Usage <ArrowRight size={12} /></Link></Button>}>
+        <Panel title="Limit watch" description="Free users approaching or at a resource limit." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/subscriptions">Usage <ArrowRight size={12} /></Link></Button>}>
           <div className="divide-y divide-line">
             {[
               { label: "Contacts", near: overview.nearLimits.contacts, at: overview.atLimits.contacts },
@@ -101,7 +101,7 @@ export default async function AdminDashboardPage() {
             ].map((row) => (
               <div key={row.label} className="flex items-center gap-3 px-4 py-3">
                 <span className="w-20 shrink-0 text-[11.5px] font-medium text-ink">{row.label}</span>
-                <span className="flex-1 text-[10.5px] text-ink-muted">80% of each member&apos;s live plan limit</span>
+                <span className="flex-1 text-[10.5px] text-ink-muted">80% of each user&apos;s live plan limit</span>
                 <Badge variant={row.near ? "warning" : "neutral"}>{row.near} near</Badge>
                 <Badge variant={row.at ? "danger" : "neutral"}>{row.at} at limit</Badge>
               </div>
@@ -114,19 +114,19 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <Panel title="Recent registrations" description="Latest member accounts." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/members">All members <ArrowRight size={12} /></Link></Button>} bodyClassName="divide-y divide-line">
-          {registrations.length ? registrations.map((member) => (
-            <div key={member.id} className="flex items-center gap-2.5 px-4 py-2.5">
-              <Avatar name={member.name} size="sm" />
+        <Panel title="Recent registrations" description="Latest user accounts." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/users">All users <ArrowRight size={12} /></Link></Button>} bodyClassName="divide-y divide-line">
+          {registrations.length ? registrations.map((user) => (
+            <div key={user.id} className="flex items-center gap-2.5 px-4 py-2.5">
+              <Avatar name={user.name} size="sm" />
               <div className="min-w-0 flex-1">
-                <Link href={`/admin/members/${member.id}`} className="block truncate text-[11.5px] font-medium text-ink hover:text-brand-ink">{member.name}</Link>
-                <p className="truncate text-[10px] text-ink-muted">{member.email}</p>
+                <Link href={`/admin/users/${user.id}`} className="block truncate text-[11.5px] font-medium text-ink hover:text-brand-ink">{user.name}</Link>
+                <p className="truncate text-[10px] text-ink-muted">{user.email}</p>
               </div>
-              <Badge variant={member.status === "active" ? "success" : "danger"} className="capitalize">{member.status}</Badge>
-              <span className="hidden text-[10px] text-ink-muted sm:block">{dateFormat.format(member.createdAt)}</span>
+              <Badge variant={user.status === "active" ? "success" : "danger"} className="capitalize">{user.status}</Badge>
+              <span className="hidden text-[10px] text-ink-muted sm:block">{dateFormat.format(user.createdAt)}</span>
               <ArrowUpRight size={12} className="text-ink-muted" />
             </div>
-          )) : <p className="px-4 py-8 text-center text-[11.5px] text-ink-muted">No members yet.</p>}
+          )) : <p className="px-4 py-8 text-center text-[11.5px] text-ink-muted">No users yet.</p>}
         </Panel>
 
         <Panel title="Recent admin actions" description="Sensitive operations are recorded here." action={<Button asChild variant="ghost" size="xs"><Link href="/admin/activity">Audit log <ArrowRight size={12} /></Link></Button>} bodyClassName="divide-y divide-line">
@@ -144,7 +144,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mt-4 flex flex-wrap gap-1.5">
-        {[{ href: "/admin/members", label: "Manage members" }, { href: "/admin/plans", label: "Configure plans" }, { href: "/admin/subscriptions", label: "Subscriptions" }, { href: "/admin/sharing", label: "Review sharing" }, { href: "/admin/activity", label: "Open audit log" }, { href: "/admin/settings", label: "Admin settings" }].map((action) => (
+        {[{ href: "/admin/users", label: "Manage users" }, { href: "/admin/plans", label: "Configure plans" }, { href: "/admin/subscriptions", label: "Subscriptions" }, { href: "/admin/sharing", label: "Review sharing" }, { href: "/admin/activity", label: "Open audit log" }, { href: "/admin/settings", label: "Admin settings" }].map((action) => (
           <Link key={action.href} href={action.href} className="rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] font-medium text-ink-soft transition hover:border-line-strong hover:text-ink">{action.label}</Link>
         ))}
       </div>

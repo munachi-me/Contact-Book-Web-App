@@ -4,7 +4,7 @@ import { calculateBirthdayDates, todayInTimezone } from "@/lib/birthday-utils";
 const contact = (id: string, birthday: string, firstName = id) => ({ id, birthday, firstName, lastName: null, displayName: null });
 
 describe("timezone-aware birthday calculations", () => {
-  it("uses the member timezone to identify the local calendar date", () => {
+  it("uses the user timezone to identify the local calendar date", () => {
     const instant = new Date("2024-01-01T23:30:00.000Z");
     expect(todayInTimezone("Africa/Lagos", instant)).toBe("2024-01-02");
     expect(todayInTimezone("not/a-timezone", instant)).toBe("2024-01-01");

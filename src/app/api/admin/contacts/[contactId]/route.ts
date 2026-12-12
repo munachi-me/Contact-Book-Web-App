@@ -22,7 +22,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     const [owner] = await db.select({ ownerId: contacts.ownerId }).from(contacts).where(eq(contacts.id, contactId)).limit(1);
     if (!owner) return apiError("Contact not found.", 404);
     const [contact] = await getOwnedContactsByIds(owner.ownerId, [contactId]);
-    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.viewed", resourceType: "contact", resourceId: contactId, affectedMemberId: owner.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.viewed", resourceType: "contact", resourceId: contactId, affectedUserId: owner.ownerId });
     return NextResponse.json({ contact });
   } catch (error) {
     return toApiError(error);
@@ -57,7 +57,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       await setContactCustomValues(contactId, existing.ownerId, input.customFields, tx);
       return [updated];
     });
-    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.updated", resourceType: "contact", resourceId: contactId, affectedMemberId: existing.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.updated", resourceType: "contact", resourceId: contactId, affectedUserId: existing.ownerId });
     return NextResponse.json({ contact });
   } catch (error) {
     return toApiError(error);
@@ -72,7 +72,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     const [deleted] = await db.delete(contacts).where(eq(contacts.id, contactId)).returning({ id: contacts.id, ownerId: contacts.ownerId, imageKey: contacts.imageKey });
     if (!deleted) return apiError("Contact not found.", 404);
     await deleteImageObject(deleted.imageKey, contactImagePrefix(contactId));
-    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.deleted", resourceType: "contact", resourceId: contactId, affectedMemberId: deleted.ownerId });
+    await recordAdminAction({ adminUsername: access.admin.username, action: "contact.deleted", resourceType: "contact", resourceId: contactId, affectedUserId: deleted.ownerId });
     return NextResponse.json({ success: true });
   } catch (error) {
     return toApiError(error);

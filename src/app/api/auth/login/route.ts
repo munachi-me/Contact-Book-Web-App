@@ -5,11 +5,11 @@ import { users } from "@/db/schema";
 import { DUMMY_PASSWORD_HASH, verifyPassword } from "@/lib/auth";
 import { isTrustedAuthRequest } from "@/lib/auth-request";
 import { apiError, InvalidJsonBodyError, PayloadTooLargeError, readJsonLimited, toApiError } from "@/lib/http";
-import { normalizeMemberEmail } from "@/lib/member-identity-policy";
-import { checkMemberLoginRateLimit, clearMemberLoginFailures, memberLoginRateKeys, recordMemberLoginFailure } from "@/lib/member-login-rate-limit";
-import { createMemberSession, toSafeMember } from "@/lib/member-session";
+import { normalizeMemberEmail } from "@/lib/user-identity-policy";
+import { checkUserLoginRateLimit, clearUserLoginFailures, userLoginRateKeys, recordUserLoginFailure } from "@/lib/user-login-rate-limit";
+import { createMemberSession, toSafeMember } from "@/lib/user-session";
 import { isMemberAuthConfigured } from "@/lib/server-config";
-import { memberLoginSchema } from "@/lib/validation";
+import { userLoginSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ const INVALID_CREDENTIALS = "Invalid email or password.";
 
 export async function POST(request: Request) {
   if (!isTrustedAuthRequest(request)) return apiError("Invalid request origin.", 403);
-  if (!isMemberAuthConfigured()) return apiError("Member sign-in is temporarily unavailable.", 503);
+  if (!isMemberAuthConfigured()) return apiError("User sign-in is temporarily unavailable.", 503);
 
   try {
     let body: unknown;
@@ -30,10 +30,10 @@ export async function POST(request: Request) {
       throw error;
     }
 
-    const input = memberLoginSchema.parse(body);
+    const input = userLoginSchema.parse(body);
     const email = normalizeMemberEmail(input.email);
-    const rateKeys = memberLoginRateKeys(email, request);
-    const rate = await checkMemberLoginRateLimit(rateKeys);
+    const rateKeys = userLoginRateKeys(email, request);
+    const rate = await checkUserLoginRateLimit(rateKeys);
     if (rate.blocked) {
       return NextResponse.json(
         { error: "Too many unsuccessful sign-in attempts. Try again later." },
@@ -41,26 +41,26 @@ export async function POST(request: Request) {
       );
     }
 
-    const [member] = await db.select().from(users)
+    const [user] = await db.select().from(users)
       .where(sql`lower(trim(${users.email})) = ${email}`).limit(1);
-    const passwordMatches = await verifyPassword(input.password, member?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    const passwordMatches = await verifyPassword(input.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
     if (
-      !member ||
-      !member.passwordHash ||
-      member.requiresCredentialSetup ||
-      member.status !== "active" ||
+      !user ||
+      !user.passwordHash ||
+      user.requiresCredentialSetup ||
+      user.status !== "active" ||
       !passwordMatches
     ) {
-      await recordMemberLoginFailure(rateKeys);
+      await recordUserLoginFailure(rateKeys);
       return apiError(INVALID_CREDENTIALS, 401);
     }
 
-    await clearMemberLoginFailures(rateKeys);
+    await clearUserLoginFailures(rateKeys);
     const now = new Date();
-    await db.update(users).set({ lastActiveAt: now, updatedAt: now }).where(eq(users.id, member.id));
-    await createMemberSession(member.id, member.sessionVersion, request);
-    return NextResponse.json({ user: toSafeMember({ ...member, lastActiveAt: now }) }, {
+    await db.update(users).set({ lastActiveAt: now, updatedAt: now }).where(eq(users.id, user.id));
+    await createMemberSession(user.id, user.sessionVersion, request);
+    return NextResponse.json({ user: toSafeMember({ ...user, lastActiveAt: now }) }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

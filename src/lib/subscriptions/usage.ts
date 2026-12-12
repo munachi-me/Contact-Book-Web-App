@@ -15,7 +15,7 @@ import {
 import { getUtcMonthWindow, type PlanDefinition, type SubscriptionPlanId } from "@/lib/subscriptions/plans";
 import { getPlanDefinitions } from "@/lib/subscriptions/plan-service";
 
-export type MemberUsage = {
+export type UserUsage = {
   contacts: number;
   groups: number;
   companies: number;
@@ -31,8 +31,8 @@ export type MemberUsage = {
 
 export type PlanAnalytics = {
   plan: PlanDefinition;
-  members: number;
-  activeMembers: number;
+  users: number;
+  activeUsers: number;
   contacts: number;
   groups: number;
   companies: number;
@@ -41,7 +41,7 @@ export type PlanAnalytics = {
   exceeding: number;
 };
 
-function emptyUsage(start: Date, end: Date): MemberUsage {
+function emptyUsage(start: Date, end: Date): UserUsage {
   return {
     contacts: 0,
     groups: 0,
@@ -58,7 +58,7 @@ function emptyUsage(start: Date, end: Date): MemberUsage {
 }
 
 function addCounts<K extends "contacts" | "groups" | "companies" | "activeSharingRelationships" | "pendingInvitations">(
-  usage: Record<string, MemberUsage>,
+  usage: Record<string, UserUsage>,
   rows: Array<{ ownerId: string; value: number }>,
   key: K,
 ) {
@@ -68,12 +68,12 @@ function addCounts<K extends "contacts" | "groups" | "companies" | "activeSharin
   }
 }
 
-export async function getMemberUsageByIds(memberIds: string[], now = new Date()) {
-  const uniqueIds = [...new Set(memberIds)];
-  if (!uniqueIds.length) return {} as Record<string, MemberUsage>;
+export async function getUserUsageByIds(userIds: string[], now = new Date()) {
+  const uniqueIds = [...new Set(userIds)];
+  if (!uniqueIds.length) return {} as Record<string, UserUsage>;
 
   const { start, end } = getUtcMonthWindow(now);
-  const usage = Object.fromEntries(uniqueIds.map((id) => [id, emptyUsage(start, end)])) as Record<string, MemberUsage>;
+  const usage = Object.fromEntries(uniqueIds.map((id) => [id, emptyUsage(start, end)])) as Record<string, UserUsage>;
   const [contactCounts, groupCounts, companyCounts, contactShareCounts, groupShareCounts, invitationCounts, imports, profiles, contactImages] = await Promise.all([
     db.select({ ownerId: contacts.ownerId, value: count() }).from(contacts).where(inArray(contacts.ownerId, uniqueIds)).groupBy(contacts.ownerId),
     db.select({ ownerId: groups.ownerId, value: count() }).from(groups).where(inArray(groups.ownerId, uniqueIds)).groupBy(groups.ownerId),
@@ -116,25 +116,25 @@ export async function getMemberUsageByIds(memberIds: string[], now = new Date())
 }
 
 export async function getAdminSubscriptionMembers(now = new Date()) {
-  const [members, plans] = await Promise.all([
+  const [userRows, plans] = await Promise.all([
     db.select({ id: users.id, name: users.name, email: users.email, status: users.status, plan: users.subscriptionPlan }).from(users).orderBy(asc(users.name)).limit(200),
     getPlanDefinitions(),
   ]);
-  const usage = await getMemberUsageByIds(members.map((member) => member.id), now);
+  const usage = await getUserUsageByIds(userRows.map((user) => user.id), now);
   const planById = new Map(plans.map((plan) => [plan.id, plan]));
-  return members.map((member) => {
-    const plan = planById.get(member.plan) ?? planById.get("free")!;
-    return { ...member, planName: plan.name, limits: plan.limits, usage: usage[member.id] };
+  return userRows.map((user) => {
+    const plan = planById.get(user.plan) ?? planById.get("free")!;
+    return { ...user, planName: plan.name, limits: plan.limits, usage: usage[user.id] };
   });
 }
 
-export async function getMemberUsage(memberId: string, now = new Date()) {
-  const usage = await getMemberUsageByIds([memberId], now);
+export async function getUserUsage(userId: string, now = new Date()) {
+  const usage = await getUserUsageByIds([userId], now);
   const { start, end } = getUtcMonthWindow(now);
-  return usage[memberId] ?? emptyUsage(start, end);
+  return usage[userId] ?? emptyUsage(start, end);
 }
 
-function usageFlags(usage: MemberUsage, plan: PlanDefinition) {
+function usageFlags(usage: UserUsage, plan: PlanDefinition) {
   const checks = [
     { used: usage.contacts, limit: plan.limits.contacts },
     { used: usage.groups, limit: plan.limits.groups },
@@ -150,7 +150,7 @@ function usageFlags(usage: MemberUsage, plan: PlanDefinition) {
 
 export async function getAdminSubscriptionOverview(now = new Date()) {
   const { start, end } = getUtcMonthWindow(now);
-  const [planDefinitions, memberRows, contactTotal, groupTotal, companyTotal, contactShareTotal, groupShareTotal, invitationTotal, csvImportTotal, vcardImportTotal, profileImages, contactImages, importedContactsTotal, exportTotal, backupTotal] = await Promise.all([
+  const [planDefinitions, userRows, contactTotal, groupTotal, companyTotal, contactShareTotal, groupShareTotal, invitationTotal, csvImportTotal, vcardImportTotal, profileImages, contactImages, importedContactsTotal, exportTotal, backupTotal] = await Promise.all([
     getPlanDefinitions(),
     db.select({ id: users.id, plan: users.subscriptionPlan, status: users.status, avatarKey: users.avatarKey }).from(users),
     db.select({ value: count() }).from(contacts),
@@ -168,15 +168,15 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
     db.select({ value: count() }).from(activityLogs).where(and(inArray(activityLogs.action, ["backup.exported", "backup.restored"]), gte(activityLogs.createdAt, start), lt(activityLogs.createdAt, end))),
   ]);
 
-  const usageByMember = await getMemberUsageByIds(memberRows.map((member) => member.id), now);
+  const usageByUser = await getUserUsageByIds(userRows.map((user) => user.id), now);
   const planById = new Map(planDefinitions.map((plan) => [plan.id, plan]));
   const planCounts: Record<SubscriptionPlanId, number> = { free: 0, plus: 0, pro: 0 };
   const activePlanCounts: Record<SubscriptionPlanId, number> = { free: 0, plus: 0, pro: 0 };
   const contactsByPlan: Record<SubscriptionPlanId, number> = { free: 0, plus: 0, pro: 0 };
   const planAnalytics: PlanAnalytics[] = planDefinitions.map((plan) => ({
     plan,
-    members: 0,
-    activeMembers: 0,
+    users: 0,
+    activeUsers: 0,
     contacts: 0,
     groups: 0,
     companies: 0,
@@ -189,18 +189,18 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
   const atLimits = { contacts: 0, groups: 0, companies: 0 };
   const exceedingLimits = { contacts: 0, groups: 0, companies: 0 };
 
-  for (const member of memberRows) {
-    const plan = planById.get(member.plan) ?? planById.get("free");
+  for (const user of userRows) {
+    const plan = planById.get(user.plan) ?? planById.get("free");
     if (!plan) continue;
-    const usage = usageByMember[member.id];
+    const usage = usageByUser[user.id];
     if (!usage) continue;
-    planCounts[member.plan] = (planCounts[member.plan] ?? 0) + 1;
-    if (member.status === "active") activePlanCounts[member.plan] = (activePlanCounts[member.plan] ?? 0) + 1;
-    contactsByPlan[member.plan] = (contactsByPlan[member.plan] ?? 0) + usage.contacts;
+    planCounts[user.plan] = (planCounts[user.plan] ?? 0) + 1;
+    if (user.status === "active") activePlanCounts[user.plan] = (activePlanCounts[user.plan] ?? 0) + 1;
+    contactsByPlan[user.plan] = (contactsByPlan[user.plan] ?? 0) + usage.contacts;
     const analytics = analyticsByPlan.get(plan.id);
     if (analytics) {
-      analytics.members += 1;
-      if (member.status === "active") analytics.activeMembers += 1;
+      analytics.users += 1;
+      if (user.status === "active") analytics.activeUsers += 1;
       analytics.contacts += usage.contacts;
       analytics.groups += usage.groups;
       analytics.companies += usage.companies;
@@ -233,9 +233,9 @@ export async function getAdminSubscriptionOverview(now = new Date()) {
     contactsByPlan,
     planAnalytics,
     totals: {
-      members: memberRows.length,
-      activeMembers: memberRows.filter((member) => member.status === "active").length,
-      suspendedMembers: memberRows.filter((member) => member.status === "suspended").length,
+      users: userRows.length,
+      activeUsers: userRows.filter((user) => user.status === "active").length,
+      suspendedUsers: userRows.filter((user) => user.status === "suspended").length,
       contacts: Number(contactTotal[0]?.value ?? 0),
       groups: Number(groupTotal[0]?.value ?? 0),
       companies: Number(companyTotal[0]?.value ?? 0),

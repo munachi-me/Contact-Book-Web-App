@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { logoutMember } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 
-export function MemberLogoutButton() {
+export function UserLogoutButton() {
   const router = useRouter();
   async function signOut() {
     try {

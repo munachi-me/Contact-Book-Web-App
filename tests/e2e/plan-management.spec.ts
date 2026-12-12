@@ -3,10 +3,10 @@ import { expect, test } from "@playwright/test";
 
 config({ path: ".env.local", quiet: true });
 
-test("a new member receives Free and can open plan and usage", async ({ page }) => {
+test("a new user receives Free and can open plan and usage", async ({ page }) => {
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
   await page.goto("/register");
-  await page.getByLabel("Full name").fill("Plan Test Member");
+  await page.getByLabel("Full name").fill("Plan Test User");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery-staple");
   await page.getByRole("button", { name: /create free account/i }).click();
@@ -39,5 +39,5 @@ test("an administrator can inspect plans and platform settings", async ({ page }
   await page.goto("/admin/settings");
   await expect(page.getByRole("heading", { name: "Admin settings" })).toBeVisible();
   await expect(page.getByText("Platform configuration")).toBeVisible();
-  await expect(page.getByLabel("Default plan for new members")).toBeVisible();
+  await expect(page.getByLabel("Default plan for new users")).toBeVisible();
 });

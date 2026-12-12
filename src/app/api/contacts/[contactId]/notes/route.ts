@@ -3,17 +3,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { activityLogs, contactNotes } from "@/db/schema";
 import { getContactAccess } from "@/lib/contacts/repository";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { apiError, toApiError } from "@/lib/http";
 import { noteInputSchema } from "@/lib/validation";
-import { assertPlanFeature, getMemberPlanDefinition } from "@/lib/subscriptions/plan-service";
+import { assertPlanFeature, getUserPlanDefinition } from "@/lib/subscriptions/plan-service";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { contactId } = await params;
-    const resource = await getContactAccess(contactId, access.member.id);
+    const resource = await getContactAccess(contactId, access.user.id);
     if (!resource) return apiError("Contact not found.", 404);
     const where = resource.permission === "owner"
       ? eq(contactNotes.contactId, contactId)
@@ -26,18 +26,18 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { contactId } = await params;
-    const resource = await getContactAccess(contactId, access.member.id);
+    const resource = await getContactAccess(contactId, access.user.id);
     if (!resource) return apiError("Contact not found.", 404);
     if (resource.permission !== "owner") return apiError("Only the contact owner can add notes.", 403);
-    const plan = await getMemberPlanDefinition(access.member.id);
+    const plan = await getUserPlanDefinition(access.user.id);
     assertPlanFeature(plan, "contactNotes");
     const noteInput = noteInputSchema.parse(await request.json());
-    const [note] = await db.insert(contactNotes).values({ contactId, ownerId: access.member.id, ...noteInput }).returning();
-    await db.insert(activityLogs).values({ userId: access.member.id, action: "note.created", resourceType: "contact_note", resourceId: note?.id, metadata: { visibility: noteInput.visibility } });
+    const [note] = await db.insert(contactNotes).values({ contactId, ownerId: access.user.id, ...noteInput }).returning();
+    await db.insert(activityLogs).values({ userId: access.user.id, action: "note.created", resourceType: "contact_note", resourceId: note?.id, metadata: { visibility: noteInput.visibility } });
     return NextResponse.json({ note }, { status: 201 });
   } catch (error) {
     return toApiError(error);

@@ -190,7 +190,7 @@
 .eyebrow { font-size: 0.65625rem; font-weight: 600; letter-spacing: 0.145em; text-transform: uppercase; color: var(--brand-ink); }
 .tabular { font-variant-numeric: tabular-nums; }
 
-/* Legacy shell classes retained for member/admin fallbacks. */
+/* Legacy shell classes retained for user/admin fallbacks. */
 .app-shell { --side-width: 232px; min-height: 100vh; }
 .sidebar { position: fixed; inset: 0 auto 0 0; z-index: 40; width: var(--side-width); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
 .app-main { min-height: 100vh; margin-left: var(--side-width); display: flex; flex-direction: column; }

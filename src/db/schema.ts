@@ -20,7 +20,7 @@ import type {
   SubscriptionPlanId,
 } from "@/lib/subscriptions/plan-types";
 
-export const memberStatusEnum = pgEnum("member_status", ["active", "suspended"]);
+export const userStatusEnum = pgEnum("user_status", ["active", "suspended"]);
 export const contactImportFormatEnum = pgEnum("contact_import_format", ["csv", "vcard"]);
 export const noteVisibilityEnum = pgEnum("note_visibility", ["private", "shared"]);
 export const sharePermissionEnum = pgEnum("share_permission", ["viewer", "editor"]);
@@ -65,7 +65,7 @@ export const platformSettings = pgTable("platform_settings", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-// Member credentials and sessions are owned by Contact Book. The legacy
+// User credentials and sessions are owned by Contact Book. The legacy
 // emailVerified column is retained for existing profile compatibility, but no
 // email-verification workflow is used.
 export const users = pgTable("user", {
@@ -81,7 +81,7 @@ export const users = pgTable("user", {
   avatarKey: varchar("avatar_key", { length: 512 }),
   createdAt: timestamp("createdAt", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updatedAt", { withTimezone: true }).notNull().defaultNow(),
-  status: memberStatusEnum("status").notNull().default("active"),
+  status: userStatusEnum("status").notNull().default("active"),
   subscriptionPlan: text("subscription_plan").$type<SubscriptionPlanId>().notNull().default("free").references(() => plans.id, { onDelete: "restrict" }),
   timezone: varchar("timezone", { length: 80 }).notNull().default("UTC"),
   lastActiveAt: timestamp("last_active_at", { withTimezone: true }),
@@ -90,7 +90,7 @@ export const users = pgTable("user", {
   uniqueIndex("user_credential_setup_token_idx").on(table.credentialSetupTokenHash),
 ]);
 
-export const memberSessions = pgTable("member_sessions", {
+export const userSessions = pgTable("user_sessions", {
   id: uuid("id").primaryKey(),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   tokenHash: varchar("token_hash", { length: 128 }).notNull(),
@@ -99,12 +99,12 @@ export const memberSessions = pgTable("member_sessions", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 }, (table) => [
-  uniqueIndex("member_sessions_token_hash_idx").on(table.tokenHash),
-  index("member_sessions_user_created_idx").on(table.userId, table.createdAt),
-  index("member_sessions_expiry_idx").on(table.expiresAt),
+  uniqueIndex("user_sessions_token_hash_idx").on(table.tokenHash),
+  index("user_sessions_user_created_idx").on(table.userId, table.createdAt),
+  index("user_sessions_expiry_idx").on(table.expiresAt),
 ]);
 
-export const memberLoginAttempts = pgTable("member_login_attempts", {
+export const userLoginAttempts = pgTable("user_login_attempts", {
   key: varchar("key", { length: 128 }).primaryKey(),
   attempts: integer("attempts").notNull().default(0),
   firstAttemptAt: timestamp("first_attempt_at", { withTimezone: true }).notNull().defaultNow(),
@@ -413,12 +413,12 @@ export const adminAuditLogs = pgTable("admin_audit_logs", {
   action: varchar("action", { length: 100 }).notNull(),
   resourceType: varchar("resource_type", { length: 60 }).notNull(),
   resourceId: varchar("resource_id", { length: 100 }),
-  affectedMemberId: text("affected_member_id").references(() => users.id, { onDelete: "set null" }),
+  affectedUserId: text("affected_user_id").references(() => users.id, { onDelete: "set null" }),
   metadata: jsonb("metadata").$type<Record<string, unknown>>().notNull().default({}),
   outcome: varchar("outcome", { length: 24 }).notNull().default("success"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   index("admin_audit_created_idx").on(table.createdAt),
-  index("admin_audit_member_idx").on(table.affectedMemberId, table.createdAt),
+  index("admin_audit_user_idx").on(table.affectedUserId, table.createdAt),
   index("admin_audit_action_idx").on(table.action),
 ]);

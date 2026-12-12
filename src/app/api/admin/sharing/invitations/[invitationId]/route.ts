@@ -23,7 +23,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       updatedAt: new Date(),
     }).where(and(eq(shareInvitations.id, invitationId), eq(shareInvitations.status, "pending"))).returning();
     if (!invitation) return apiError("Only pending invitations can be changed.", 409);
-    await recordAdminAction({ adminUsername: access.admin.username, action: input.cancel ? "sharing.invitation_cancelled" : "sharing.invitation_permission_changed", resourceType: "invitation", resourceId: invitationId, affectedMemberId: existing.ownerId, metadata: { permission: input.permission } });
+    await recordAdminAction({ adminUsername: access.admin.username, action: input.cancel ? "sharing.invitation_cancelled" : "sharing.invitation_permission_changed", resourceType: "invitation", resourceId: invitationId, affectedUserId: existing.ownerId, metadata: { permission: input.permission } });
     return NextResponse.json({ invitation });
   } catch (error) {
     return toApiError(error);

@@ -18,15 +18,15 @@ vi.mock("@/lib/auth", () => ({ hashPassword: mocks.hashPassword }));
 vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
 vi.mock("@/lib/server-config", () => ({ isMemberAuthConfigured: mocks.isMemberAuthConfigured }));
 vi.mock("@/lib/subscriptions/plan-service", () => ({ isRegistrationOpen: mocks.isRegistrationOpen, getDefaultPlanId: mocks.getDefaultPlanId }));
-vi.mock("@/lib/member-session", () => ({
+vi.mock("@/lib/user-session", () => ({
   createMemberSession: mocks.createMemberSession,
-  toSafeMember: (member: Record<string, unknown>) => ({
-    id: member.id,
-    name: member.name,
-    email: member.email,
-    subscriptionPlan: member.subscriptionPlan,
-    status: member.status,
-    createdAt: member.createdAt,
+  toSafeMember: (user: Record<string, unknown>) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    subscriptionPlan: user.subscriptionPlan,
+    status: user.status,
+    createdAt: user.createdAt,
   }),
 }));
 
@@ -68,7 +68,7 @@ function makeTransaction() {
         onConflictDoNothing: vi.fn(() => builder),
         returning: vi.fn(async () => [{
           ...(userValues ?? {}),
-          id: "generated-member-id",
+          id: "generated-user-id",
           status: "active",
           subscriptionPlan: "free",
           createdAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -81,7 +81,7 @@ function makeTransaction() {
   return { tx, inserts };
 }
 
-describe("native member registration", () => {
+describe("native user registration", () => {
   beforeEach(() => {
     queueExisting([]);
     mocks.transaction.mockReset();
@@ -97,7 +97,7 @@ describe("native member registration", () => {
     const transaction = makeTransaction();
     mocks.transaction.mockImplementation(async (callback: (tx: typeof transaction.tx) => unknown) => callback(transaction.tx));
 
-    const response = await POST(request({ name: " New Member ", email: " New@Example.test ", password: "long-enough-password" }));
+    const response = await POST(request({ name: " New User ", email: " New@Example.test ", password: "long-enough-password" }));
     const body = await response.json();
     const created = transaction.inserts.find(({ table }) => table === users)?.values as Record<string, unknown>;
 
@@ -105,7 +105,7 @@ describe("native member registration", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
     expect(mocks.hashPassword).toHaveBeenCalledWith("long-enough-password");
     expect(created).toMatchObject({
-      name: "New Member",
+      name: "New User",
       email: "new@example.test",
       passwordHash: "bcrypt-password-hash",
       requiresCredentialSetup: false,
@@ -114,11 +114,11 @@ describe("native member registration", () => {
       subscriptionPlan: "free",
     });
     expect(created).not.toHaveProperty("password");
-    expect(body.user).toMatchObject({ name: "New Member", email: "new@example.test", subscriptionPlan: "free" });
+    expect(body.user).toMatchObject({ name: "New User", email: "new@example.test", subscriptionPlan: "free" });
     expect(body.user).not.toHaveProperty("passwordHash");
     expect(transaction.inserts.some(({ table }) => table === userPreferences)).toBe(true);
     expect(transaction.inserts.some(({ table }) => table === activityLogs)).toBe(true);
-    expect(mocks.createMemberSession).toHaveBeenCalledWith("generated-member-id", 0, expect.any(Request));
+    expect(mocks.createMemberSession).toHaveBeenCalledWith("generated-user-id", 0, expect.any(Request));
   });
 
   it("assigns the configured default plan", async () => {
@@ -126,7 +126,7 @@ describe("native member registration", () => {
     const transaction = makeTransaction();
     mocks.transaction.mockImplementation(async (callback: (tx: typeof transaction.tx) => unknown) => callback(transaction.tx));
 
-    const response = await POST(request({ name: "New Member", email: "plan@example.test", password: "long-enough-password" }));
+    const response = await POST(request({ name: "New User", email: "plan@example.test", password: "long-enough-password" }));
     const created = transaction.inserts.find(({ table }) => table === users)?.values as Record<string, unknown>;
 
     expect(response.status).toBe(201);
@@ -135,14 +135,14 @@ describe("native member registration", () => {
 
   it("blocks registration when the platform closes it", async () => {
     mocks.isRegistrationOpen.mockResolvedValue(false);
-    const response = await POST(request({ name: "Member", email: "closed@example.test", password: "long-enough-password" }));
+    const response = await POST(request({ name: "User", email: "closed@example.test", password: "long-enough-password" }));
     expect(response.status).toBe(403);
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects a duplicate normalized email", async () => {
     queueExisting([{ id: "existing" }]);
-    const response = await POST(request({ name: "Member", email: "member@example.test", password: "long-enough-password" }));
+    const response = await POST(request({ name: "User", email: "user@example.test", password: "long-enough-password" }));
     expect(response.status).toBe(409);
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.hashPassword).not.toHaveBeenCalled();
@@ -150,28 +150,28 @@ describe("native member registration", () => {
 
   it("maps a unique-constraint race to a duplicate-account response", async () => {
     mocks.transaction.mockRejectedValue(new Error("duplicate key value violates unique constraint"));
-    const response = await POST(request({ name: "Member", email: "member@example.test", password: "long-enough-password" }));
+    const response = await POST(request({ name: "User", email: "user@example.test", password: "long-enough-password" }));
     expect(response.status).toBe(409);
     expect(mocks.createMemberSession).not.toHaveBeenCalled();
   });
 
   it("rejects weak passwords", async () => {
-    const response = await POST(request({ name: "Member", email: "member@example.test", password: "short" }));
+    const response = await POST(request({ name: "User", email: "user@example.test", password: "short" }));
     expect(response.status).toBe(422);
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects cross-origin registration", async () => {
     mocks.isTrustedAuthRequest.mockReturnValue(false);
-    const response = await POST(request({ name: "Member", email: "member@example.test", password: "long-enough-password" }, "https://evil.example.test"));
+    const response = await POST(request({ name: "User", email: "user@example.test", password: "long-enough-password" }, "https://evil.example.test"));
     expect(response.status).toBe(403);
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("rejects oversized registration bodies", async () => {
     const response = await POST(request({
-      name: "Member",
-      email: "member@example.test",
+      name: "User",
+      email: "user@example.test",
       password: "long-enough-password",
       padding: "x".repeat(17 * 1024),
     }));

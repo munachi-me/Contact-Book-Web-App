@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { activityLogs, companies, contacts } from "@/db/schema";
 import { getContactAccess, getContactDetails, findContactDuplicates, replaceContactCollections } from "@/lib/contacts/repository";
 import { displayName, normalizeBirthday } from "@/lib/contacts/normalize";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { apiError, toApiError } from "@/lib/http";
 import { contactInputSchema } from "@/lib/validation";
 import { contactImagePrefix, deleteImageObject } from "@/lib/storage/images";
@@ -14,11 +14,11 @@ import { setContactCustomValues } from "@/lib/contacts/custom-fields";
 const updateContactSchema = contactInputSchema.extend({ allowDuplicates: z.boolean().optional() });
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { contactId } = await params;
-    const detail = await getContactDetails(contactId, access.member.id);
+    const detail = await getContactDetails(contactId, access.user.id);
     return detail ? NextResponse.json({ contact: detail }) : apiError("Contact not found.", 404);
   } catch (error) {
     return toApiError(error);
@@ -26,11 +26,11 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { contactId } = await params;
-    const resource = await getContactAccess(contactId, access.member.id);
+    const resource = await getContactAccess(contactId, access.user.id);
     if (!resource) return apiError("Contact not found.", 404);
     if (resource.permission === "viewer") return apiError("You only have view access to this contact.", 403);
     const parsed = updateContactSchema.parse(await request.json());
@@ -69,7 +69,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       action: "contact.updated",
       resourceType: "contact",
       resourceId: contactId,
-      metadata: { editedBy: access.member.id === resource.contact.ownerId ? "owner" : "shared_editor" },
+      metadata: { editedBy: access.user.id === resource.contact.ownerId ? "owner" : "shared_editor" },
     });
     return NextResponse.json({ contact: updated, duplicateWarning: duplicateMatches.length > 0 });
   } catch (error) {
@@ -78,14 +78,14 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { contactId } = await params;
-    const [deleted] = await db.delete(contacts).where(and(eq(contacts.id, contactId), eq(contacts.ownerId, access.member.id))).returning({ id: contacts.id, imageKey: contacts.imageKey });
+    const [deleted] = await db.delete(contacts).where(and(eq(contacts.id, contactId), eq(contacts.ownerId, access.user.id))).returning({ id: contacts.id, imageKey: contacts.imageKey });
     if (!deleted) return apiError("Contact not found or not owned by you.", 404);
     await deleteImageObject(deleted.imageKey, contactImagePrefix(contactId));
-    await db.insert(activityLogs).values({ userId: access.member.id, action: "contact.deleted", resourceType: "contact", resourceId: contactId });
+    await db.insert(activityLogs).values({ userId: access.user.id, action: "contact.deleted", resourceType: "contact", resourceId: contactId });
     return NextResponse.json({ success: true });
   } catch (error) {
     return toApiError(error);

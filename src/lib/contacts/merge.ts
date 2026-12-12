@@ -17,7 +17,7 @@ import {
   groupMembers,
 } from "@/db/schema";
 import { displayName, normalizeEmail, normalizePhone } from "@/lib/contacts/normalize";
-import { assertQuotaForPlan, lockMemberPlan } from "@/lib/subscriptions/quota";
+import { assertQuotaForPlan, lockUserPlan } from "@/lib/subscriptions/quota";
 
 type Executor = Pick<typeof db, "select" | "insert" | "update" | "delete">;
 
@@ -161,7 +161,7 @@ export async function undoMerge(ownerId: string, mergeId: string) {
     if (!event) throw new Error("Merge event not found.");
     if (event.undoneAt) throw new Error("This merge has already been undone.");
     if (Date.now() - event.createdAt.getTime() > 7 * 24 * 60 * 60 * 1000) throw new Error("Merge undo is available for seven days.");
-    const plan = await lockMemberPlan(tx, ownerId);
+    const plan = await lockUserPlan(tx, ownerId);
     await assertQuotaForPlan(tx, ownerId, plan, "contacts", 1);
     const snapshot = event.snapshot as unknown as { primary: Snapshot; secondary: Snapshot };
     await tx.delete(contacts).where(eq(contacts.id, event.primaryContactId));

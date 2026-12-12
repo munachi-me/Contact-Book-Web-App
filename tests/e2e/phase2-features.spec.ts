@@ -3,11 +3,11 @@ import { expect, test } from "@playwright/test";
 
 config({ path: ".env.local", quiet: true });
 
-test("member can use custom fields, reminders, timeline, duplicate merge, undo, and backup", async ({ page }) => {
+test("user can use custom fields, reminders, timeline, duplicate merge, undo, and backup", async ({ page }) => {
   test.setTimeout(60_000);
   const email = `phase2-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
   await page.goto("/register");
-  await page.getByLabel("Full name").fill("Phase Two Member");
+  await page.getByLabel("Full name").fill("Phase Two User");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill("correct-horse-battery-staple");
   await page.getByRole("button", { name: /create free account/i }).click();

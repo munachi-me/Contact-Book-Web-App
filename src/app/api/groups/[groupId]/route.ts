@@ -3,25 +3,25 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { activityLogs, contactShares, contacts, groupMembers, groupShares, groups } from "@/db/schema";
 import { getUnsharedGroupAdditions } from "@/lib/group-permissions";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { groupInputSchema } from "@/lib/validation";
 import { apiError, toApiError } from "@/lib/http";
 
 export async function GET(_request: NextRequest, { params }: { params: Promise<{ groupId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { groupId } = await params;
-    const [owned] = await db.select().from(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.member.id))).limit(1);
+    const [owned] = await db.select().from(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.user.id))).limit(1);
     if (owned) {
       const rows = await db.select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, displayName: contacts.displayName, birthday: contacts.birthday, isFavorite: contacts.isFavorite })
         .from(groupMembers).innerJoin(contacts, eq(contacts.id, groupMembers.contactId))
-        .where(and(eq(groupMembers.groupId, groupId), eq(contacts.ownerId, access.member.id)));
+        .where(and(eq(groupMembers.groupId, groupId), eq(contacts.ownerId, access.user.id)));
       return NextResponse.json({ group: owned, contacts: rows, permission: "owner" });
     }
     const [shared] = await db.select({ group: groups, permission: groupShares.permission })
       .from(groupShares).innerJoin(groups, eq(groups.id, groupShares.groupId))
-      .where(and(eq(groupShares.groupId, groupId), eq(groupShares.recipientId, access.member.id), eq(groups.ownerId, groupShares.ownerId))).limit(1);
+      .where(and(eq(groupShares.groupId, groupId), eq(groupShares.recipientId, access.user.id), eq(groups.ownerId, groupShares.ownerId))).limit(1);
     if (!shared) return apiError("Group not found.", 404);
     const rows = await db.select({ id: contacts.id, firstName: contacts.firstName, lastName: contacts.lastName, displayName: contacts.displayName, birthday: contacts.birthday, isFavorite: contacts.isFavorite })
       .from(groupMembers).innerJoin(contacts, eq(contacts.id, groupMembers.contactId))
@@ -33,17 +33,17 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ groupId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { groupId } = await params;
     const input = groupInputSchema.parse(await request.json());
-    const [ownedGroup] = await db.select({ id: groups.id, ownerId: groups.ownerId }).from(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.member.id))).limit(1);
+    const [ownedGroup] = await db.select({ id: groups.id, ownerId: groups.ownerId }).from(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.user.id))).limit(1);
     let ownerId = ownedGroup?.ownerId;
     let isSharedEditor = false;
     if (!ownerId) {
       const [editorShare] = await db.select({ ownerId: groupShares.ownerId }).from(groupShares).innerJoin(groups, eq(groups.id, groupShares.groupId))
-        .where(and(eq(groupShares.groupId, groupId), eq(groupShares.recipientId, access.member.id), eq(groupShares.permission, "editor"), eq(groups.ownerId, groupShares.ownerId))).limit(1);
+        .where(and(eq(groupShares.groupId, groupId), eq(groupShares.recipientId, access.user.id), eq(groupShares.permission, "editor"), eq(groups.ownerId, groupShares.ownerId))).limit(1);
       ownerId = editorShare?.ownerId;
       isSharedEditor = Boolean(editorShare);
     }
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       const newContactIds = contactIds.filter((contactId) => !currentContactIds.includes(contactId));
       if (newContactIds.length) {
         const directShares = await db.select({ contactId: contactShares.contactId }).from(contactShares)
-          .where(and(eq(contactShares.ownerId, ownerId), eq(contactShares.recipientId, access.member.id), inArray(contactShares.contactId, newContactIds)));
+          .where(and(eq(contactShares.ownerId, ownerId), eq(contactShares.recipientId, access.user.id), inArray(contactShares.contactId, newContactIds)));
         const unshared = getUnsharedGroupAdditions({
           requestedContactIds: contactIds,
           currentContactIds,
@@ -76,7 +76,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       if (contactIds.length) await tx.insert(groupMembers).values(contactIds.map((contactId) => ({ groupId, contactId })));
       return [updated];
     });
-    await db.insert(activityLogs).values({ userId: ownerId, action: "group.updated", resourceType: "group", resourceId: groupId, metadata: { editedBy: access.member.id === ownerId ? "owner" : "shared_editor" } });
+    await db.insert(activityLogs).values({ userId: ownerId, action: "group.updated", resourceType: "group", resourceId: groupId, metadata: { editedBy: access.user.id === ownerId ? "owner" : "shared_editor" } });
     return NextResponse.json({ group });
   } catch (error) {
     return toApiError(error);
@@ -84,13 +84,13 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 }
 
 export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ groupId: string }> }) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", 401);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", 401);
   try {
     const { groupId } = await params;
-    const [deleted] = await db.delete(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.member.id))).returning({ id: groups.id });
+    const [deleted] = await db.delete(groups).where(and(eq(groups.id, groupId), eq(groups.ownerId, access.user.id))).returning({ id: groups.id });
     if (!deleted) return apiError("Group not found or not owned by you.", 404);
-    await db.insert(activityLogs).values({ userId: access.member.id, action: "group.deleted", resourceType: "group", resourceId: groupId });
+    await db.insert(activityLogs).values({ userId: access.user.id, action: "group.deleted", resourceType: "group", resourceId: groupId });
     return NextResponse.json({ success: true });
   } catch (error) {
     return toApiError(error);

@@ -18,7 +18,7 @@ const quotaRows = [
 
 const featureLabels: Record<PlanFeature, string> = {
   contactPhotos: "Contact photos",
-  memberProfilePhoto: "Profile photo",
+  userProfilePhoto: "Profile photo",
   sharing: "Contact sharing",
   csvImport: "CSV import",
   vcardImport: "vCard import",
@@ -59,7 +59,7 @@ export function PlanCard({
 }: {
   plan: PlanDefinition;
   currentPlan?: SubscriptionPlanId;
-  mode?: "public" | "member";
+  mode?: "public" | "user";
   featured?: boolean;
 }) {
   const current = currentPlan === plan.id;
@@ -118,7 +118,7 @@ export function PlanCard({
       </div>
 
       <div className="mt-auto border-t border-line p-4 pt-3">
-        {mode === "member" ? (
+        {mode === "user" ? (
           current ? (
             <Button asChild variant="secondary" size="sm" className="w-full">
               <Link href="#usage">View your usage</Link>
@@ -147,7 +147,7 @@ export function PricingCards({
   plans = PLAN_LIST,
 }: {
   currentPlan?: SubscriptionPlanId;
-  mode?: "public" | "member";
+  mode?: "public" | "user";
   className?: string;
   plans?: PlanDefinition[];
 }) {

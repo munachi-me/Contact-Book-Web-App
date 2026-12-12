@@ -9,26 +9,26 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type Member = { id: string; name: string; email: string };
+type User = { id: string; name: string; email: string };
 const colors = ["gold", "blue", "violet", "amber", "rose", "slate"];
 
-export function AdminGroupCreateForm({ members, initialMemberId = "" }: { members: Member[]; initialMemberId?: string }) {
+export function AdminGroupCreateForm({ users, initialUserId = "" }: { users: User[]; initialUserId?: string }) {
   const router = useRouter();
-  const [memberId, setMemberId] = useState(initialMemberId);
+  const [userId, setUserId] = useState(initialUserId);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [color, setColor] = useState("gold");
   const [busy, setBusy] = useState(false);
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!memberId) return toast.error("Select a member first.");
+    if (!userId) return toast.error("Select a user first.");
     setBusy(true);
     try {
-      const response = await fetch(`/api/admin/members/${memberId}/groups`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description: description || null, color, icon: "users", contactIds: [] }) });
+      const response = await fetch(`/api/admin/users/${userId}/groups`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, description: description || null, color, icon: "users", contactIds: [] }) });
       const data = await response.json(); if (!response.ok) throw new Error(data.error || "Could not create group.");
-      toast.success("Group created in the selected member’s workspace."); router.push(`/admin/groups/${data.group.id}`); router.refresh();
+      toast.success("Group created in the selected user’s workspace."); router.push(`/admin/groups/${data.group.id}`); router.refresh();
     } catch (error) { toast.error(error instanceof Error ? error.message : "Could not create group."); }
     finally { setBusy(false); }
   }
-  return <Card className="max-w-2xl"><CardHeader><CardTitle>Create a group</CardTitle><p className="text-[11.5px] text-ink-muted">Choose the owner and create a group in their workspace.</p></CardHeader><CardContent><form onSubmit={submit} className="space-y-4"><div><Label htmlFor="group-owner">Member owner</Label><select id="group-owner" value={memberId} onChange={(event) => setMemberId(event.target.value)} required className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-[12.5px]">{!initialMemberId ? <option value="">Choose member</option> : null}{members.map((member) => <option value={member.id} key={member.id}>{member.name} · {member.email}</option>)}</select></div><div><Label htmlFor="admin-group-name">Group name</Label><Input id="admin-group-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={100} /></div><div><Label htmlFor="admin-group-description">Description</Label><Textarea id="admin-group-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} /></div><div><Label htmlFor="admin-group-color">Color</Label><select id="admin-group-color" value={color} onChange={(event) => setColor(event.target.value)} className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-[12.5px]">{colors.map((item) => <option value={item} key={item}>{item.charAt(0).toUpperCase() + item.slice(1)}</option>)}</select></div><Button type="submit" disabled={busy || !members.length || !memberId}>{busy ? "Creating…" : "Create group"}<Plus size={15} /></Button></form></CardContent></Card>;
+  return <Card className="max-w-2xl"><CardHeader><CardTitle>Create a group</CardTitle><p className="text-[11.5px] text-ink-muted">Choose the owner and create a group in their workspace.</p></CardHeader><CardContent><form onSubmit={submit} className="space-y-4"><div><Label htmlFor="group-owner">User owner</Label><select id="group-owner" value={userId} onChange={(event) => setUserId(event.target.value)} required className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-[12.5px]">{!initialUserId ? <option value="">Choose user</option> : null}{users.map((user) => <option value={user.id} key={user.id}>{user.name} · {user.email}</option>)}</select></div><div><Label htmlFor="admin-group-name">Group name</Label><Input id="admin-group-name" value={name} onChange={(event) => setName(event.target.value)} required maxLength={100} /></div><div><Label htmlFor="admin-group-description">Description</Label><Textarea id="admin-group-description" value={description} onChange={(event) => setDescription(event.target.value)} maxLength={500} /></div><div><Label htmlFor="admin-group-color">Color</Label><select id="admin-group-color" value={color} onChange={(event) => setColor(event.target.value)} className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-[12.5px]">{colors.map((item) => <option value={item} key={item}>{item.charAt(0).toUpperCase() + item.slice(1)}</option>)}</select></div><Button type="submit" disabled={busy || !users.length || !userId}>{busy ? "Creating…" : "Create group"}<Plus size={15} /></Button></form></CardContent></Card>;
 }

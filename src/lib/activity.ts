@@ -18,8 +18,8 @@ const ACTION_LABELS: Record<string, string> = {
   "settings.preferences_updated": "Preferences updated",
   "settings.password_updated": "Password updated",
   "settings.session_revoked": "Session revoked",
-  "member.registered": "Account registered",
-  "member.credential_setup": "Account credentials configured",
+  "user.registered": "Account registered",
+  "user.credential_setup": "Account credentials configured",
   "contact.timeline_added": "Timeline entry added",
   "contact.timeline_deleted": "Timeline entry deleted",
   "contact.merged": "Contacts merged",
@@ -40,19 +40,19 @@ const ACTION_LABELS: Record<string, string> = {
 };
 
 const ADMIN_ACTION_LABELS: Record<string, string> = {
-  "admin.member": "Member workspace viewed",
-  "admin.member_notes": "Private member notes viewed",
-  "admin.member_subscription": "Member subscription viewed",
+  "admin.user": "User workspace viewed",
+  "admin.user_notes": "Private user notes viewed",
+  "admin.user_subscription": "User subscription viewed",
   "admin.subscription_overview": "Subscription overview viewed",
   "contacts.admin_list_viewed": "Contact list viewed",
   "groups.admin_list_viewed": "Group list viewed",
   "companies.admin_list_viewed": "Company list viewed",
   "sharing.admin_list_viewed": "Sharing list viewed",
-  "members.admin_list_viewed": "Member list viewed",
+  "users.admin_list_viewed": "User list viewed",
   "private_note.viewed": "Private note viewed",
-  "member.subscription_reset_to_free": "Subscription reset to Free",
-  "member.credential_setup_issued": "One-time credential setup link issued",
-  "member.deleted": "Member deleted",
+  "user.subscription_reset_to_free": "Subscription reset to Free",
+  "user.credential_setup_issued": "One-time credential setup link issued",
+  "user.deleted": "User deleted",
 };
 const RESOURCE_LABELS: Record<string, string> = {
   contact: "Contact",

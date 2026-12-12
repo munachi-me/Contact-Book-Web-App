@@ -154,7 +154,7 @@ export function PlanEditor({ plan, analytics }: { plan: PlanDefinition; analytic
               {!plan.isPublic ? <Badge variant="neutral">Private</Badge> : null}
             </div>
             <p className="mt-0.5 text-[11px] text-ink-muted">
-              {analytics.members} member{analytics.members === 1 ? "" : "s"} · {analytics.activeMembers} active · {analytics.contacts.toLocaleString("en-US")} contacts
+              {analytics.users} user{analytics.users === 1 ? "" : "s"} · {analytics.activeUsers} active · {analytics.contacts.toLocaleString("en-US")} contacts
             </p>
           </div>
         </div>
@@ -204,7 +204,7 @@ export function PlanEditor({ plan, analytics }: { plan: PlanDefinition; analytic
           <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-muted">Storage and media</h3>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Field label="Image upload limit" htmlFor={`${plan.id}-image-mb`} hint="Applied per uploaded image."><Input id={`${plan.id}-image-mb`} type="number" min={0} max={20} step={0.5} value={form.maxImageUploadMb} onChange={(event) => set("maxImageUploadMb", Number(event.target.value))} /></Field>
-            <Field label="Member profile photos" htmlFor={`${plan.id}-profile-count`} hint="Replacements are allowed within the count."><Input id={`${plan.id}-profile-count`} type="number" min={0} max={100} value={form.maxProfilePictures} onChange={(event) => set("maxProfilePictures", Number(event.target.value))} /></Field>
+            <Field label="User profile photos" htmlFor={`${plan.id}-profile-count`} hint="Replacements are allowed within the count."><Input id={`${plan.id}-profile-count`} type="number" min={0} max={100} value={form.maxProfilePictures} onChange={(event) => set("maxProfilePictures", Number(event.target.value))} /></Field>
             <Field label="Storage allowance" htmlFor={`${plan.id}-storage`} hint="0 means no separate storage quota."><Input id={`${plan.id}-storage`} type="number" min={0} max={1024} value={form.storageLimitGb} onChange={(event) => set("storageLimitGb", Number(event.target.value))} /></Field>
             <div className="rounded-lg border border-line bg-canvas/40 p-3 text-[11px] leading-5 text-ink-muted">
               {form.limits.imageUploadBytes === 0 ? "Images are disabled by a zero byte limit." : `${form.maxImageUploadMb} MB per image, ${form.maxProfilePictures} profile photo${form.maxProfilePictures === 1 ? "" : "s"}.`}
@@ -212,7 +212,7 @@ export function PlanEditor({ plan, analytics }: { plan: PlanDefinition; analytic
           </div>
           <div className="mt-3 grid gap-2 rounded-lg border border-line bg-canvas/40 p-3 sm:grid-cols-2 xl:grid-cols-4">
             <Toggle label="Contact photos" checked={form.features.contactPhotos} onChange={(value) => setFeature("contactPhotos", value)} />
-            <Toggle label="Member profile photo" checked={form.features.memberProfilePhoto} onChange={(value) => setFeature("memberProfilePhoto", value)} />
+            <Toggle label="User profile photo" checked={form.features.userProfilePhoto} onChange={(value) => setFeature("userProfilePhoto", value)} />
           </div>
         </section>
 
@@ -226,7 +226,7 @@ export function PlanEditor({ plan, analytics }: { plan: PlanDefinition; analytic
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-          <p className="max-w-xl text-[10.5px] leading-4 text-ink-muted">Changes apply immediately to every member on this plan. Reducing a limit below current usage preserves existing records and blocks new creations until usage returns below the limit.</p>
+          <p className="max-w-xl text-[10.5px] leading-4 text-ink-muted">Changes apply immediately to every user on this plan. Reducing a limit below current usage preserves existing records and blocks new creations until usage returns below the limit.</p>
           <div className="flex gap-2">
             <Button type="button" variant="secondary" size="sm" onClick={() => setForm(initial)} disabled={busy}><RotateCcw size={13} /> Reset</Button>
             <Button type="submit" size="sm" disabled={busy}>{busy ? "Saving…" : <><Save size={13} /> Save plan</>}</Button>

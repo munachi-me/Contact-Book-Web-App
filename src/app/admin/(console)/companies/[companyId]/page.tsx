@@ -11,7 +11,7 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CompanyForm } from "@/components/member/company-form";
+import { CompanyForm } from "@/components/user/company-form";
 
 export const metadata: Metadata = { title: "Edit company · Admin" };
 function internalReturnTo(value: string | undefined, fallback: string) { return value?.startsWith("/") && !value.startsWith("//") ? value : fallback; }
@@ -22,7 +22,7 @@ export default async function AdminCompanyDetailPage({ params, searchParams }: {
   if (!company) notFound();
   const [owner] = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(eq(users.id, company.ownerId)).limit(1);
   if (!owner) notFound();
-  const returnTo = internalReturnTo(query.returnTo, `/admin/members/${owner.id}?section=companies`);
-  await recordAdminAction({ adminUsername: admin.username, action: "company.editor_viewed", resourceType: "company", resourceId: companyId, affectedMemberId: owner.id });
-  return <PageContainer><div className="mb-4"><Button asChild size="sm" variant="ghost"><Link href={returnTo}><ArrowLeft size={14} /> Back</Link></Button></div><PageHeader eyebrow={`Owned by ${owner.name} · audited admin access`} title={company.name} icon={BriefcaseBusiness} description="Edit company details and internal notes. Contact ownership remains with this member." /><Card className="mb-5 p-4"><p className="text-[11.5px]"><span className="text-ink-muted">Member owner:</span> <Link href={`/admin/members/${owner.id}?section=companies`} className="font-semibold text-brand-ink">{owner.name}</Link> <span className="text-ink-muted">· {owner.email}</span></p></Card><CompanyForm initial={company} adminMemberId={owner.id} adminReturnHref={returnTo} /></PageContainer>;
+  const returnTo = internalReturnTo(query.returnTo, `/admin/users/${owner.id}?section=companies`);
+  await recordAdminAction({ adminUsername: admin.username, action: "company.editor_viewed", resourceType: "company", resourceId: companyId, affectedUserId: owner.id });
+  return <PageContainer><div className="mb-4"><Button asChild size="sm" variant="ghost"><Link href={returnTo}><ArrowLeft size={14} /> Back</Link></Button></div><PageHeader eyebrow={`Owned by ${owner.name} · audited admin access`} title={company.name} icon={BriefcaseBusiness} description="Edit company details and internal notes. Contact ownership remains with this user." /><Card className="mb-5 p-4"><p className="text-[11.5px]"><span className="text-ink-muted">User owner:</span> <Link href={`/admin/users/${owner.id}?section=companies`} className="font-semibold text-brand-ink">{owner.name}</Link> <span className="text-ink-muted">· {owner.email}</span></p></Card><CompanyForm initial={company} adminMemberId={owner.id} adminReturnHref={returnTo} /></PageContainer>;
 }

@@ -3,10 +3,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { activityLogs, contacts } from "@/db/schema";
 import { getContactAccess } from "@/lib/contacts/repository";
-import { requireMemberApi } from "@/lib/member-session";
+import { requireUserApi } from "@/lib/user-session";
 import { apiError } from "@/lib/http";
 import { FeatureUnavailableError } from "@/lib/subscriptions/plans";
-import { effectiveImageUploadBytes, getMemberPlanDefinition, getPlatformSettings } from "@/lib/subscriptions/plan-service";
+import { effectiveImageUploadBytes, getUserPlanDefinition, getPlatformSettings } from "@/lib/subscriptions/plan-service";
 import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import { getAppOrigin, isImageStorageConfigured } from "@/lib/server-config";
 import {
@@ -24,11 +24,11 @@ export const dynamic = "force-dynamic";
 type RouteContext = { params: Promise<{ contactId: string }> };
 
 export async function GET(_request: NextRequest, { params }: RouteContext) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", access.status);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", access.status);
   try {
     const { contactId } = await params;
-    const resource = await getContactAccess(contactId, access.member.id);
+    const resource = await getContactAccess(contactId, access.user.id);
     if (!resource?.contact.imageKey) return apiError("Contact image not found.", 404);
     if (!isImageStorageConfigured()) return apiError("Image storage is not configured.", 503);
     const image = await getImageObject(resource.contact.imageKey, contactImagePrefix(contactId));
@@ -39,17 +39,17 @@ export async function GET(_request: NextRequest, { params }: RouteContext) {
 }
 
 export async function POST(request: NextRequest, { params }: RouteContext) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", access.status);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", access.status);
   const origin = request.headers.get("origin");
   if (!isAllowedRequestOrigin(origin, request, [getAppOrigin()])) return apiError("Invalid request origin.", 403);
   try {
     const { contactId } = await params;
-    const resource = await getContactAccess(contactId, access.member.id);
+    const resource = await getContactAccess(contactId, access.user.id);
     if (!resource) return apiError("Contact not found.", 404);
     if (resource.permission === "viewer") return apiError("You only have view access to this contact.", 403);
     if (!isImageStorageConfigured()) return apiError("Image storage is not configured.", 503);
-    const [plan, settings] = await Promise.all([getMemberPlanDefinition(resource.contact.ownerId), getPlatformSettings()]);
+    const [plan, settings] = await Promise.all([getUserPlanDefinition(resource.contact.ownerId), getPlatformSettings()]);
     if (!plan.features.contactPhotos) throw new FeatureUnavailableError({ feature: "contactPhotos", plan: plan.id, planName: plan.name });
     const maxBytes = effectiveImageUploadBytes(plan, settings);
     if (maxBytes <= 0) throw new FeatureUnavailableError({ feature: "contactPhotos", plan: plan.id, planName: plan.name });
@@ -74,11 +74,11 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
     }
     await deleteImageObject(previousKey, prefix);
     await db.insert(activityLogs).values({
-      userId: access.member.id,
+      userId: access.user.id,
       action: "contact.image_updated",
       resourceType: "contact",
       resourceId: contactId,
-      metadata: { editedBy: access.member.id === resource.contact.ownerId ? "owner" : "shared_editor" },
+      metadata: { editedBy: access.user.id === resource.contact.ownerId ? "owner" : "shared_editor" },
     });
     return NextResponse.json({ success: true, hasImage: true });
   } catch (error) {
@@ -87,13 +87,13 @@ export async function POST(request: NextRequest, { params }: RouteContext) {
 }
 
 export async function DELETE(request: NextRequest, { params }: RouteContext) {
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", access.status);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", access.status);
   const origin = request.headers.get("origin");
   if (!isAllowedRequestOrigin(origin, request, [getAppOrigin()])) return apiError("Invalid request origin.", 403);
   try {
     const { contactId } = await params;
-    const resource = await getContactAccess(contactId, access.member.id);
+    const resource = await getContactAccess(contactId, access.user.id);
     if (!resource) return apiError("Contact not found.", 404);
     if (resource.permission === "viewer") return apiError("You only have view access to this contact.", 403);
     const [contact] = await db.transaction(async (tx) => {
@@ -106,7 +106,7 @@ export async function DELETE(request: NextRequest, { params }: RouteContext) {
     });
     if (!contact) return apiError("Contact not found.", 404);
     await deleteImageObject(contact.imageKey, contactImagePrefix(contactId));
-    await db.insert(activityLogs).values({ userId: access.member.id, action: "contact.image_removed", resourceType: "contact", resourceId: contactId });
+    await db.insert(activityLogs).values({ userId: access.user.id, action: "contact.image_removed", resourceType: "contact", resourceId: contactId });
     return NextResponse.json({ success: true, hasImage: false });
   } catch (error) {
     return imageRouteError(error);

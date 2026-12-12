@@ -10,7 +10,7 @@ export async function validateImportCompanies(ownerId: string, rows: { row: numb
   if (!companyIds.length) return { validRows: rows, invalidRows: [] as { row: number; errors: string[] }[] };
   const ownedCompanies = await db.select({ id: companies.id }).from(companies).where(and(eq(companies.ownerId, ownerId), inArray(companies.id, companyIds)));
   const ownedIds = new Set(ownedCompanies.map((company) => company.id));
-  const invalidRows = rows.filter(({ data }) => data.companyId && !ownedIds.has(data.companyId)).map(({ row }) => ({ row, errors: ["companyId: This company is not owned by the importing member."] }));
+  const invalidRows = rows.filter(({ data }) => data.companyId && !ownedIds.has(data.companyId)).map(({ row }) => ({ row, errors: ["companyId: This company is not owned by the importing user."] }));
   const invalidIndexes = new Set(invalidRows.map(({ row }) => row));
   return { validRows: rows.filter(({ row }) => !invalidIndexes.has(row)), invalidRows };
 }

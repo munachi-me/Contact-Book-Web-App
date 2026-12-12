@@ -6,7 +6,7 @@ import { contacts, users } from "@/db/schema";
 import { verifyPassword } from "@/lib/auth";
 import { isTrustedAuthRequest } from "@/lib/auth-request";
 import { apiError, InvalidJsonBodyError, PayloadTooLargeError, readJsonLimited, toApiError } from "@/lib/http";
-import { destroyMemberSession, requireMemberApi } from "@/lib/member-session";
+import { destroyMemberSession, requireUserApi } from "@/lib/user-session";
 import { contactImagePrefix, deleteImageObjects, profileImagePrefix } from "@/lib/storage/images";
 
 export const runtime = "nodejs";
@@ -16,8 +16,8 @@ const deleteSchema = z.object({ currentPassword: z.string().min(1).max(128), con
 
 export async function DELETE(request: Request) {
   if (!isTrustedAuthRequest(request)) return apiError("Invalid request origin.", 403);
-  const access = await requireMemberApi();
-  if (!access.member) return apiError(access.error ?? "Sign in required.", access.status);
+  const access = await requireUserApi();
+  if (!access.user) return apiError(access.error ?? "Sign in required.", access.status);
 
   try {
     let body: unknown;
@@ -30,18 +30,18 @@ export async function DELETE(request: Request) {
     }
 
     const { currentPassword } = deleteSchema.parse(body);
-    if (!access.member.passwordHash || !(await verifyPassword(currentPassword, access.member.passwordHash))) {
+    if (!access.user.passwordHash || !(await verifyPassword(currentPassword, access.user.passwordHash))) {
       return apiError("Current password is incorrect or the account could not be deleted.", 400);
     }
 
-    const [profile] = await db.select({ avatarKey: users.avatarKey }).from(users).where(eq(users.id, access.member.id)).limit(1);
+    const [profile] = await db.select({ avatarKey: users.avatarKey }).from(users).where(eq(users.id, access.user.id)).limit(1);
     const contactRows = await db.select({ id: contacts.id, imageKey: contacts.imageKey })
-      .from(contacts).where(eq(contacts.ownerId, access.member.id));
-    await db.delete(users).where(eq(users.id, access.member.id));
+      .from(contacts).where(eq(contacts.ownerId, access.user.id));
+    await db.delete(users).where(eq(users.id, access.user.id));
     await destroyMemberSession();
 
     await deleteImageObjects([
-      { key: profile?.avatarKey, expectedPrefix: profileImagePrefix(access.member.id) },
+      { key: profile?.avatarKey, expectedPrefix: profileImagePrefix(access.user.id) },
       ...contactRows.map((contact) => ({ key: contact.imageKey, expectedPrefix: contactImagePrefix(contact.id) })),
     ]);
     return NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });

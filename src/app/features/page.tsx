@@ -26,11 +26,11 @@ export const metadata: Metadata = {
 const features = [
   { icon: ContactRound, title: "Contact management", text: "Keep names, phone numbers, email addresses, job titles, websites and addresses together in one readable profile." },
   { icon: Mail, title: "Multiple phones and emails", text: "Store more than one number or address per person. Choose the primary detail without losing the rest." },
-  { icon: UsersRound, title: "Groups that stay useful", text: "Build small collections for work, clients, family or a project. Search them and open every member from one place." },
+  { icon: UsersRound, title: "Groups that stay useful", text: "Build small collections for work, clients, family or a project. Search them and open every user from one place." },
   { icon: MapPin, title: "Company context", text: "Connect people to companies and keep industry, website and location details attached to the organization." },
   { icon: Star, title: "Favorites", text: "Mark the people you return to most and find them from the dashboard or the directory filters." },
   { icon: Cake, title: "Birthday tracking", text: "Add a birthday once and see upcoming dates in your timezone on the dashboard and calendar view." },
-  { icon: Share2, title: "Contact sharing", text: "Invite a registered member to a contact or group with viewer or editor access. Revoke access whenever you choose." },
+  { icon: Share2, title: "Contact sharing", text: "Invite a registered user to a contact or group with viewer or editor access. Revoke access whenever you choose." },
   { icon: LockKeyhole, title: "Private notes", text: "Keep context in notes that stay private by default, or mark a note as shared when you choose to." },
   { icon: FileInput, title: "CSV import and export", text: "Preview a CSV before committing it. Export the current view or selected records without lock-in." },
   { icon: FileInput, title: "vCard support", text: "Import vCard files and export contact details for use in another address book." },
@@ -96,7 +96,7 @@ export default function FeaturesPage() {
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div className="order-2 min-w-0 lg:order-1"><SharingPreview /></div>
           <div className="order-1 lg:order-2">
-            <SectionHeading eyebrow="Sharing" title="Share a person, not your whole book." description="Invite a registered member to a single contact or a group. You choose viewer or editor access, and every share can be revoked." />
+            <SectionHeading eyebrow="Sharing" title="Share a person, not your whole book." description="Invite a registered user to a single contact or a group. You choose viewer or editor access, and every share can be revoked." />
             <div className="mt-5"><CheckList items={["Explicit invitations and acceptance", "Viewer or editor permissions", "Private notes stay private", "Active shares count toward your plan"]} /></div>
           </div>
         </div>

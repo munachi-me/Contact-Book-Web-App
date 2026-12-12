@@ -13,7 +13,7 @@ export async function recordAdminAction(input: {
   action: string;
   resourceType: string;
   resourceId?: string | null;
-  affectedMemberId?: string | null;
+  affectedUserId?: string | null;
   metadata?: Record<string, unknown>;
   outcome?: "success" | "failure";
 }) {
@@ -22,7 +22,7 @@ export async function recordAdminAction(input: {
     action: input.action,
     resourceType: input.resourceType,
     resourceId: input.resourceId ?? null,
-    affectedMemberId: input.affectedMemberId ?? null,
+    affectedUserId: input.affectedUserId ?? null,
     metadata: safeMetadata(input.metadata),
     outcome: input.outcome ?? "success",
   });

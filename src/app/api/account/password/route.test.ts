@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
-  requireMemberApi: vi.fn(),
+  requireUserApi: vi.fn(),
   verifyPassword: vi.fn(),
   hashPassword: vi.fn(),
   createMemberSession: vi.fn(),
@@ -12,8 +12,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/db", () => ({ db: { transaction: mocks.transaction } }));
-vi.mock("@/lib/member-session", () => ({
-  requireMemberApi: mocks.requireMemberApi,
+vi.mock("@/lib/user-session", () => ({
+  requireUserApi: mocks.requireUserApi,
   createMemberSession: mocks.createMemberSession,
 }));
 vi.mock("@/lib/auth", () => ({
@@ -23,7 +23,7 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/auth-request", () => ({ isTrustedAuthRequest: mocks.isTrustedAuthRequest }));
 
 import { POST } from "@/app/api/account/password/route";
-import { activityLogs, memberSessions } from "@/db/schema";
+import { activityLogs, userSessions } from "@/db/schema";
 
 function request(body: unknown, origin = "https://app.example.test") {
   return new Request("https://app.example.test/api/account/password", {
@@ -45,7 +45,7 @@ function makeTransaction() {
         }),
         where: vi.fn(() => builder),
         returning: vi.fn(async () => [{
-          id: "member-1",
+          id: "user-1",
           ...(updateValues ?? {}),
           sessionVersion: 6,
         }]),
@@ -71,10 +71,10 @@ function makeTransaction() {
   return { tx, inserts };
 }
 
-describe("member password change", () => {
+describe("user password change", () => {
   beforeEach(() => {
-    mocks.requireMemberApi.mockReset().mockResolvedValue({
-      member: { id: "member-1", passwordHash: "$2b$12$current-hash" },
+    mocks.requireUserApi.mockReset().mockResolvedValue({
+      user: { id: "user-1", passwordHash: "$2b$12$current-hash" },
       sessionId: "session-1",
       sessionVersion: 4,
     });
@@ -96,8 +96,8 @@ describe("member password change", () => {
     expect(mocks.verifyPassword).toHaveBeenCalledWith("current-password", "$2b$12$current-hash");
     expect(mocks.hashPassword).toHaveBeenCalledWith("new-long-password");
     expect(transaction.inserts.some(({ table }) => table === activityLogs)).toBe(true);
-    expect(deleteSpy).toHaveBeenCalledWith(memberSessions);
-    expect(mocks.createMemberSession).toHaveBeenCalledWith("member-1", 6, expect.any(Request));
+    expect(deleteSpy).toHaveBeenCalledWith(userSessions);
+    expect(mocks.createMemberSession).toHaveBeenCalledWith("user-1", 6, expect.any(Request));
   });
 
   it("rejects an incorrect current password without changing anything", async () => {
@@ -110,7 +110,7 @@ describe("member password change", () => {
   });
 
   it("rejects accounts without a native password", async () => {
-    mocks.requireMemberApi.mockResolvedValue({ member: { id: "member-1", passwordHash: null }, sessionId: "session-1", sessionVersion: 0 });
+    mocks.requireUserApi.mockResolvedValue({ user: { id: "user-1", passwordHash: null }, sessionId: "session-1", sessionVersion: 0 });
     const response = await POST(request({ currentPassword: "current-password", newPassword: "new-long-password" }));
     expect(response.status).toBe(400);
     expect(mocks.verifyPassword).not.toHaveBeenCalled();

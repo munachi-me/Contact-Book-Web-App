@@ -11,24 +11,24 @@ This release extends Contact Book without changing authentication, the PostgreSQ
 
 ## Follow-up reminders
 
-- Reminders belong to the member who created them and to one contact.
+- Reminders belong to the user who created them and to one contact.
 - A reminder has a title, optional description, due timestamp, timezone, and `pending`, `completed`, or `cancelled` status.
-- The dashboard and reminders API create in-app notifications for due reminders. There is no email, push, or background worker; notifications appear when the member opens the app.
+- The dashboard and reminders API create in-app notifications for due reminders. There is no email, push, or background worker; notifications appear when the user opens the app.
 - Reminders do not consume a plan quota.
 
 ## Duplicate review, merge, and undo
 
 - Candidates are based on normalized exact email, normalized exact phone, exact/similar name, company, and birthday signals. A similar name alone is never suggested.
-- Members can dismiss a pair (`duplicate_ignores`), merge two contacts, or undo a merge for seven days.
+- Users can dismiss a pair (`duplicate_ignores`), merge two contacts, or undo a merge for seven days.
 - Merging combines emails, phones, addresses, social links, labels, groups, notes, timeline entries, reminders, custom-field values, and shares. Scalar fields can be chosen from either contact.
 - A JSON snapshot of both original contacts is stored in `contact_merge_events`. Undo restores both snapshots and therefore replaces any edits made to the surviving contact after the merge.
 - Merge and undo are owner-only. Merging reduces contact usage; no quota bypass is possible.
 
 ## Custom fields
 
-- Members define fields in Settings → Custom fields with a stable key, label, type, options, required flag, and display order.
+- Users define fields in Settings → Custom fields with a stable key, label, type, options, required flag, and display order.
 - Supported types: text, number, date, dropdown, checkbox, and URL.
-- Values are validated server-side against the owning member's definitions and required fields.
+- Values are validated server-side against the owning user's definitions and required fields.
 - CSV export adds one column per custom field. CSV import maps a column automatically when its header matches the field label or key. Full backup and restore include definitions and values.
 - Custom-field definitions do not consume a plan quota.
 
@@ -36,7 +36,7 @@ This release extends Contact Book without changing authentication, the PostgreSQ
 
 - Search covers names, phones, emails, companies, labels, groups, notes, and custom-field values.
 - Filters include group, company, favorite, label, birthday month, missing email/phone/company/any detail, pending follow-up, and recent-update window.
-- Members can save the current filter set as a named saved view and rename or delete it.
+- Users can save the current filter set as a named saved view and rename or delete it.
 
 ## Sharing expiry
 
@@ -53,14 +53,14 @@ This release extends Contact Book without changing authentication, the PostgreSQ
 ## Import history and backup
 
 - Successful import events store the source filename, imported count, invalid count, and duplicate count.
-- Members can download a full JSON backup containing contacts, groups, companies, labels, custom-field definitions/values, and notes (including private notes for the owner).
-- Restore runs a dry-run preview first, detects duplicates against the member's existing contacts only, checks contact/group/company quotas inside the transaction, creates missing groups/companies/custom fields, and reports skipped duplicates.
-- Backup download requires export access. Restore is owner-scoped and never writes to another member's data.
+- Users can download a full JSON backup containing contacts, groups, companies, labels, custom-field definitions/values, and notes (including private notes for the owner).
+- Restore runs a dry-run preview first, detects duplicates against the user's existing contacts only, checks contact/group/company quotas inside the transaction, creates missing groups/companies/custom fields, and reports skipped duplicates.
+- Backup download requires export access. Restore is owner-scoped and never writes to another user's data.
 
 ## Admin monitoring
 
-- The admin overview includes members near/at limits, active sharing, pending invitations, stored images, imported contacts this month, CSV/vCard batch counts, exports, and backups.
-- Admin resource editing continues to use privileged server services and preserves the target member's ownership.
+- The admin overview includes users near/at limits, active sharing, pending invitations, stored images, imported contacts this month, CSV/vCard batch counts, exports, and backups.
+- Admin resource editing continues to use privileged server services and preserves the target user's ownership.
 - No new paid plan or payment record is created by any Phase 2 feature.
 
 ## Database migration

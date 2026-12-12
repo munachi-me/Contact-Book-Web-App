@@ -10,7 +10,7 @@ export async function GET() {
   const access = await requireAdminApi();
   if (!access.admin) return access.response;
   try {
-    const [members, active, suspended, contactCount, groupCount, companyCount, contactShareCount, groupShareCount, invitationCount, recentMembers, recentActions] = await Promise.all([
+    const [userCount, active, suspended, contactCount, groupCount, companyCount, contactShareCount, groupShareCount, invitationCount, recentUsers, recentActions] = await Promise.all([
       db.select({ value: count() }).from(users),
       db.select({ value: count() }).from(users).where(eq(users.status, "active")),
       db.select({ value: count() }).from(users).where(eq(users.status, "suspended")),
@@ -27,12 +27,12 @@ export async function GET() {
     return NextResponse.json({
       subscriptions: subscriptionOverview,
       stats: {
-        members: Number(members[0]?.value ?? 0), activeMembers: Number(active[0]?.value ?? 0), suspendedMembers: Number(suspended[0]?.value ?? 0),
+        users: Number(userCount[0]?.value ?? 0), activeUsers: Number(active[0]?.value ?? 0), suspendedUsers: Number(suspended[0]?.value ?? 0),
         contacts: Number(contactCount[0]?.value ?? 0), groups: Number(groupCount[0]?.value ?? 0), companies: Number(companyCount[0]?.value ?? 0),
         sharingRelationships: Number(contactShareCount[0]?.value ?? 0) + Number(groupShareCount[0]?.value ?? 0),
         pendingInvitations: Number(invitationCount[0]?.value ?? 0),
       },
-      recentMembers,
+      recentUsers,
       recentActions,
     });
   } catch (error) {
